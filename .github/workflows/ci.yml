@@ -54,11 +54,9 @@ jobs:
       - name: Knip
         run: pnpm knip
 
-      # Suites that need a real database skip without TEST_POSTGRES_URL.
+      # The database suites run against TEST_POSTGRES_URL; unset, they throw here instead of skipping.
       - name: Push test schema
-        run: pnpm db:push
-        env:
-          POSTGRES_URL: ${{ env.TEST_POSTGRES_URL }}
+        run: pnpm -F @repo/db push:test
 
       # A push-only schema has no migration history to diff, so prove a second push is a no-op.
       - name: Check push is idempotent

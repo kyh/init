@@ -304,7 +304,7 @@ const startPostgres = () => {
 const pushSchema = () => {
   console.log("\nPushing database schema...");
   exec("pnpm db:push", { stdio: "inherit" });
-  console.log("  ✓ Schema pushed");
+  console.log("  ✓ Schema pushed to the dev and test databases");
 };
 
 const runSeed = () => {
