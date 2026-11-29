@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
-import { member, organization } from "@repo/db/drizzle-schema-auth";
+import { invitation, member, organization } from "@repo/db/drizzle-schema-auth";
 
 import { createMockContext, databaseRows, mockMembership, mockOrganization } from "../test-utils";
 import { organizationRouter } from "./organization-router";
@@ -11,19 +11,31 @@ describe("organizationRouter.get", () => {
     const context = createMockContext();
     const org = { ...mockOrganization, metadata: '{"personal": false}' };
     const user = { email: "test@example.com", id: "user-1", image: null, name: "Test User" };
+
+    const invite = {
+      createdAt: new Date("2024-01-02"),
+      email: "invited@example.com",
+      expiresAt: new Date("2099-01-01"),
+      id: "inv-1",
+      inviterId: "user-1",
+      organizationId: "org-1",
+      role: "member",
+      status: "pending",
+    } satisfies typeof invitation.$inferSelect;
+
     const [membership] = databaseRows(member, mockMembership);
     assert.ok(membership);
     context.responses.push(
       databaseRows(organization, org),
       databaseRows(member, mockMembership),
       [[...membership, user]],
-      [],
+      databaseRows(invitation, invite),
     );
     const caller = createRouterClient(organizationRouter, { context });
 
     assert.deepEqual(await caller.get({ slug: "acme" }), {
       currentUserMember: mockMembership,
-      invitations: [],
+      invitations: [invite],
       members: [{ ...mockMembership, user }],
       organization: org,
       organizationMetadata: { personal: false },

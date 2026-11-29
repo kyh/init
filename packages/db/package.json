@@ -26,8 +26,7 @@
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
-    "postgres": "^4.1.1",
-    "zod": "catalog:"
+    "postgres": "^4.1.1"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",

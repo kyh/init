@@ -4,6 +4,16 @@ import { organizationInput } from "../organization/organization-schema";
 
 const titleField = z.string().trim().min(1, "Title is required").max(255, "Title is too long");
 
+export const todoSchema = z.object({
+  completed: z.boolean(),
+  createdAt: z.date(),
+  description: z.string().nullable(),
+  id: z.uuid(),
+  organizationId: z.string(),
+  title: z.string(),
+  updatedAt: z.date(),
+});
+
 export const createTodoInput = organizationInput.extend({
   title: titleField,
 });

@@ -1,26 +1,15 @@
-import * as authSchema from "@repo/db/drizzle-schema-auth";
 import { openapi } from "@orpc/openapi";
-import { createSelectSchema } from "drizzle-orm/zod";
 import { z } from "zod";
 
 import { organizationBase } from "../base";
-import { authMetadata, organizationInput } from "./organization-schema";
-
-const memberRow = createSelectSchema(authSchema.member);
-
-const organizationOutput = z.object({
-  currentUserMember: memberRow,
-  invitations: z.array(createSelectSchema(authSchema.invitation)),
-  members: z.array(
-    memberRow.extend({
-      user: createSelectSchema(authSchema.user)
-        .pick({ email: true, id: true, image: true, name: true })
-        .nullable(),
-    }),
-  ),
-  organization: createSelectSchema(authSchema.organization),
-  organizationMetadata: authMetadata,
-});
+import {
+  invitationSchema,
+  memberSchema,
+  memberUserSchema,
+  organizationInput,
+  authMetadata,
+  organizationSchema,
+} from "./organization-schema";
 
 export const organizationContract = {
   get: organizationBase
@@ -33,5 +22,13 @@ export const organizationContract = {
       }),
     )
     .input(organizationInput)
-    .output(organizationOutput),
+    .output(
+      z.object({
+        currentUserMember: memberSchema,
+        invitations: z.array(invitationSchema),
+        members: z.array(memberSchema.extend({ user: memberUserSchema.nullable() })),
+        organization: organizationSchema,
+        organizationMetadata: authMetadata,
+      }),
+    ),
 };

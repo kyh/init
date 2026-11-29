@@ -1,14 +1,11 @@
-import { todo } from "@repo/db/drizzle-schema";
 import { openapi } from "@orpc/openapi";
-import { createSelectSchema } from "drizzle-orm/zod";
 import { z } from "zod";
 
 import { organizationBase } from "../base";
 import { organizationInput } from "../organization/organization-schema";
-import { createTodoInput, deleteTodoInput, updateTodoInput } from "./todo-schema";
+import { createTodoInput, deleteTodoInput, todoSchema, updateTodoInput } from "./todo-schema";
 
-const todoRow = createSelectSchema(todo);
-const todoOutput = z.object({ todo: todoRow });
+const todoOutput = z.object({ todo: todoSchema });
 
 export const todoContract = {
   create: organizationBase
@@ -42,7 +39,7 @@ export const todoContract = {
       }),
     )
     .input(organizationInput)
-    .output(z.object({ todos: z.array(todoRow) })),
+    .output(z.object({ todos: z.array(todoSchema) })),
   update: organizationBase
     .meta(
       openapi({
