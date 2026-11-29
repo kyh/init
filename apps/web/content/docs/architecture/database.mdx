@@ -36,7 +36,7 @@ One server-side client, shared by the API and better-auth:
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-import { relations } from "./drizzle-relations";
+import { relations } from "./drizzle-relations.ts";
 
 const client = postgres(
   // Locally `pnpm db:start` writes POSTGRES_URL; the fallback only lets code that

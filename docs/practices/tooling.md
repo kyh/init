@@ -24,6 +24,15 @@
 | Every workspace tsconfig states `types`: `["node"]` where the program runs on Node, `[]` where it must not assume it. | each `tsconfig.json`                               | [TSConfig: types](https://www.typescriptlang.org/tsconfig/types.html) |
 | The editor runs the TypeScript 7 native language server from the workspace.                                           | `.vscode/settings.json`, `.vscode/extensions.json` | [typescript-go](https://github.com/microsoft/typescript-go)           |
 
+## Node as the TypeScript runner
+
+| Practice                                                                                                                                                                                                                  | Where                                                                 | Upstream                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Scripts and tests run on plain `node`; type stripping is stable and on by default in Node 24. No `tsx`, loader or build step.                                                                                             | root, `packages/*` and `apps/desktop` scripts                         | [Node.js: TypeScript](https://nodejs.org/api/typescript.html)               |
+| Workspaces Node runs set `module` and `moduleResolution` to `NodeNext`, with `allowImportingTsExtensions`, `erasableSyntaxOnly` and `verbatimModuleSyntax`, the options Node's guide lists. Relative imports carry `.ts`. | `tsconfig.json` in `packages/{contract,db,permissions,service}`, root | [Node.js: TypeScript](https://nodejs.org/api/typescript.html)               |
+| `tsx` stays where Node cannot run the program: `.tsx` files and tsconfig `paths` aliases, both unsupported by type stripping. That is `apps/web` only.                                                                    | `apps/web/package.json`                                               | [Node.js: TypeScript](https://nodejs.org/api/typescript.html)               |
+| Scripts still load env files through `dotenv-cli`, not `node --env-file`: the non-node tools (`drizzle-kit`, `next`, `supabase`) need it anyway, and the two loaders order files oppositely.                              | `with-env` scripts                                                    | [Node.js CLI: --env-file](https://nodejs.org/api/cli.html#--env-fileconfig) |
+
 ## oxlint
 
 | Practice                                                                                                                                                                                            | Where              | Upstream                                                                                                                |
@@ -32,6 +41,7 @@
 | A `switch` over a union is exhaustive when it names every member or has a `default`.                                                                                                                | `oxlint.config.ts` | [switch-exhaustiveness-check](https://oxc.rs/docs/guide/usage/linter/rules/typescript/switch-exhaustiveness-check.html) |
 | Strictness lives in config `options` (`denyWarnings`, `reportUnusedDisableDirectives`, `typeAware`), so the CLI, `lint:fix` and the editor agree.                                                   | `oxlint.config.ts` | [Config file reference](https://oxc.rs/docs/guide/usage/linter/config-file-reference.html)                              |
 | Package walls are `no-restricted-imports` overrides per directory.                                                                                                                                  | `oxlint.config.ts` | [no-restricted-imports](https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-restricted-imports.html)                 |
+| Relative imports carry their extension where Node runs the source (`import/extensions`, type imports included).                                                                                     | `oxlint.config.ts` | [import/extensions](https://oxc.rs/docs/guide/usage/linter/rules/import/extensions.html)                                |
 
 ## GitHub Actions
 

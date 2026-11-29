@@ -305,7 +305,7 @@ All procedures validate inputs with Zod, in the contract package's `*-schema.ts`
 
 ```typescript
 // packages/contract/src/todo/todo-schema.ts
-import { organizationInput } from "../organization/organization-schema";
+import { organizationInput } from "../organization/organization-schema.ts";
 
 const todoTitleSchema = z.string().trim().min(1, "Title is required").max(255, "Title is too long");
 
@@ -415,7 +415,7 @@ v1 is stable. It only gains backward-compatible changes: new operations, new opt
 // packages/contract/src/post/post-schema.ts
 import { z } from "zod";
 
-import { organizationInput } from "../organization/organization-schema";
+import { organizationInput } from "../organization/organization-schema.ts";
 
 export const postSchema = z.object({
   createdAt: z.date(),
@@ -436,8 +436,8 @@ export const createPostInput = organizationInput.extend({
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { organizationBase } from "../base";
-import { createPostInput, postSchema } from "./post-schema";
+import { organizationBase } from "../base.ts";
+import { createPostInput, postSchema } from "./post-schema.ts";
 
 export const postContract = {
   create: organizationBase
@@ -467,7 +467,7 @@ If clients need the schema at runtime (form validation), add `"./post/post-schem
 import { post } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
-import { os, requireOrganization, requireSession } from "../orpc";
+import { os, requireOrganization, requireSession } from "../orpc.ts";
 
 const authed = os.post.use(requireSession);
 
@@ -511,8 +511,8 @@ Router tests run the real middleware and Drizzle query builders. `test-support/o
 
 ```typescript
 import { createRouterClient } from "@orpc/server";
-import { createMemberContext } from "../test-support/orpc-context.test-utils";
-import { todoRouter } from "./todo-router";
+import { createMemberContext } from "../test-support/orpc-context.test-utils.ts";
+import { todoRouter } from "./todo-router.ts";
 
 const context = createMemberContext();
 context.responses.push([]);

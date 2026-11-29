@@ -64,7 +64,7 @@ No migration files, no codegen. Types flow from the schema definition immediatel
 // packages/contract/src/post/post-schema.ts
 import { z } from "zod";
 
-import { organizationInput } from "../organization/organization-schema";
+import { organizationInput } from "../organization/organization-schema.ts";
 
 export const postSchema = z.object({
   content: z.string().nullable(),
@@ -96,9 +96,9 @@ The contract is what clients type against: input, output, error codes, and OpenA
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { organizationBase } from "../base";
-import { organizationInput } from "../organization/organization-schema";
-import { createPostInput, deletePostInput, postSchema } from "./post-schema";
+import { organizationBase } from "../base.ts";
+import { organizationInput } from "../organization/organization-schema.ts";
+import { createPostInput, deletePostInput, postSchema } from "./post-schema.ts";
 
 export const postContract = {
   list: organizationBase
@@ -137,7 +137,7 @@ import { post } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 
-import { os, requireOrganization, requireSession } from "../orpc";
+import { os, requireOrganization, requireSession } from "../orpc.ts";
 
 const authed = os.post.use(requireSession);
 
@@ -286,8 +286,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRouterClient } from "@orpc/server";
 
-import { createMockContext } from "../test-support/orpc-context.test-utils";
-import { postRouter } from "./post-router";
+import { createMockContext } from "../test-support/orpc-context.test-utils.ts";
+import { postRouter } from "./post-router.ts";
 
 test("rejects unauthenticated callers before querying", async () => {
   const context = createMockContext(null);
