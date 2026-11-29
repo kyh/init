@@ -5,9 +5,9 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { relations } from "@repo/db/drizzle-relations";
 import * as schemaAuth from "@repo/db/drizzle-schema-auth";
 
-import type { ORPCContext } from "./orpc";
+import type { ORPCContext } from "../orpc";
 
-export const mockUser = {
+const mockUser = {
   banned: null,
   createdAt: new Date("2024-01-01"),
   email: "test@example.com",

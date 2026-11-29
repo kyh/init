@@ -3,7 +3,12 @@ import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
 import { invitation, member, organization } from "@repo/db/drizzle-schema-auth";
 
-import { createMockContext, databaseRows, mockMembership, mockOrganization } from "../test-utils";
+import {
+  createMockContext,
+  databaseRows,
+  mockMembership,
+  mockOrganization,
+} from "../test-support/orpc-context.test-utils";
 import { organizationRouter } from "./organization-router";
 
 describe("organizationRouter.get", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { mockSession } from "../test-utils";
+import { mockSession } from "../test-support/orpc-context.test-utils";
 import { createORPCContext } from "../orpc";
 import { getAuth } from "./auth";
 

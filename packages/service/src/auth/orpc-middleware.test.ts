@@ -11,7 +11,7 @@ import {
   createMemberContext,
   databaseRows,
   mockOrganization,
-} from "../test-utils";
+} from "../test-support/orpc-context.test-utils";
 import type { ORPCContext } from "../orpc";
 import { requireOrganization, requireSession } from "../orpc";
 

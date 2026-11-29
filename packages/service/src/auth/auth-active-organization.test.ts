@@ -5,12 +5,8 @@ import { after, describe, test } from "node:test";
 import { db } from "@repo/db/drizzle-client";
 import { sql } from "drizzle-orm";
 
+import { dbSuiteSkip } from "../test-support/db-suite.test-utils";
 import { signInWithCode } from "./sign-in-code";
-
-const testPostgresUrl = process.env.TEST_POSTGRES_URL;
-
-const skip =
-  testPostgresUrl === undefined || testPostgresUrl === "" ? "TEST_POSTGRES_URL is unset" : false;
 
 const newEmail = () => `${randomUUID()}@example.com`;
 
@@ -23,7 +19,7 @@ const organizationsOf = async (token: string | null) => {
   return { active: session.activeOrganizationId, personal: membership.organizationId };
 };
 
-describe("active organization", { skip }, () => {
+describe("active organization", { skip: dbSuiteSkip }, () => {
   after(async () => {
     await db.$client.end();
   });
