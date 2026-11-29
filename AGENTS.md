@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**init** is an agent-first, multi-platform TypeScript starter: one typed stack (oRPC · better-auth · Drizzle · Postgres) shipping to web (Next.js), mobile (Expo), extension (WXT), and desktop (Electron). This is the tool-agnostic guide for coding agents — it's meant to be run, not just read. Claude also reads `CLAUDE.md`; both point back here.
+**init** is an agent-first, multi-platform TypeScript starter: one typed stack (oRPC · better-auth · Drizzle · Postgres) shipping to web (Next.js), mobile (Expo), extension (WXT), and desktop (Electron). This is the one instruction file for every coding agent, meant to be run, not just read. Claude Code, Codex and the rest all load `AGENTS.md`, here and in the workspace directories that carry their own. Don't add a `CLAUDE.md`: Claude Code then reads that file instead of this one.
 
 ## Quickstart (headless)
 
@@ -9,9 +9,9 @@ pnpm install && pnpm bootstrap --yes  # install, then provision everything non-i
 pnpm dev:web                          # web app → http://localhost:3000
 ```
 
-`pnpm bootstrap --yes` (or any piped / non-TTY run — e.g. an agent) keeps all apps and: writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process, on macOS 14+ (Apple silicon) and Linux (glibc 2.35+) — then has the CLI write its URL into `.env.local` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.local` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead.
+`pnpm bootstrap --yes` (or any piped / non-TTY run — e.g. an agent) keeps all apps, so it never hangs on the app picker, and: writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process, on macOS 14+ (Apple silicon) and Linux (glibc 2.35+) — then has the CLI write its URL into `.env.local` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.local` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead.
 
-The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap --yes` there. The first start downloads Postgres (~400 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the SessionStart hook in `.claude/settings.json` creates a `supabase-postgres` system user and exports `SUPABASE_NATIVE_POSTGRES_USER` for the session; anywhere else that runs as root, do the same (the CLI's error says how).
+The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`: a second branch's stack then fails to bind. The first start downloads Postgres (~400 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the SessionStart hook in `.claude/settings.json` creates a `supabase-postgres` system user and exports `SUPABASE_NATIVE_POSTGRES_USER` for the session; anywhere else that runs as root, do the same (the CLI's error says how).
 
 Liveness: `curl -s localhost:3000/api/health` → `{"status":"ok"}`.
 
@@ -26,7 +26,7 @@ pnpm install && pnpm bootstrap --yes                             # any clone: in
 
 A clone has everything except `node_modules` and `.env` (bootstrap writes `.env`). Local Postgres runs as a plain process, so a cloud sandbox runs the full stack — data, auth and all — the same way a laptop does. The committed `.codex` / `.superset` cloud-runner descriptors install deps on clone.
 
-Headless auth (no browser) — sign-in is an emailed code (better-auth's `emailOTP`), so mint one straight into the database and exchange it for a session cookie to hand to agent-browser or curl:
+Headless auth (no browser) — sign-in is an emailed code (better-auth's `emailOTP`), never a password, and one form both signs in and signs up. Mint one straight into the database and exchange it for a session cookie to hand to agent-browser or curl:
 
 ```sh
 curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
@@ -34,7 +34,7 @@ curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
   -d "{\"email\":\"dev@init.local\",\"otp\":\"$(pnpm sign-in-code)\"}" | grep -i set-cookie
 ```
 
-`pnpm sign-in-code [email]` prints a fresh code for any address (default `dev@init.local`) through `auth.api.createVerificationOTP`, so nothing needs an inbox. A code lasts five minutes and allows three tries.
+`pnpm sign-in-code [email]` prints a fresh code for any address (default `dev@init.local`) through `getAuth().api.createVerificationOTP`, so nothing needs an inbox. A code lasts five minutes and allows three tries.
 
 ## Seeded login
 
@@ -104,20 +104,98 @@ With the var set, the shipped "Continue with GitHub" button routes through a dev
 
 For the three non-web targets, verify with `pnpm typecheck` and `pnpm build`; a runtime check needs a human.
 
+## Stack
+
+- **Package manager**: pnpm 12 with a workspace catalog · **Build**: Turborepo, Next.js Turbopack, Vite
+- **Language**: TypeScript 7, React 19 · **Styling**: Tailwind CSS 4, Base UI, shadcn/ui (`base-vega` registry)
+- **Backend**: oRPC (contract-first), better-auth, Drizzle ORM · **Billing**: Stripe via `@better-auth/stripe`
+- **Database**: Postgres — the Supabase CLI locally (native processes), Supabase in production by default; any Postgres works (auth is better-auth)
+- **Email**: Resend REST API · **Storage**: Vercel Blob (avatars only; no local emulator, so that route 501s offline)
+
+## Structure
+
+```
+apps/
+  web/         # Next.js 16 web app (fumadocs for docs)
+  mobile/      # Expo (nativewind) — has its own AGENTS.md
+  extension/   # Chrome extension (WXT)
+  desktop/     # Electron shell around the web app — has its own AGENTS.md
+packages/
+  permissions/ # Client-safe auth helpers: role permissions, slugify
+  contract/    # oRPC contract: zod inputs, outputs, errors, openapi meta
+  service/     # oRPC implementation of the contract + better-auth
+  db/          # Drizzle schema + client, local Supabase config
+  ui/          # Shared React components (shadcn layout) — has its own AGENTS.md
+docs/practices/ # Which upstream practice each convention follows, with the link
+```
+
+### Contract-first API
+
+`@repo/contract` is the single source of truth: each feature has `<f>-schema.ts` (zod inputs and hand-written output shapes; org-scoped inputs extend `organizationInput`) and `<f>-contract.ts` (built on `publicBase` / `protectedBase` / `organizationBase` from `base.ts`), registered in `src/index.ts`. Name a procedure input `<verb><Noun>Input` and any other shape `<noun>Schema`. The contract ships to browsers and React Native, so it imports neither `@repo/db` nor Node built-ins.
+
+`@repo/service` implements it with `os = implement(contract)` — org-scoped: `const authed = os.<f>.use(requireSession); export const <f>Router = { <proc>: authed.<proc>.use(requireOrganization).handler(...) }`; public procedures implement `os.<f>.<proc>` directly (see `waitlist-router.ts`). Mount in `root-router.ts`; `os.router` fails to compile if a procedure is missing or mistyped. Implementer-level `.use` runs before input validation (anonymous → UNAUTHORIZED); procedure-level `.use` runs after. Feature routers stay plain objects — `os.<f>.router()` re-applies implementer middleware, so it would run twice.
+
+Clients type against `ContractClient` / `RouterInputs` / `RouterOutputs` from `@repo/contract` and use `@repo/permissions` for role checks; only server code (web route handlers, RSC) imports `@repo/service`, and only `@repo/service` imports `@repo/db`. The RPC route exports `POST` alone. Auth is `getAuth()` (built on first use), never a module-level instance.
+
+### Mutation path
+
+Mutations go through oRPC or the better-auth client — never Next Server Actions — so all four platforms share one typed surface. Each mutation invalidates the specific queries it affects in its `onSuccess` (e.g. `queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) })`); there is no global invalidate-everything cache. When wrapping better-auth in a TanStack mutation, set `fetchOptions: { throw: true }` so returned errors cannot trigger `onSuccess`. Queries retry through `shouldRetryQuery` (`@repo/contract/client/query-retry`), which never retries an answer the server would repeat.
+
+### Rendering
+
+`apps/web` runs Next 16.4 with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). Request data (`getSession()`, `params`, `searchParams`) is read under `<Suspense>` so the rest of each route prerenders into the App Shell that `<Link>` prefetches; a page stays synchronous and hands the `params` promise to an async child (`dashboard/[slug]/_components/organization-page.ts` resolves slug + session). Reading request data outside a boundary fails `pnpm build` (not `verify`), so build after touching a page or layout. Route segment config (`dynamic`, `revalidate`, …) is gone: use `connection()` or `"use cache"`. Never plain-`"use cache"` per-user data.
+
+Page, layout and route props are Next's generated globals (`PageProps<"/route">`, `LayoutProps<"/route">`, `RouteContext<"/route">`), written by `next typegen`; turbo runs it as `generate` before `typecheck`. A query a client component reads with `useSuspenseQuery` is `prefetch`ed in its page (`@/orpc/server`): the browser oRPC link throws on the server rather than fetching the app over HTTP.
+
+`src/proxy.ts` 307s a dashboard request with no session cookie to login (`nextPath` kept) before rendering; it's optimistic, and each page's `getSession()` stays the real gate. It also negotiates markdown: a request whose `Accept` prefers `text/markdown` is rewritten to `/api/markdown/[[...slug]]`. `next.config.ts` sends the security headers on every path. See `apps/web/content/docs/build/queries.mdx` → Rendering and Prefetching.
+
 ## Rules that matter
 
-- **Mutations go through oRPC or the better-auth client — never Next Server Actions.** All four platforms share one typed surface; each mutation invalidates the specific queries it touches in `onSuccess` (see `CLAUDE.md` → Mutation path).
-- **No `any`, no non-null `!`, no `as` casts.** Kebab-case filenames. Make illegal states unrepresentable.
-- **Lint is a clean gate.** `oxlint.config.ts` extends the ultracite presets (core, react, anti-slop, landmines; next for `apps/web`) and every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason. Landmines bans prose comments (allowed: lint and TypeScript directives, a single-line `// WARNING:` for a dangerous recurring footgun, TSDoc on exported API), so a decision goes in these docs, not beside the code. It also bans annotated return types on functions with a body: pin a contract with `satisfies` or a typed variable. Tests use real implementations (no module mocks, stubbed globals or fixed sleeps) and sit beside their subject as `*.test.ts`. The config is ultracite's presets as shipped plus type-aware linting (`options.typeAware`, run by `oxlint-tsgolint`), so `no-floating-promises`, `strict-boolean-expressions` and the `no-unsafe-*` rules run. Nothing is turned off. The two settings it adds: `no-floating-promises` treats `node:test`'s `describe`/`it`/`test` as handled, and `apps/mobile/metro.config.cjs`, whose CommonJS imports ship no types, skips the `no-unsafe-*` rules. A sequential await in a loop (a retry, a poll, ordered frames) carries a per-line disable that says why. Check env strings with `=== undefined || === ""` so an empty value counts as unset, and end a switch that names every case with `default: return unreachable(x)` (`@/lib/unreachable`). A file no tsconfig includes lints with `error` types, so every TypeScript file belongs to one (dot folders such as `.well-known` need an explicit include).
+- **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. `docs/practices/` lists each one with the link that backs it; adding or changing a convention means adding or changing its row. No row without a link.
+- **No `any`, no non-null `!`, no `as`.** Lint bans type assertions outright (`as const` and `satisfies` remain). Kebab-case filenames. Make illegal states unrepresentable.
+- **Lint is a clean gate.** `oxlint.config.ts` extends the ultracite presets (core, react, anti-slop, landmines; next for `apps/web`) and every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. Landmines bans prose comments (allowed: lint and TypeScript directives, a single-line `// WARNING:` for a dangerous recurring footgun, TSDoc on exported API), so a decision goes in these docs, not beside the code. It also bans annotated return types on functions with a body: pin a contract with `satisfies` or a typed variable. A sequential await in a loop (a retry, a poll, ordered frames) carries a per-line disable that says why. Check env strings with `=== undefined || === ""` so an empty value counts as unset, and end a switch that names every case with `default: return unreachable(x)` (`@/lib/unreachable`). A file no tsconfig includes lints with `error` types, so every TypeScript file belongs to one (dot folders such as `.well-known` need an explicit include). What the config adds to the presets, and why, is in `docs/practices/tooling.md`.
+- **Package walls are lint-enforced.** Only `@repo/service` imports `@repo/db`. Mobile, extension, desktop and `packages/ui` import neither `@repo/service` nor `@repo/db`. `@repo/contract` imports neither, nor a Node built-in outside its tests.
+- **Server env is read in one place.** `packages/service/src/env.ts` parses it; nothing else in service touches `process.env`. A new key goes in the schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A blank value reads as unset. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, leaving GitHub (`packages/service/src/email/send-email.ts`).
+- **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it; there are no migration files. `pnpm db:push-remote` prints the plan and waits for a typed `yes`, and agents are denied it. CI proves a second push is a no-op (`push:check`).
+- **Tests use real implementations.** No module mocks, stubbed globals or fixed sleeps; a test sits beside its subject as `*.test.ts`, and shared helpers live in `src/test-support/<name>.test-utils.ts`. See `docs/practices/testing.md`.
 - **knip is a gate.** `pnpm knip` (in `verify` and CI) fails on an unused file, export or dependency. An export only docs use, like `caller`, carries `@public` in its TSDoc; the rest of `knip.json` names entries knip cannot find (wxt entrypoints) and dependencies it cannot see (Tailwind's CSS import, Metro's cache).
+- **New releases wait a day.** pnpm refuses a version published under 24 hours ago (`minimumReleaseAge`). To take one sooner, list its exact version under `minimumReleaseAgeExclude`; the entry prunes itself.
 - **The trust pages describe what the code does.** `apps/web/src/lib/agent/privacy-policy.ts` and `terms-of-use.ts` adapt General Legal's templates; change them in the same commit as a product change that makes them untrue (their git history is the policy's version history), and keep the terms' section numbers so cross-references hold.
-- **Request data renders under `<Suspense>`.** `cacheComponents` is on: reading the session, `params` or `searchParams` outside a boundary fails `pnpm build` (not `verify`), so build after touching a page or layout. Signed-out `/dashboard/*` requests get a 307 from `src/proxy.ts` (a session-cookie check only); pages still verify the session.
-- Env degrades gracefully: missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, leaving GitHub (`packages/service/src/email/send-email.ts`).
+
+## Commands
+
+```bash
+pnpm bootstrap        # First run: provision DB + .env + schema + seed (--yes = headless)
+pnpm dev              # Run all apps
+pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
+pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
+pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
+pnpm build            # Build all packages
+pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
+pnpm lint             # oxlint (lint:fix to autofix)
+pnpm format           # oxfmt --check (format:fix to write)
+pnpm test             # node:test; real-database suites skip unless TEST_POSTGRES_URL
+                      # points at a disposable, schema-pushed Postgres
+pnpm knip             # Unused files, exports and dependencies
+
+pnpm db:start         # Start local Postgres (Supabase); writes POSTGRES_URL into .env.local
+pnpm db:stop          # Stop local Postgres
+pnpm db:push          # Push the Drizzle schema to the local database
+pnpm db:reset         # Reset, push and re-seed
+pnpm db:seed          # Seed dev user (dev@init.local) + sample data
+pnpm sign-in-code     # Print a fresh sign-in code for dev@init.local (or the email given)
+pnpm -F @repo/db push:check   # Fail unless a second push would change nothing
+
+pnpm emulate          # Local GitHub OAuth emulator (offline auth tests)
+pnpm -F @repo/desktop package  # Bundle the desktop app (.app/.dmg on macOS)
+cd packages/ui && pnpm dlx shadcn@latest add <component>
+```
 
 ## Map
 
 - `apps/{web,mobile,extension,desktop}` · `packages/{contract,service,permissions,db,ui}`
-- `CLAUDE.md` — conventions + command list (Claude-specific)
+- `docs/practices/` — the upstream practice behind each convention, with its link
+- `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace
 - `apps/web/content/docs` — full docs (served at `/docs`, and as raw markdown per page)
 - `/llms.txt`, `/.well-known/api-catalog`, `/openapi.json` — machine-readable surfaces · `apps/web/src/lib/agent` — their builders + the trust pages
-- `packages/service/src/auth/auth.ts` — auth config · `packages/db/src/drizzle-schema.ts` — app tables · `packages/service/src/seed.ts` — the seed
+- `packages/service/src/auth/auth.ts` — auth config · `packages/service/src/env.ts` — server env · `packages/db/src/drizzle-schema.ts` — app tables · `packages/service/src/seed.ts` — the seed

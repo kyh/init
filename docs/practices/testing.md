@@ -1,0 +1,9 @@
+# Testing
+
+| Practice                                                                                                                                                                          | Where                                                                                  | Upstream                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Tests run on Node's built-in runner with `node:assert/strict`. No vitest, jest or runner config.                                                                                  | each workspace's `test` script                                                         | [Node.js test runner](https://nodejs.org/api/test.html) |
+| A test sits beside its subject as `*.test.ts`; shared helpers are `src/test-support/<name>.test-utils.ts`.                                                                        | `packages/*/src`, `apps/*/src`                                                         | [Node.js test runner](https://nodejs.org/api/test.html) |
+| Database suites run against a real Postgres whose schema was pushed, the same path production takes. They skip unless `TEST_POSTGRES_URL` is set; CI provides a Postgres service. | `packages/service/src/test-support/db-suite.test-utils.ts`, `.github/workflows/ci.yml` | [Migrations](https://orm.drizzle.team/docs/migrations)  |
+
+Drizzle publishes no testing guide. The one thing its docs recommend for test suites is `drizzle-seed` (`reset`, `seed`); see [drizzle-seed](https://orm.drizzle.team/docs/seed-overview).

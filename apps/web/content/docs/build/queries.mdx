@@ -17,7 +17,7 @@ import { HydrateClient, orpc, prefetch } from "@/orpc/server";
 import { resolveOrganizationPage } from "../_components/organization-page";
 
 // Reads the URL and the session, so it renders under Suspense.
-const Todos = async ({ params }: PageProps) => {
+const Todos = async ({ params }: Pick<PageProps<"/dashboard/[slug]">, "params">) => {
   const { slug } = await resolveOrganizationPage(params); // session check + slug
 
   prefetch(orpc.todo.list.queryOptions({ input: { slug } }));
@@ -30,7 +30,7 @@ const Todos = async ({ params }: PageProps) => {
 };
 
 // Everything outside the boundary is the route's static App Shell.
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/dashboard/[slug]">) => (
   <main>
     <PageHeader>Todos</PageHeader>
     <Suspense fallback={<TodoListSkeleton />}>
@@ -39,6 +39,8 @@ const Page = ({ params }: PageProps) => (
   </main>
 );
 ```
+
+`PageProps` is a global Next generates per route (`next typegen`, run by `pnpm typecheck`), so `params` is typed from the folder path.
 
 The client component consumes it:
 

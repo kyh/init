@@ -210,11 +210,7 @@ import { HydrateClient, orpc, prefetch } from "@/orpc/server";
 import { resolveOrganizationPage } from "../_components/organization-page";
 import { PostList } from "./_components/post-list";
 
-interface PageProps {
-  params: Promise<{ slug: string }>;
-}
-
-const Posts = async ({ params }: PageProps) => {
+const Posts = async ({ params }: Pick<PageProps<"/dashboard/[slug]/posts">, "params">) => {
   // Redirects a signed-out visitor to login, back to this page afterwards
   const { slug } = await resolveOrganizationPage(params, "/posts");
 
@@ -227,7 +223,7 @@ const Posts = async ({ params }: PageProps) => {
   );
 };
 
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/dashboard/[slug]/posts">) => (
   <main className="flex flex-1 flex-col px-5 pb-5">
     <PageHeader>Posts</PageHeader>
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading posts…</p>}>
