@@ -4,9 +4,9 @@ import type {
   RouterContractClient,
 } from "@orpc/contract";
 
-import { organizationContract } from "./organization/organization-contract";
-import { todoContract } from "./todo/todo-contract";
-import { waitlistContract } from "./waitlist/waitlist-contract";
+import { organizationContract } from "./organization/organization-contract.ts";
+import { todoContract } from "./todo/todo-contract.ts";
+import { waitlistContract } from "./waitlist/waitlist-contract.ts";
 
 /** The API's single source of truth: @repo/service implements it, clients type against it. */
 export const contract = {

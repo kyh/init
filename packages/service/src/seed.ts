@@ -1,7 +1,7 @@
 import { db } from "@repo/db/drizzle-client";
 import { todo } from "@repo/db/drizzle-schema";
 
-import { signInWithCode } from "./auth/sign-in-code";
+import { signInWithCode } from "./auth/sign-in-code.ts";
 
 const DEV_EMAIL = "dev@init.local";
 const DEV_NAME = "Dev User";

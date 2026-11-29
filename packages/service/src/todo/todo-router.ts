@@ -2,7 +2,7 @@ import { todo } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 
-import { os, requireOrganization, requireSession } from "../orpc";
+import { os, requireOrganization, requireSession } from "../orpc.ts";
 
 const authed = os.todo.use(requireSession);
 

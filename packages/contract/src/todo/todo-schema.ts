@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { organizationInput } from "../organization/organization-schema";
+import { organizationInput } from "../organization/organization-schema.ts";
 
 const todoTitleSchema = z.string().trim().min(1, "Title is required").max(255, "Title is too long");
 

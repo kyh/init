@@ -1,8 +1,8 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { IpcRendererEvent } from "electron";
 
-import { APP_ORIGIN_ARG, channelOf } from "../shared/bridge";
-import type { BridgeEvent, Command, EventPayloads, UpdateState } from "../shared/bridge";
+import { APP_ORIGIN_ARG, channelOf } from "../shared/bridge.ts";
+import type { BridgeEvent, Command, EventPayloads, UpdateState } from "../shared/bridge.ts";
 
 const appOrigin = process.argv
   .find((argument) => argument.startsWith(APP_ORIGIN_ARG))

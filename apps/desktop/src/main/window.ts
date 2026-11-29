@@ -3,8 +3,8 @@ import path from "node:path";
 import { app, BrowserWindow, shell } from "electron";
 import type { WebContents } from "electron";
 
-import { APP_ORIGIN_ARG } from "../shared/bridge";
-import { classify, isWebUrl } from "./navigation";
+import { APP_ORIGIN_ARG } from "../shared/bridge.ts";
+import { classify, isWebUrl } from "./navigation.ts";
 
 const CONNECTION_REFUSED = -102;
 const DEV_RETRY_MS = 500;

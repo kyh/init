@@ -4,12 +4,12 @@ import path from "node:path";
 import { app, dialog, ipcMain } from "electron";
 import type { IpcMainInvokeEvent, BrowserWindow } from "electron";
 
-import { channelOf, COMMANDS } from "../shared/bridge";
-import type { BridgeEvent, Command, EventPayloads, UpdateState } from "../shared/bridge";
-import { installMenu } from "./menu";
-import { allowedOrigins } from "./navigation";
-import { createUpdater } from "./updater";
-import { createMainWindow, pinNavigation, showWindow } from "./window";
+import { channelOf, COMMANDS } from "../shared/bridge.ts";
+import type { BridgeEvent, Command, EventPayloads, UpdateState } from "../shared/bridge.ts";
+import { installMenu } from "./menu.ts";
+import { allowedOrigins } from "./navigation.ts";
+import { createUpdater } from "./updater.ts";
+import { createMainWindow, pinNavigation, showWindow } from "./window.ts";
 
 declare const __PACKAGED_WEBAPP_URL__: string;
 
