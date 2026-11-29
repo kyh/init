@@ -16,6 +16,7 @@ import { Stripe } from "stripe";
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email";
 import { env } from "../env";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url";
+import { clientIpOptionsOf } from "./client-ip";
 import { isSlugCollision } from "./utils";
 
 const stripeClient = new Stripe(env.STRIPE_SECRET_KEY);
@@ -125,6 +126,7 @@ export const auth = betterAuth({
       sameSite: "lax",
       secure: true,
     },
+    ipAddress: clientIpOptionsOf(env),
   },
   baseURL: APP_URL,
   database: drizzleAdapter(db, {
