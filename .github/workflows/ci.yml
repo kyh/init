@@ -60,6 +60,12 @@ jobs:
         env:
           POSTGRES_URL: ${{ env.TEST_POSTGRES_URL }}
 
+      # A push-only schema has no migration history to diff, so prove a second push is a no-op.
+      - name: Check push is idempotent
+        run: pnpm -F @repo/db push:check
+        env:
+          POSTGRES_URL: ${{ env.TEST_POSTGRES_URL }}
+
       - name: Test
         run: pnpm test
 
@@ -75,7 +81,7 @@ jobs:
     env:
       TURBO_TELEMETRY_DISABLED: 1
       # Matches the port the web server is started on below, and drives
-      # better-auth's baseUrl (see packages/service/src/auth/auth.ts).
+      # better-auth's baseUrl (see packages/service/src/auth/app-url.ts).
       PORT: 3000
     services:
       # Same major as local Supabase (packages/db/supabase/config.toml).

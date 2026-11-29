@@ -16,6 +16,12 @@ const noService = {
     "@repo/service is server code. Type against @repo/contract and check roles with @repo/permissions.",
 };
 
+const noNode = {
+  group: ["node:*"],
+  message:
+    "@repo/contract ships to browsers and React Native. Node built-ins belong in @repo/service.",
+};
+
 export default defineConfig({
   extends: [core, react, antiSlop, landmines],
   jsPlugins: landmines.jsPlugins,
@@ -30,6 +36,15 @@ export default defineConfig({
     {
       files: ["apps/mobile/**", "apps/extension/**", "apps/desktop/**", "packages/ui/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
+    },
+    {
+      files: ["packages/contract/**"],
+      rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
+    },
+    {
+      files: ["packages/contract/src/**"],
+      excludeFiles: ["**/*.test.ts"],
+      rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService, noNode] }] },
     },
     {
       files: ["apps/mobile/metro.config.cjs"],
