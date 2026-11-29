@@ -15,8 +15,11 @@
       "cache": false,
       "persistent": false
     },
+    "generate": {
+      "dependsOn": ["^topo"]
+    },
     "typecheck": {
-      "dependsOn": ["^topo"],
+      "dependsOn": ["^topo", "generate"],
       "outputs": [".cache/tsbuildinfo.json"]
     },
     "test": {

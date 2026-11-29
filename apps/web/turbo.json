@@ -7,6 +7,9 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.env", "$TURBO_ROOT$/.env.local"],
       "outputs": [".next/**", "!.next/cache/**", "next-env.d.ts"]
     },
+    "generate": {
+      "outputs": [".next/types/**", "next-env.d.ts"]
+    },
     "dev": {
       "persistent": true
     }

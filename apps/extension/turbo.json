@@ -6,6 +6,9 @@
       "dependsOn": ["^build"],
       "outputs": [".output/**"]
     },
+    "generate": {
+      "outputs": [".wxt/**"]
+    },
     "dev": {
       "cache": false,
       "persistent": true
