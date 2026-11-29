@@ -50,6 +50,8 @@ catalogs:
     react-dom: 19.3.0
     typescript: ~6.0.3
 
+catalogPrune: true
+
 linkWorkspacePackages: true
 
 # The Expo SDK pins these; `pnpm up --latest` would move them past it. Bump them
@@ -75,6 +77,11 @@ allowBuilds:
 overrides:
   lightningcss: "1.30.1"
 
+# Stated although 1440 is pnpm's default: only an explicit value is strict. The
+# built-in one falls back to a version inside the cooldown when no older one
+# satisfies the range, which a pinned or freshly bumped range always hits.
+minimumReleaseAge: 1440
+minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - "@better-auth/core@1.7.28"
   - "@better-auth/drizzle-adapter@1.7.28"
