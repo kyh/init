@@ -5,7 +5,7 @@ import { implement, ORPCError, os as builder } from "@orpc/server";
 import type { z } from "zod";
 
 import type { Session } from "./auth/auth";
-import { auth } from "./auth/auth";
+import { getAuth } from "./auth/auth";
 
 /** Headers keep context transport-independent; a supplied session avoids a second lookup. */
 export const createORPCContext = async (opts: {
@@ -15,7 +15,7 @@ export const createORPCContext = async (opts: {
 }) => {
   const session =
     opts.session === undefined
-      ? await auth.api.getSession({ headers: opts.headers })
+      ? await getAuth().api.getSession({ headers: opts.headers })
       : opts.session;
 
   return { db, session };

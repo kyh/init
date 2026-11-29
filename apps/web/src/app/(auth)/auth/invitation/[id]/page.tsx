@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@repo/service/auth/auth";
+import { getAuth } from "@repo/service/auth/auth";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { getSession } from "@/lib/auth-server";
 
@@ -19,8 +19,8 @@ const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "
     redirect(`/auth/login?nextPath=/auth/invitation/${id}`);
   }
 
-  const invitation = await auth.api
-    .getInvitation({ headers: await headers(), query: { id } })
+  const invitation = await getAuth()
+    .api.getInvitation({ headers: await headers(), query: { id } })
     .catch(() => null);
 
   if (!invitation || invitation.status !== "pending") {

@@ -19,8 +19,6 @@ import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url";
 import { clientIpOptionsOf } from "./client-ip";
 import { isSlugCollision } from "./utils";
 
-const stripeClient = new Stripe(env.STRIPE_SECRET_KEY);
-
 const sendsEmail = EMAIL_MODE.kind !== "off";
 
 if (!sendsEmail) {
@@ -53,7 +51,7 @@ const createPersonalOrganization = async (user: User) => {
 
     try {
       // oxlint-disable-next-line no-await-in-loop -- each attempt needs the previous one's collision
-      return await auth.api.createOrganization({
+      return await getAuth().api.createOrganization({
         body: {
           metadata: {
             personal: true,
@@ -120,119 +118,129 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
   }
 });
 
-export const auth = betterAuth({
-  advanced: {
-    defaultCookieAttributes: {
-      sameSite: "lax",
-      secure: true,
-    },
-    ipAddress: clientIpOptionsOf(env),
-  },
-  baseURL: APP_URL,
-  database: drizzleAdapter(db, {
-    provider: "pg",
-  }),
-  hooks: { before: guardSignInCodes },
-  databaseHooks: {
-    session: {
-      create: {
-        before: async (session) => await setActiveOrganization(session),
+const createAuth = () =>
+  betterAuth({
+    advanced: {
+      defaultCookieAttributes: {
+        sameSite: "lax",
+        secure: true,
       },
+      ipAddress: clientIpOptionsOf(env),
     },
-    user: {
-      create: {
-        after: async (user) => {
-          await createDefaultOrganization(user);
+    baseURL: APP_URL,
+    database: drizzleAdapter(db, {
+      provider: "pg",
+    }),
+    hooks: { before: guardSignInCodes },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => await setActiveOrganization(session),
         },
       },
-    },
-  },
-  plugins: [
-    oAuthProxy({
-      currentURL: APP_URL,
-      productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
-    }),
-    expo(),
-    emailOTP({
-      sendVerificationOTP: async ({ email, otp, type }) => {
-        if (type !== "sign-in" || !sendsEmail) {
-          return;
-        }
-
-        await sendEmail({
-          subject: "Your sign-in code",
-          text: `Your sign-in code is ${otp}. It expires in 5 minutes. If you didn't ask for it, ignore this email.`,
-          to: email,
-        });
-      },
-    }),
-    organization({
-      ac,
-      roles,
-      sendInvitationEmail: async (data) => {
-        await sendEmail({
-          subject: `You've been invited to ${data.organization.name}`,
-          text: `Accept the invitation: ${APP_URL}/auth/invitation/${data.id}`,
-          to: data.email,
-        });
-      },
-    }),
-    admin(),
-    stripe({
-      createCustomerOnSignUp: false,
-      stripeClient,
-      stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
-      subscription: {
-        authorizeReference: async ({ user, referenceId }) => {
-          const membership = await db.query.member.findFirst({
-            where: { organizationId: referenceId, userId: user.id },
-          });
-
-          return hasPermission(membership?.role, { billing: ["manage"] });
-        },
-        enabled: true,
-        plans: [
-          {
-            name: "pro",
-            priceId: env.STRIPE_PRO_PRICE_ID,
+      user: {
+        create: {
+          after: async (user) => {
+            await createDefaultOrganization(user);
           },
-        ],
+        },
       },
-    }),
-    ...(emulatorUrl === undefined
-      ? []
-      : [
-          genericOAuth({
-            config: [
-              {
-                authorizationUrl: `${emulatorUrl}/login/oauth/authorize`,
-                clientId: "init-local-github",
-                clientSecret: "init-local-github-secret",
-                providerId: "github",
-                tokenUrl: `${emulatorUrl}/login/oauth/access_token`,
-                userInfoUrl: `${emulatorUrl}/user`,
-              },
-            ],
-          }),
-        ]),
-    nextCookies(),
-  ],
-  rateLimit: {
-    enabled: true,
-    max: 10,
-    storage: "database",
-    window: 60,
-  },
-  secret: env.BETTER_AUTH_SECRET,
-  socialProviders: {
-    github: {
-      clientId: env.GITHUB_CLIENT_ID,
-      clientSecret: env.GITHUB_CLIENT_SECRET,
     },
-  },
-  trustedOrigins,
-});
+    plugins: [
+      oAuthProxy({
+        currentURL: APP_URL,
+        productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
+      }),
+      expo(),
+      emailOTP({
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          if (type !== "sign-in" || !sendsEmail) {
+            return;
+          }
 
-export type Auth = typeof auth;
+          await sendEmail({
+            subject: "Your sign-in code",
+            text: `Your sign-in code is ${otp}. It expires in 5 minutes. If you didn't ask for it, ignore this email.`,
+            to: email,
+          });
+        },
+      }),
+      organization({
+        ac,
+        roles,
+        sendInvitationEmail: async (data) => {
+          await sendEmail({
+            subject: `You've been invited to ${data.organization.name}`,
+            text: `Accept the invitation: ${APP_URL}/auth/invitation/${data.id}`,
+            to: data.email,
+          });
+        },
+      }),
+      admin(),
+      stripe({
+        createCustomerOnSignUp: false,
+        stripeClient: new Stripe(env.STRIPE_SECRET_KEY),
+        stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
+        subscription: {
+          authorizeReference: async ({ user, referenceId }) => {
+            const membership = await db.query.member.findFirst({
+              where: { organizationId: referenceId, userId: user.id },
+            });
+
+            return hasPermission(membership?.role, { billing: ["manage"] });
+          },
+          enabled: true,
+          plans: [
+            {
+              name: "pro",
+              priceId: env.STRIPE_PRO_PRICE_ID,
+            },
+          ],
+        },
+      }),
+      ...(emulatorUrl === undefined
+        ? []
+        : [
+            genericOAuth({
+              config: [
+                {
+                  authorizationUrl: `${emulatorUrl}/login/oauth/authorize`,
+                  clientId: "init-local-github",
+                  clientSecret: "init-local-github-secret",
+                  providerId: "github",
+                  tokenUrl: `${emulatorUrl}/login/oauth/access_token`,
+                  userInfoUrl: `${emulatorUrl}/user`,
+                },
+              ],
+            }),
+          ]),
+      nextCookies(),
+    ],
+    rateLimit: {
+      enabled: true,
+      max: 10,
+      storage: "database",
+      window: 60,
+    },
+    secret: env.BETTER_AUTH_SECRET,
+    socialProviders: {
+      github: {
+        clientId: env.GITHUB_CLIENT_ID,
+        clientSecret: env.GITHUB_CLIENT_SECRET,
+      },
+    },
+    trustedOrigins,
+  });
+
+type Auth = ReturnType<typeof createAuth>;
 
 export type Session = Auth["$Infer"]["Session"];
+
+let instance: Auth | undefined;
+
+/** better-auth, built on first use, so importing this module (a build, a prerender) constructs nothing. */
+export const getAuth = () => {
+  instance ??= createAuth();
+
+  return instance;
+};

@@ -3,11 +3,11 @@ import { describe, test } from "node:test";
 
 import { mockSession } from "../test-utils";
 import { createORPCContext } from "../orpc";
-import { auth } from "./auth";
+import { getAuth } from "./auth";
 
 describe("createORPCContext", () => {
   test("resolves the session itself when none is supplied", async (t) => {
-    const spy = t.mock.method(auth.api, "getSession", () => mockSession);
+    const spy = t.mock.method(getAuth().api, "getSession", () => mockSession);
 
     const ctx = await createORPCContext({ headers: new Headers() });
 
@@ -16,7 +16,7 @@ describe("createORPCContext", () => {
   });
 
   test("reuses a supplied session instead of looking it up again", async (t) => {
-    const spy = t.mock.method(auth.api, "getSession");
+    const spy = t.mock.method(getAuth().api, "getSession");
 
     const ctx = await createORPCContext({ headers: new Headers(), session: mockSession });
 
@@ -25,7 +25,7 @@ describe("createORPCContext", () => {
   });
 
   test("treats a supplied null as resolved-and-logged-out, not as absent", async (t) => {
-    const spy = t.mock.method(auth.api, "getSession");
+    const spy = t.mock.method(getAuth().api, "getSession");
 
     const ctx = await createORPCContext({ headers: new Headers(), session: null });
 
