@@ -36,5 +36,3 @@ export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
     user: r.one.user({ from: r.waitlist.userId, to: r.user.id }),
   },
 }));
-
-export type Relations = typeof relations;

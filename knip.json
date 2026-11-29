@@ -1,17 +1,24 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "includeEntryExports": true,
+  "treatConfigHintsAsErrors": true,
   "ignoreBinaries": ["ffmpeg"],
   "workspaces": {
     "apps/extension": {
       "entry": ["src/entrypoints/*.ts", "src/entrypoints/*/main.tsx"],
-      "ignoreDependencies": ["tailwindcss"]
+      "ignoreDependencies": ["tailwindcss"],
+      "includeEntryExports": false
     },
     "apps/mobile": {
       "entry": ["postcss.config.cjs"],
-      "ignoreDependencies": ["expo-updates", "metro-cache"]
+      "ignoreDependencies": ["expo-updates", "metro-cache"],
+      "includeEntryExports": false
     },
     "apps/web": {
       "ignoreDependencies": ["tailwindcss"]
+    },
+    "packages/ui": {
+      "includeEntryExports": false
     }
   }
 }

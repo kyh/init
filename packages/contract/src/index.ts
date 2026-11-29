@@ -15,10 +15,15 @@ export const contract = {
   waitlist: waitlistContract,
 };
 
-export type Contract = typeof contract;
+type Contract = typeof contract;
 
 export type ContractClient = RouterContractClient<Contract>;
 
+/**
+ * A procedure's input type, for client code that builds one before calling.
+ *
+ * @public
+ */
 export type RouterInputs = InferContractRouterInputs<Contract>;
 
 export type RouterOutputs = InferContractRouterOutputs<Contract>;

@@ -36,7 +36,7 @@ packages/service/src/
 ├── waitlist/              # Waitlist signup
 ├── root-router.ts         # Implements the whole contract
 ├── orpc.ts                # Context, implementer, middleware
-└── index.ts               # appRouter, AppRouter, createORPCContext
+└── index.ts               # appRouter, createORPCContext
 ```
 
 Each contract feature folder holds a `*-contract.ts` (procedure declarations) and `*-schema.ts` (Zod inputs). Each api feature folder holds a `*-router.ts` (handlers) and `*.test.ts` (node:test).
@@ -229,8 +229,6 @@ export const appRouter = os.router({
   todo: todoRouter,
   waitlist: waitlistRouter,
 });
-
-export type AppRouter = typeof appRouter;
 ```
 
 Server-side code - the RPC and OpenAPI handlers, the server caller, the OpenAPI generator - uses `appRouter` from `@repo/service`. Clients use the contract.

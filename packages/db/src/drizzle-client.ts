@@ -16,10 +16,23 @@ const client = postgres(
 
 export const db = drizzle({ client, relations });
 
+/**
+ * The database handle, for a helper that takes one.
+ *
+ * @public
+ */
 export type Db = typeof db;
 
-/** The handle a `db.transaction` callback receives. */
+/**
+ * The handle a `db.transaction` callback receives.
+ *
+ * @public
+ */
 export type DbTransaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-/** What a query helper takes so it runs inside a transaction or outside one. */
+/**
+ * What a query helper takes so it runs inside a transaction or outside one.
+ *
+ * @public
+ */
 export type DbExecutor = Db | DbTransaction;

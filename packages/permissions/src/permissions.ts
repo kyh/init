@@ -14,17 +14,17 @@ const statement = {
 
 export const ac = createAccessControl(statement);
 
-export const owner = ac.newRole({
+const owner = ac.newRole({
   ...ownerAc.statements,
   billing: ["manage"],
 });
 
-export const admin = ac.newRole({
+const admin = ac.newRole({
   ...adminAc.statements,
   billing: ["manage"],
 });
 
-export const member = ac.newRole({
+const member = ac.newRole({
   ...memberAc.statements,
   billing: [],
 });

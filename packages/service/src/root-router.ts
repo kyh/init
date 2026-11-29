@@ -9,5 +9,3 @@ export const appRouter = os.router({
   todo: todoRouter,
   waitlist: waitlistRouter,
 });
-
-export type AppRouter = typeof appRouter;
