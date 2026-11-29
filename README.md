@@ -63,7 +63,7 @@ packages/
 | `pnpm lint`                     | Lint all packages (oxlint)                     |
 | `pnpm format`                   | Check formatting (oxfmt)                       |
 | `pnpm db:start`                 | Start local Postgres (Supabase)                |
-| `pnpm db:stop`                  | Stop local Postgres, delete `.env.local`       |
+| `pnpm db:stop`                  | Stop local Postgres                            |
 | `pnpm db:push`                  | Push Drizzle schema (dev and test databases)   |
 | `pnpm db:reset`                 | Reset and push schema                          |
 

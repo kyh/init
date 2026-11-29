@@ -215,7 +215,7 @@ Local Supabase, from the Supabase CLI that `pnpm install` brings in. `packages/d
 
 ```bash
 pnpm db:start      # Start this branch's database; write its URL, and the test database's, into .env.local
-pnpm db:stop       # Stop it, keep the data; delete .env.local
+pnpm db:stop       # Stop it, keep the data
 pnpm db:reset      # Wipe it, re-push the schema (and re-seed, from the root script)
 pnpm -F db status  # What the CLI is running for this checkout
 pnpm -F db studio  # Drizzle Studio, to browse data
