@@ -19,7 +19,7 @@
 
 Postgres is this template's default. A project built from it may use Turso instead; both are supported, and the rest of the stack (push-only schema, `packages/db` layout, service-only database access) stays the same.
 
-| Practice                                                                                                                | Where (in a Turso project)          | Upstream                                                          |
-| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| The client is `@libsql/client` through `drizzle-orm/libsql`, configured by `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. | `packages/db/src/drizzle-client.ts` | [Drizzle with Turso](https://orm.drizzle.team/docs/connect-turso) |
-| `drizzle.config.ts` uses `dialect: "turso"`; the schema is pushed, as on Postgres.                                      | `packages/db/drizzle.config.ts`     | [Drizzle with Turso](https://orm.drizzle.team/docs/connect-turso) |
+| Practice                                                                                                                | Where (in a Turso project)          | Upstream                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| The client is `@libsql/client` through `drizzle-orm/libsql`, configured by `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. | `packages/db/src/drizzle-client.ts` | [Connect: Turso](https://orm.drizzle.team/docs/connect-turso), [Get started: Turso](https://orm.drizzle.team/docs/get-started/turso-new) |
+| `drizzle.config.ts` uses `dialect: "turso"`; the schema is pushed, as on Postgres.                                      | `packages/db/drizzle.config.ts`     | [Get started: Turso](https://orm.drizzle.team/docs/get-started/turso-new)                                                                |
