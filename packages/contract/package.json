@@ -6,21 +6,26 @@
   "exports": {
     ".": "./src/index.ts",
     "./base": "./src/base.ts",
+    "./client/query-retry": "./src/client/query-retry.ts",
     "./organization/organization-schema": "./src/organization/organization-schema.ts",
     "./todo/todo-schema": "./src/todo/todo-schema.ts",
     "./waitlist/waitlist-schema": "./src/waitlist/waitlist-schema.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "node --import tsx --test 'src/**/*.test.ts'",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/openapi": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }
