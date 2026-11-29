@@ -2,6 +2,7 @@
   "extends": ["@kyh/tsconfig/base.json"],
   "compilerOptions": {
     "jsx": "react-native",
+    "types": [],
     "checkJs": false,
     "moduleSuffixes": [".ios", ".android", ".native", ""],
     "paths": {
