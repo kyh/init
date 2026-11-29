@@ -11,7 +11,8 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "seed": "dotenv -e ../../.env.local -e ../../.env -- node src/seed.ts",
     "sign-in-code": "dotenv -e ../../.env.local -e ../../.env -- node src/sign-in-code.ts",
-    "test": "POSTGRES_URL=${TEST_POSTGRES_URL:-postgresql://placeholder@127.0.0.1:5432/placeholder} node --test 'src/**/*.test.ts'",
+    "test": "dotenv -e ../../.env.local -- pnpm test:node",
+    "test:node": "POSTGRES_URL=${TEST_POSTGRES_URL:-postgresql://placeholder@127.0.0.1:5432/placeholder} node --test --test-concurrency=1 'src/**/*.test.ts'",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -31,6 +32,7 @@
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "drizzle-seed": "1.0.0-rc.5",
     "typescript": "catalog:"
   }
 }

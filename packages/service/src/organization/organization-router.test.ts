@@ -1,79 +1,102 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
-import { invitation, member, organization } from "@repo/db/drizzle-schema-auth";
+import { db } from "@repo/db/drizzle-client";
+import type { member } from "@repo/db/drizzle-schema-auth";
+import { invitation } from "@repo/db/drizzle-schema-auth";
 
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
 import {
-  createMockContext,
-  databaseRows,
-  mockMembership,
-  mockOrganization,
-} from "../test-support/orpc-context.test-utils.ts";
+  addMember,
+  createOrganization,
+  createOwner,
+  createSignedInContext,
+} from "../test-support/organization.test-utils.ts";
 import { organizationRouter } from "./organization-router.ts";
 
-describe("organizationRouter.get", () => {
-  test("returns organization metadata, members and invitations without exposing admin fields", async () => {
-    const context = createMockContext();
-    const org = { ...mockOrganization, metadata: '{"personal": false}' };
-    const user = { email: "test@example.com", id: "user-1", image: null, name: "Test User" };
-
-    const invite = {
-      createdAt: new Date("2024-01-02"),
-      email: "invited@example.com",
+const invite = async (
+  inviter: typeof member.$inferSelect,
+  values: Pick<typeof invitation.$inferInsert, "email" | "status">,
+) => {
+  const [created] = await db
+    .insert(invitation)
+    .values({
+      ...values,
       expiresAt: new Date("2099-01-01"),
-      id: "inv-1",
-      inviterId: "user-1",
-      organizationId: "org-1",
+      id: randomUUID(),
+      inviterId: inviter.userId,
+      organizationId: inviter.organizationId,
       role: "member",
-      status: "pending",
-    } satisfies typeof invitation.$inferSelect;
+    })
+    .returning();
 
-    const [membership] = databaseRows(member, mockMembership);
-    assert.ok(membership);
-    context.responses.push(
-      databaseRows(organization, org),
-      databaseRows(member, mockMembership),
-      [[...membership, user]],
-      databaseRows(invitation, invite),
-    );
+  assert.ok(created);
+
+  return created;
+};
+
+describe("organizationRouter.get", { skip: dbSuiteSkip }, () => {
+  resetDatabaseBeforeEach();
+
+  test("returns the organization, its members and its open invitations", async () => {
+    const context = await createSignedInContext("owner@acme.example");
+    const acme = await createOrganization("acme", '{"personal": false}');
+    const membership = await addMember(context, acme.id);
+    const colleague = await createSignedInContext("colleague@acme.example");
+    const colleagueMembership = await addMember(colleague, acme.id, "member");
+    const pending = await invite(membership, { email: "invited@example.com", status: "pending" });
+    await invite(membership, { email: "canceled@example.com", status: "canceled" });
+    const globex = await createOwner("globex");
+    await invite(globex.membership, { email: "theirs@example.com", status: "pending" });
     const caller = createRouterClient(organizationRouter, { context });
 
-    assert.deepEqual(await caller.get({ slug: "acme" }), {
-      currentUserMember: mockMembership,
-      invitations: [invite],
-      members: [{ ...mockMembership, user }],
-      organization: org,
-      organizationMetadata: { personal: false },
-    });
+    const result = await caller.get({ slug: "acme" });
 
-    const membersQuery = context.query.mock.calls.at(2);
-    assert.ok(membersQuery);
-    assert.match(
-      membersQuery.arguments[0],
-      /row_to_json\("t"\.\*\) "r" from \(select "d1"\."email" as "email", "d1"\."id" as "id", "d1"\."image" as "image", "d1"\."name" as "name" from "user" as "d1"/u,
+    assert.deepEqual(result.organization, acme);
+    assert.deepEqual(result.organizationMetadata, { personal: false });
+    assert.deepEqual(result.currentUserMember, membership);
+    assert.deepEqual(result.invitations, [pending]);
+    assert.deepEqual(
+      result.members.toSorted((a, b) => a.role.localeCompare(b.role)),
+      [
+        {
+          ...colleagueMembership,
+          user: {
+            email: "colleague@acme.example",
+            id: colleague.session.user.id,
+            image: null,
+            name: "Test User",
+          },
+        },
+        {
+          ...membership,
+          user: {
+            email: "owner@acme.example",
+            id: context.session.user.id,
+            image: null,
+            name: "Test User",
+          },
+        },
+      ],
     );
-    assert.doesNotMatch(membersQuery.arguments[0], /ban_reason|stripe_customer_id|"d1"\."role"/u);
-    assert.deepEqual(membersQuery.arguments[1], [1, "org-1"]);
-
-    const invitationsQuery = context.query.mock.calls.at(3);
-    assert.ok(invitationsQuery);
-    assert.match(
-      invitationsQuery.arguments[0],
-      /from "invitation" as "d0" where \(\("d0"\."organization_id" = \$1\) and \("d0"\."status" <> \$2\)\)/u,
-    );
-    assert.deepEqual(invitationsQuery.arguments[1], ["org-1", "canceled"]);
   });
 
   test("defaults absent metadata to an empty object", async () => {
-    const context = createMockContext();
-    context.responses.push(
-      databaseRows(organization, mockOrganization),
-      databaseRows(member, mockMembership),
-      [],
-      [],
-    );
-    const caller = createRouterClient(organizationRouter, { context });
-    const { organizationMetadata } = await caller.get({ slug: "acme" });
-    assert.deepEqual(organizationMetadata, {});
+    const acme = await createOwner("acme");
+    const caller = createRouterClient(organizationRouter, { context: acme.context });
+
+    const result = await caller.get({ slug: "acme" });
+
+    assert.deepEqual(result.organizationMetadata, {});
+    assert.deepEqual(result.invitations, []);
+  });
+
+  test("refuses a caller who is not a member", async () => {
+    const acme = await createOwner("acme");
+    await createOwner("globex");
+    const caller = createRouterClient(organizationRouter, { context: acme.context });
+
+    await assert.rejects(caller.get({ slug: "globex" }), { code: "UNAUTHORIZED" });
   });
 });

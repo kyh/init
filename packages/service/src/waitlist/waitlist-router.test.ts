@@ -1,59 +1,66 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
-import { waitlist } from "@repo/db/drizzle-schema";
+import { db } from "@repo/db/drizzle-client";
 
 import { env } from "../env.ts";
-import { createMockContext, databaseRows } from "../test-support/orpc-context.test-utils.ts";
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
+import { createSignedInContext } from "../test-support/organization.test-utils.ts";
 import { waitlistRouter } from "./waitlist-router.ts";
 
-describe("waitlistRouter.join", () => {
-  test("accepts anonymous signup and ignores duplicate email conflicts", async () => {
-    const context = createMockContext(null);
+const anonymous = { db, session: null };
+const source = env.VERCEL_PROJECT_PRODUCTION_URL ?? "";
 
-    const entry = {
-      email: "hello@example.com",
-      id: "5f0c7c1e-8b1a-4c1e-9d3e-2a6b7c8d9e01",
-      source: "",
-      userId: null,
-    };
+const storedEntries = async () => await db.query.waitlist.findMany();
 
-    context.responses.push(databaseRows(waitlist, entry), []);
-    const caller = createRouterClient(waitlistRouter, { context });
+describe("waitlistRouter.join input", () => {
+  test("rejects an invalid email", async () => {
+    const caller = createRouterClient(waitlistRouter, { context: anonymous });
 
-    assert.deepEqual(await caller.join({ email: entry.email }), { waitlist: entry });
-    assert.deepEqual(await caller.join({ email: entry.email }), { waitlist: null });
-    const [query] = context.query.mock.calls;
-    assert.ok(query);
-    assert.match(query.arguments[0], /on conflict \("email"\) do nothing/u);
-    assert.deepEqual(query.arguments[1], [entry.email, env.VERCEL_PROJECT_PRODUCTION_URL ?? ""]);
-  });
-
-  test("attaches the current user to authenticated signups", async () => {
-    const context = createMockContext();
-
-    const entry = {
-      email: "user@example.com",
-      id: "5f0c7c1e-8b1a-4c1e-9d3e-2a6b7c8d9e02",
-      source: "",
-      userId: "user-1",
-    };
-
-    context.responses.push(databaseRows(waitlist, entry));
-    const caller = createRouterClient(waitlistRouter, { context });
-
-    assert.deepEqual(await caller.join({ email: entry.email }), { waitlist: entry });
-    assert.deepEqual(context.query.mock.calls[0]?.arguments[1], [
-      entry.email,
-      env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
-      "user-1",
-    ]);
-  });
-
-  test("rejects an invalid email before querying", async () => {
-    const context = createMockContext(null);
-    const caller = createRouterClient(waitlistRouter, { context });
     await assert.rejects(caller.join({ email: "invalid" }), { code: "BAD_REQUEST" });
-    assert.equal(context.query.mock.callCount(), 0);
+  });
+});
+
+describe("waitlistRouter.join", { skip: dbSuiteSkip }, () => {
+  resetDatabaseBeforeEach();
+
+  test("stores an anonymous signup", async () => {
+    const caller = createRouterClient(waitlistRouter, { context: anonymous });
+
+    const { waitlist: entry } = await caller.join({ email: "hello@example.com" });
+
+    assert.ok(entry);
+    assert.deepEqual(entry, { email: "hello@example.com", id: entry.id, source, userId: null });
+    assert.deepEqual(await storedEntries(), [entry]);
+  });
+
+  test("attaches the signed-in user to their signup", async () => {
+    const context = await createSignedInContext("user@example.com");
+    const caller = createRouterClient(waitlistRouter, { context });
+
+    const { waitlist: entry } = await caller.join({ email: "user@example.com" });
+
+    assert.equal(entry?.userId, context.session.user.id);
+    assert.deepEqual(await storedEntries(), [entry]);
+  });
+
+  test("answers null for an email already on the list, and keeps the first entry", async () => {
+    const first = createRouterClient(waitlistRouter, { context: anonymous });
+    const { waitlist: entry } = await first.join({ email: "hello@example.com" });
+
+    const second = createRouterClient(waitlistRouter, {
+      context: await createSignedInContext("user@example.com"),
+    });
+
+    assert.deepEqual(await second.join({ email: "hello@example.com" }), { waitlist: null });
+    assert.deepEqual(await storedEntries(), [entry]);
+  });
+
+  test("stores nothing when the email is rejected", async () => {
+    const caller = createRouterClient(waitlistRouter, { context: anonymous });
+
+    await assert.rejects(caller.join({ email: "invalid" }), { code: "BAD_REQUEST" });
+
+    assert.deepEqual(await storedEntries(), []);
   });
 });

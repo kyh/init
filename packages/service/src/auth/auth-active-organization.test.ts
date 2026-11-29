@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { after, describe, test } from "node:test";
+import { describe, test } from "node:test";
 
 import { db } from "@repo/db/drizzle-client";
 import { sql } from "drizzle-orm";
 
-import { dbSuiteSkip } from "../test-support/db-suite.test-utils.ts";
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
 import { signInWithCode } from "./sign-in-code.ts";
-
-const newEmail = () => `${randomUUID()}@example.com`;
 
 const organizationsOf = async (token: string | null) => {
   const session = await db.query.session.findFirst({ where: { token: token ?? "" } });
@@ -20,26 +17,23 @@ const organizationsOf = async (token: string | null) => {
 };
 
 describe("active organization", { skip: dbSuiteSkip }, () => {
-  after(async () => {
-    await db.$client.end();
-  });
-
-  const email = newEmail();
+  resetDatabaseBeforeEach();
 
   test("is the personal organization on the sign-up session", async () => {
-    const { token } = await signInWithCode(email, "Ada");
+    const { token } = await signInWithCode("ada@example.com", "Ada");
     const { active, personal } = await organizationsOf(token);
     assert.equal(active, personal);
   });
 
   test("is the personal organization on a sign-in session", async () => {
-    const { token } = await signInWithCode(email, "Ada");
+    await signInWithCode("ada@example.com", "Ada");
+    const { token } = await signInWithCode("ada@example.com", "Ada");
     const { active, personal } = await organizationsOf(token);
     assert.equal(active, personal);
   });
 
   test("keeps the user when the sign-up session backfill fails", async () => {
-    const blocked = newEmail();
+    const blocked = "grace@example.com";
     await db.execute(sql`
       create function reject_session_update() returns trigger language plpgsql
       as $$ begin raise exception 'session updates rejected'; end $$
