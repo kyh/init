@@ -18,7 +18,7 @@
     "dev:mobile": "turbo watch dev -F @repo/mobile...",
     "dev:extension": "turbo watch dev -F @repo/extension...",
     "dev:desktop": "turbo watch dev -F @repo/desktop... -F @repo/web...",
-    "lint": "oxlint --report-unused-disable-directives",
+    "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt --check",
     "format:fix": "oxfmt --write",

@@ -8,7 +8,7 @@ import react from "ultracite/oxlint/react";
 export default defineConfig({
   extends: [core, react, antiSlop, landmines],
   jsPlugins: landmines.jsPlugins,
-  options: { typeAware: true },
+  options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
   ignorePatterns: [...core.ignorePatterns, ".wxt", ".source", ".claude", ".codex", ".agents"],
   overrides: [
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
