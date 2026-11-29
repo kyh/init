@@ -9,7 +9,9 @@ pnpm install && pnpm bootstrap --yes  # install, then provision everything non-i
 pnpm dev:web                          # web app → http://localhost:3000
 ```
 
-`pnpm bootstrap --yes` (or any piped / non-TTY run — e.g. an agent) keeps all apps, so it never hangs on the app picker, and: writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process, on macOS 14+ (Apple silicon) and Linux (glibc 2.35+) — then has the CLI write its URL into `.env.local` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.local` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead.
+`pnpm bootstrap --yes` (or any piped / non-TTY run — e.g. an agent) keeps all apps, so it never hangs on the app picker, and: writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process, on macOS 14+ (Apple silicon) and Linux (glibc 2.35+) — then has the CLI write its URL into `.env.local` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.local` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` deletes it too: the file describes a running stack.
+
+The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap --yes` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
 
 The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`: a second branch's stack then fails to bind. The first start downloads Postgres (~400 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the SessionStart hook in `.claude/settings.json` creates a `supabase-postgres` system user and exports `SUPABASE_NATIVE_POSTGRES_USER` for the session; anywhere else that runs as root, do the same (the CLI's error says how).
 
@@ -157,7 +159,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 - **Package walls are lint-enforced.** Only `@repo/service` imports `@repo/db`. Mobile, extension, desktop and `packages/ui` import neither `@repo/service` nor `@repo/db`. `@repo/contract` imports neither, nor a Node built-in outside its tests.
 - **Server env is read in one place.** `packages/service/src/env.ts` parses it; nothing else in service touches `process.env`. A new key goes in the schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A blank value reads as unset. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, leaving GitHub (`packages/service/src/email/send-email.ts`).
 - **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it; there are no migration files. `pnpm db:push-remote` prints the plan and waits for a typed `yes`, and agents are denied it. CI proves a second push is a no-op (`push:check`).
-- **Tests use real implementations.** No module mocks, stubbed globals or fixed sleeps; a test sits beside its subject as `*.test.ts`, and shared helpers live in `src/test-support/<name>.test-utils.ts`. See `docs/practices/testing.md`.
+- **Tests use real implementations.** No module mocks, stubbed globals or fixed sleeps; a test sits beside its subject as `*.test.ts`, and shared helpers live in `src/test-support/<name>.test-utils.ts` (static data in `<name>.fixture.ts`). A test that touches the database runs against a real, schema-pushed Postgres: gate its suite with `{ skip: dbSuiteSkip }`, call `resetDatabaseBeforeEach()` in it, insert its rows through Drizzle (`test-support/organization.test-utils.ts`) and assert on what comes back and what is stored, never on SQL text or query order. A test that needs no database goes in an ungated suite, so it runs everywhere. See `docs/practices/testing.md`.
 - **Node runs the TypeScript.** Scripts and tests run on plain `node` (`node file.ts`, `node --test`), which strips types and resolves nothing for you: in `scripts/`, `packages/{contract,db,permissions,service}` and `apps/desktop`, a relative import carries its `.ts` extension (lint and `tsc` both enforce it) and syntax must be erasable (no enums, no parameter properties). `tsx` remains only in `apps/web`, whose tests use the `@/` alias and whose `og:video` is JSX, neither of which Node handles.
 - **knip is a gate.** `pnpm knip` (in `verify` and CI) fails on an unused file, export or dependency. An export only docs use, like `caller`, carries `@public` in its TSDoc; the rest of `knip.json` names entries knip cannot find (wxt entrypoints) and dependencies it cannot see (Tailwind's CSS import, Metro's cache).
 - **New releases wait a day.** pnpm refuses a version published under 24 hours ago (`minimumReleaseAge`). To take one sooner, list its exact version under `minimumReleaseAgeExclude`; the entry prunes itself.
@@ -175,13 +177,13 @@ pnpm build            # Build all packages
 pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
 pnpm lint             # oxlint (lint:fix to autofix)
 pnpm format           # oxfmt --check (format:fix to write)
-pnpm test             # node:test; real-database suites skip unless TEST_POSTGRES_URL
-                      # points at a disposable, schema-pushed Postgres
+pnpm test             # node:test; database suites run on TEST_POSTGRES_URL (.env.local, from
+                      # pnpm db:start) and skip without it; in CI they fail instead
 pnpm knip             # Unused files, exports and dependencies
 
-pnpm db:start         # Start local Postgres (Supabase); writes POSTGRES_URL into .env.local
-pnpm db:stop          # Stop local Postgres
-pnpm db:push          # Push the Drizzle schema to the local database
+pnpm db:start         # Start local Postgres (Supabase); writes POSTGRES_URL and TEST_POSTGRES_URL into .env.local
+pnpm db:stop          # Stop local Postgres; deletes .env.local
+pnpm db:push          # Push the Drizzle schema to the local dev and test databases
 pnpm db:reset         # Reset, push and re-seed
 pnpm db:seed          # Seed dev user (dev@init.local) + sample data
 pnpm sign-in-code     # Print a fresh sign-in code for dev@init.local (or the email given)

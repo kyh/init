@@ -507,22 +507,34 @@ const createPost = useMutation(orpc.post.create.mutationOptions());
 
 ## Testing
 
-Router tests run the real middleware and Drizzle query builders. `test-support/orpc-context.test-utils.ts` stubs only Postgres I/O, with queued rows and captured SQL. Tests cover validation, tenant filters, result mapping and missing rows; they do not replace a live database check.
+Router tests call the real router against a real Postgres: the middleware, the queries and the constraints all run. A suite that touches the database is gated by `dbSuiteSkip` and calls `resetDatabaseBeforeEach()`, which empties every table before each test. Rows come from `test-support/organization.test-utils.ts`, inserted through Drizzle, and a test asserts on what the procedure returns, throws and stores, never on SQL text.
 
 ```typescript
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
-import { createMemberContext } from "../test-support/orpc-context.test-utils.ts";
+
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
+import { createOwner } from "../test-support/organization.test-utils.ts";
 import { todoRouter } from "./todo-router.ts";
 
-const context = createMemberContext();
-context.responses.push([]);
-const caller = createRouterClient(todoRouter, { context });
-const { todos } = await caller.list({ slug: "acme" });
+describe("todoRouter", { skip: dbSuiteSkip }, () => {
+  resetDatabaseBeforeEach();
+
+  test("lists nothing for a new organization", async () => {
+    const acme = await createOwner("acme");
+    const caller = createRouterClient(todoRouter, { context: acme.context });
+
+    assert.deepEqual(await caller.list({ slug: "acme" }), { todos: [] });
+  });
+});
 ```
 
 ```bash
 pnpm -F @repo/service test
 ```
+
+The database is the one `TEST_POSTGRES_URL` names. Locally `pnpm db:start` writes it into `.env.local` (a `test` database beside the dev one) and `pnpm db:push` pushes the schema to it; without it the suite is reported skipped, and in CI it fails instead. A test that needs no database, such as input validation, goes in a second, ungated `describe`.
 
 ## Best Practices
 

@@ -139,7 +139,7 @@ Init uses `drizzle-kit push` - schema goes straight to the database, no migratio
 ```bash
 pnpm db:start         # Start local Postgres (Supabase)
 pnpm db:stop          # Stop local Postgres
-pnpm db:push          # Push schema to local database
+pnpm db:push          # Push schema to the local dev and test databases
 pnpm db:push-remote   # Print the plan for production (.env.production.local), push once you type yes
 pnpm -F @repo/db push:check  # Fail unless a second push would change nothing
 pnpm db:reset         # Reset local database, then push schema
@@ -214,8 +214,8 @@ type NewTodo = InferInsertModel<typeof todo>;
 Local Supabase, from the Supabase CLI that `pnpm install` brings in. `packages/db/supabase/config.toml` turns on its stack backend (`[experimental] stack`, CLI 2.119+), whose native runtime runs Postgres as a plain process on macOS 14+ (Apple silicon) and Linux (glibc 2.35+). The config runs Postgres alone: the app uses none of Supabase's other services.
 
 ```bash
-pnpm db:start      # Start this branch's database; write its URL into .env.local
-pnpm db:stop       # Stop it, keep the data
+pnpm db:start      # Start this branch's database; write its URL, and the test database's, into .env.local
+pnpm db:stop       # Stop it, keep the data; delete .env.local
 pnpm db:reset      # Wipe it, re-push the schema (and re-seed, from the root script)
 pnpm -F db status  # What the CLI is running for this checkout
 pnpm -F db studio  # Drizzle Studio, to browse data
