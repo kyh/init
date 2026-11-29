@@ -1,5 +1,6 @@
 import { waitlist } from "@repo/db/drizzle-schema";
 
+import { env } from "../env";
 import { os } from "../orpc";
 
 export const waitlistRouter = {
@@ -8,7 +9,7 @@ export const waitlistRouter = {
       .insert(waitlist)
       .values({
         ...input,
-        source: process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
+        source: env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
         userId: context.session?.user.id,
       })
       .onConflictDoNothing({ target: waitlist.email })

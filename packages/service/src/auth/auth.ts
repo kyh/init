@@ -42,7 +42,7 @@ if (!sendsEmail) {
 const trustedOrigins = [baseUrl, "expo://"];
 
 const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const emulatorUrl = process.env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
+const emulatorUrl = env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
 
 const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
   const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt}`;
@@ -214,8 +214,9 @@ export const auth = betterAuth({
         ],
       },
     }),
-    ...(emulatorUrl !== undefined && emulatorUrl !== ""
-      ? [
+    ...(emulatorUrl === undefined
+      ? []
+      : [
           genericOAuth({
             config: [
               {
@@ -228,8 +229,7 @@ export const auth = betterAuth({
               },
             ],
           }),
-        ]
-      : []),
+        ]),
     nextCookies(),
   ],
   rateLimit: {
@@ -238,6 +238,7 @@ export const auth = betterAuth({
     storage: "database",
     window: 60,
   },
+  secret: env.BETTER_AUTH_SECRET,
   socialProviders: {
     github: {
       clientId: env.GITHUB_CLIENT_ID,

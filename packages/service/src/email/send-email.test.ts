@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { describe, test } from "node:test";
 import { z } from "zod";
 
+import { parseEnv } from "../env";
 import { EMAIL_OFF_WARNING, emailModeOf, sendEmail } from "./send-email";
 
 const FROM = "init <hello@init.example>";
@@ -27,9 +28,10 @@ describe("emailModeOf", () => {
   });
 
   test("logs outside production and sends nothing in it without a key", () => {
-    for (const RESEND_API_KEY of [undefined, ""]) {
-      assert.deepEqual(emailModeOf({ EMAIL_FROM: FROM, RESEND_API_KEY }, false), { kind: "log" });
-      assert.deepEqual(emailModeOf({ EMAIL_FROM: FROM, RESEND_API_KEY }, true), { kind: "off" });
+    for (const source of [{}, { RESEND_API_KEY: "" }, { RESEND_API_KEY: "  " }]) {
+      const settings = parseEnv({ ...source, EMAIL_FROM: FROM });
+      assert.deepEqual(emailModeOf(settings, false), { kind: "log" });
+      assert.deepEqual(emailModeOf(settings, true), { kind: "off" });
     }
   });
 });

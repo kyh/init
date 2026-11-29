@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
 import { waitlist } from "@repo/db/drizzle-schema";
 
+import { env } from "../env";
 import { createMockContext, databaseRows } from "../test-utils";
 import { waitlistRouter } from "./waitlist-router";
 
@@ -25,10 +26,7 @@ describe("waitlistRouter.join", () => {
     const [query] = context.query.mock.calls;
     assert.ok(query);
     assert.match(query.arguments[0], /on conflict \("email"\) do nothing/u);
-    assert.deepEqual(query.arguments[1], [
-      entry.email,
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
-    ]);
+    assert.deepEqual(query.arguments[1], [entry.email, env.VERCEL_PROJECT_PRODUCTION_URL ?? ""]);
   });
 
   test("attaches the current user to authenticated signups", async () => {
@@ -47,7 +45,7 @@ describe("waitlistRouter.join", () => {
     assert.deepEqual(await caller.join({ email: entry.email }), { waitlist: entry });
     assert.deepEqual(context.query.mock.calls[0]?.arguments[1], [
       entry.email,
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
+      env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
       "user-1",
     ]);
   });
