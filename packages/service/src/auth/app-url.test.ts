@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { parseEnv } from "../env";
-import { appUrlOf, vercelProductionUrlOf } from "./app-url";
+import { parseEnv } from "../env.ts";
+import { appUrlOf, vercelProductionUrlOf } from "./app-url.ts";
 
 const VERCEL = {
   VERCEL_PROJECT_PRODUCTION_URL: "init.example.com",

@@ -4,8 +4,8 @@ import type { organizationInput } from "@repo/contract/organization/organization
 import { implement, ORPCError, os as builder } from "@orpc/server";
 import type { z } from "zod";
 
-import type { Session } from "./auth/auth";
-import { getAuth } from "./auth/auth";
+import type { Session } from "./auth/auth.ts";
+import { getAuth } from "./auth/auth.ts";
 
 /** Headers keep context transport-independent; a supplied session avoids a second lookup. */
 export const createORPCContext = async (opts: {

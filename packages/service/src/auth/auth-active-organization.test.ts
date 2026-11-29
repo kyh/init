@@ -5,8 +5,8 @@ import { after, describe, test } from "node:test";
 import { db } from "@repo/db/drizzle-client";
 import { sql } from "drizzle-orm";
 
-import { dbSuiteSkip } from "../test-support/db-suite.test-utils";
-import { signInWithCode } from "./sign-in-code";
+import { dbSuiteSkip } from "../test-support/db-suite.test-utils.ts";
+import { signInWithCode } from "./sign-in-code.ts";
 
 const newEmail = () => `${randomUUID()}@example.com`;
 

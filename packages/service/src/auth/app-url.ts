@@ -1,4 +1,4 @@
-import { env } from "../env";
+import { env } from "../env.ts";
 
 type AppUrlEnv = Pick<
   typeof env,

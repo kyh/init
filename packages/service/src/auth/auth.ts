@@ -13,11 +13,11 @@ import { admin, emailOTP, genericOAuth, oAuthProxy, organization } from "better-
 import { and, eq, isNull } from "drizzle-orm";
 import { Stripe } from "stripe";
 
-import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email";
-import { env } from "../env";
-import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url";
-import { clientIpOptionsOf } from "./client-ip";
-import { isSlugCollision } from "./utils";
+import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
+import { env } from "../env.ts";
+import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
+import { clientIpOptionsOf } from "./client-ip.ts";
+import { isSlugCollision } from "./utils.ts";
 
 const sendsEmail = EMAIL_MODE.kind !== "off";
 

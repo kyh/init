@@ -1,7 +1,7 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { organizationBase } from "../base";
+import { organizationBase } from "../base.ts";
 import {
   invitationSchema,
   memberSchema,
@@ -9,7 +9,7 @@ import {
   organizationInput,
   organizationMetadataSchema,
   organizationSchema,
-} from "./organization-schema";
+} from "./organization-schema.ts";
 
 export const organizationContract = {
   get: organizationBase

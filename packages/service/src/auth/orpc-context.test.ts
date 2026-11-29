@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { mockSession } from "../test-support/orpc-context.test-utils";
-import { createORPCContext } from "../orpc";
-import { getAuth } from "./auth";
+import { mockSession } from "../test-support/orpc-context.test-utils.ts";
+import { createORPCContext } from "../orpc.ts";
+import { getAuth } from "./auth.ts";
 
 describe("createORPCContext", () => {
   test("resolves the session itself when none is supplied", async (t) => {

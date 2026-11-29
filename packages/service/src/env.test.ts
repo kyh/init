@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { z } from "zod";
 
-import { ENV_KEYS, PLATFORM_ENV_KEYS, parseEnv } from "./env";
+import { ENV_KEYS, PLATFORM_ENV_KEYS, parseEnv } from "./env.ts";
 
 const READ_BY_APPS = [
   "BLOB_READ_WRITE_TOKEN",

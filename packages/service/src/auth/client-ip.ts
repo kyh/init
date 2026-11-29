@@ -1,4 +1,4 @@
-import type { env } from "../env";
+import type { env } from "../env.ts";
 
 // WARNING: Vercel overwrites this header on every request; anywhere else a client can send it, so pin it only on Vercel.
 const VERCEL_CLIENT_IP_HEADER = "x-vercel-forwarded-for";

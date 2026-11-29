@@ -1,8 +1,8 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { publicBase } from "../base";
-import { joinWaitlistInput, waitlistEntrySchema } from "./waitlist-schema";
+import { publicBase } from "../base.ts";
+import { joinWaitlistInput, waitlistEntrySchema } from "./waitlist-schema.ts";
 
 export const waitlistContract = {
   join: publicBase

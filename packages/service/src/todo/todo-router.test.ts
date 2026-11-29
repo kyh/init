@@ -3,8 +3,8 @@ import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
 import { todo } from "@repo/db/drizzle-schema";
 
-import { createMemberContext, databaseRows } from "../test-support/orpc-context.test-utils";
-import { todoRouter } from "./todo-router";
+import { createMemberContext, databaseRows } from "../test-support/orpc-context.test-utils.ts";
+import { todoRouter } from "./todo-router.ts";
 
 const TODO = {
   completed: false,

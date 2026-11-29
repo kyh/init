@@ -11,9 +11,9 @@ import {
   createMemberContext,
   databaseRows,
   mockOrganization,
-} from "../test-support/orpc-context.test-utils";
-import type { ORPCContext } from "../orpc";
-import { requireOrganization, requireSession } from "../orpc";
+} from "../test-support/orpc-context.test-utils.ts";
+import type { ORPCContext } from "../orpc.ts";
+import { requireOrganization, requireSession } from "../orpc.ts";
 
 const testContract = {
   organizationQuery: organizationBase.input(organizationInput).output(z.unknown()),

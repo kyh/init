@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { ORPCError } from "@orpc/client";
 
-import { shouldRetryQuery } from "./query-retry";
+import { shouldRetryQuery } from "./query-retry.ts";
 
 describe("shouldRetryQuery", () => {
   test("never retries an answer the server would repeat", () => {

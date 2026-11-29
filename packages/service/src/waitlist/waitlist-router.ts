@@ -1,7 +1,7 @@
 import { waitlist } from "@repo/db/drizzle-schema";
 
-import { env } from "../env";
-import { os } from "../orpc";
+import { env } from "../env.ts";
+import { os } from "../orpc.ts";
 
 export const waitlistRouter = {
   join: os.waitlist.join.handler(async ({ context, input }) => {

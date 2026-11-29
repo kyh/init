@@ -1,4 +1,4 @@
-import { getAuth } from "./auth";
+import { getAuth } from "./auth.ts";
 
 /**
  * Mints a sign-in code for `email` straight into the database, so a script or a suite signs in

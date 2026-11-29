@@ -38,6 +38,12 @@ export default defineConfig({
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
     },
     {
+      files: ["scripts/**", "packages/{contract,db,permissions,service}/**", "apps/desktop/**"],
+      rules: {
+        "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
+      },
+    },
+    {
       files: ["packages/contract/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
     },

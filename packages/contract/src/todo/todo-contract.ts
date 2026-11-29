@@ -1,9 +1,9 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { organizationBase } from "../base";
-import { organizationInput } from "../organization/organization-schema";
-import { createTodoInput, deleteTodoInput, todoSchema, updateTodoInput } from "./todo-schema";
+import { organizationBase } from "../base.ts";
+import { organizationInput } from "../organization/organization-schema.ts";
+import { createTodoInput, deleteTodoInput, todoSchema, updateTodoInput } from "./todo-schema.ts";
 
 export const todoContract = {
   create: organizationBase

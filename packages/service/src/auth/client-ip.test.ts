@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { getIP } from "better-auth/api";
 
-import { parseEnv } from "../env";
-import { clientIpOptionsOf } from "./client-ip";
+import { parseEnv } from "../env.ts";
+import { clientIpOptionsOf } from "./client-ip.ts";
 
 const clientIpOf = (source: NodeJS.ProcessEnv, headers: Record<string, string>) =>
   getIP(new Headers(headers), { advanced: { ipAddress: clientIpOptionsOf(parseEnv(source)) } });

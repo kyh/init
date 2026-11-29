@@ -4,8 +4,8 @@ import { createServer } from "node:http";
 import { describe, test } from "node:test";
 import { z } from "zod";
 
-import { parseEnv } from "../env";
-import { EMAIL_OFF_WARNING, emailModeOf, sendEmail } from "./send-email";
+import { parseEnv } from "../env.ts";
+import { EMAIL_OFF_WARNING, emailModeOf, sendEmail } from "./send-email.ts";
 
 const FROM = "init <hello@init.example>";
 

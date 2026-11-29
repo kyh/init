@@ -8,8 +8,8 @@ import {
   databaseRows,
   mockMembership,
   mockOrganization,
-} from "../test-support/orpc-context.test-utils";
-import { organizationRouter } from "./organization-router";
+} from "../test-support/orpc-context.test-utils.ts";
+import { organizationRouter } from "./organization-router.ts";
 
 describe("organizationRouter.get", () => {
   test("returns organization metadata, members and invitations without exposing admin fields", async () => {

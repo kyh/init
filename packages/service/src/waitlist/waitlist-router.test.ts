@@ -3,9 +3,9 @@ import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
 import { waitlist } from "@repo/db/drizzle-schema";
 
-import { env } from "../env";
-import { createMockContext, databaseRows } from "../test-support/orpc-context.test-utils";
-import { waitlistRouter } from "./waitlist-router";
+import { env } from "../env.ts";
+import { createMockContext, databaseRows } from "../test-support/orpc-context.test-utils.ts";
+import { waitlistRouter } from "./waitlist-router.ts";
 
 describe("waitlistRouter.join", () => {
   test("accepts anonymous signup and ignores duplicate email conflicts", async () => {
