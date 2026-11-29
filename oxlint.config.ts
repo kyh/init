@@ -5,6 +5,17 @@ import landmines from "ultracite/oxlint/landmines";
 import next from "ultracite/oxlint/next";
 import react from "ultracite/oxlint/react";
 
+const noDatabase = {
+  group: ["@repo/db", "@repo/db/**"],
+  message: "Only @repo/service talks to Postgres. Go through an oRPC procedure.",
+};
+
+const noService = {
+  group: ["@repo/service", "@repo/service/**"],
+  message:
+    "@repo/service is server code. Type against @repo/contract and check roles with @repo/permissions.",
+};
+
 export default defineConfig({
   extends: [core, react, antiSlop, landmines],
   jsPlugins: landmines.jsPlugins,
@@ -12,6 +23,14 @@ export default defineConfig({
   ignorePatterns: [...core.ignorePatterns, ".wxt", ".source", ".claude", ".codex", ".agents"],
   overrides: [
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
+    {
+      files: ["apps/web/**"],
+      rules: { "no-restricted-imports": ["error", { patterns: [noDatabase] }] },
+    },
+    {
+      files: ["apps/mobile/**", "apps/extension/**", "apps/desktop/**", "packages/ui/**"],
+      rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
+    },
     {
       files: ["apps/mobile/metro.config.cjs"],
       rules: {
