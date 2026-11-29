@@ -7,8 +7,8 @@ import { sitePageImage } from "@/lib/page-metadata";
 const LEGAL_PAGES = new Set(["/privacy", "/terms"]);
 
 /** One card per marketing page (about, contact, privacy, terms), prerendered at build. */
-export const GET = async (_request: Request, props: { params: Promise<{ slug: string[] }> }) => {
-  const { slug } = await props.params;
+export const GET = async (_request: Request, { params }: RouteContext<"/og/pages/[...slug]">) => {
+  const { slug } = await params;
   const page = findSitePage(`/${slug.slice(0, -1).join("/")}`);
 
   if (!page) {

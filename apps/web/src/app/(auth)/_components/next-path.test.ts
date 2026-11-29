@@ -20,6 +20,7 @@ test("rejects external redirects after browser URL normalization", () => {
     "/\\evil.example",
     "/\n/evil.example",
     "/\t/evil.example",
+    ["/dashboard/acme", "/dashboard/other"],
   ]) {
     assert.equal(safeNextPath(path), "/dashboard", `Unsafe destination: ${JSON.stringify(path)}`);
   }

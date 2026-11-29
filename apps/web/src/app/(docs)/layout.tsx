@@ -1,9 +1,5 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
-const Layout = (props: LayoutProps) => <RootProvider>{props.children}</RootProvider>;
+const Layout = (props: LayoutProps<"/">) => <RootProvider>{props.children}</RootProvider>;
 
 export default Layout;

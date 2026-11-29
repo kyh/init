@@ -6,12 +6,6 @@ import { HydrateClient, orpc, prefetch } from "@/orpc/server";
 import { resolveOrganizationPage } from "../_components/organization-page";
 import { TodoList } from "./_components/todo-list";
 
-interface PageProps {
-  params: Promise<{
-    slug: string;
-  }>;
-}
-
 const TodoListSkeleton = () => (
   <div className="space-y-3">
     <Skeleton className="h-9 w-full" />
@@ -21,7 +15,7 @@ const TodoListSkeleton = () => (
   </div>
 );
 
-const Todos = async ({ params }: PageProps) => {
+const Todos = async ({ params }: Pick<PageProps<"/dashboard/[slug]">, "params">) => {
   const { slug } = await resolveOrganizationPage(params);
   prefetch(orpc.todo.list.queryOptions({ input: { slug } }));
 
@@ -32,7 +26,7 @@ const Todos = async ({ params }: PageProps) => {
   );
 };
 
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/dashboard/[slug]">) => (
   <main className="flex flex-1 flex-col px-5 pb-5">
     <PageHeader>Todos</PageHeader>
     <section className="max-w-4xl space-y-8">

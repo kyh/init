@@ -12,11 +12,7 @@ export const metadata: Metadata = {
   title: "Invitation",
 };
 
-interface PageProps {
-  params: Promise<{ id: string }>;
-}
-
-const Invitation = async ({ params }: PageProps) => {
+const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "params">) => {
   const [{ id }, session] = await Promise.all([params, getSession()]);
 
   if (!session) {
@@ -63,7 +59,7 @@ const InvitationSkeleton = () => (
   </div>
 );
 
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/auth/invitation/[id]">) => (
   <Suspense fallback={<InvitationSkeleton />}>
     <Invitation params={params} />
   </Suspense>

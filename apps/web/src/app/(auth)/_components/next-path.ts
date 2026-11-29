@@ -1,5 +1,5 @@
-export const safeNextPath = (nextPath?: string) => {
-  if (nextPath?.startsWith("/") !== true) {
+export const safeNextPath = (nextPath: string | string[] | undefined) => {
+  if (Array.isArray(nextPath) || nextPath?.startsWith("/") !== true) {
     return "/dashboard";
   }
 

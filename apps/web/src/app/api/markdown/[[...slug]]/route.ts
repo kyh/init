@@ -42,7 +42,7 @@ const renderPage = async (slug: string[]) => {
  */
 export const GET = async (
   _request: Request,
-  { params }: { params: Promise<{ slug?: string[] }> },
+  { params }: RouteContext<"/api/markdown/[[...slug]]">,
 ) => {
   const { slug = [] } = await params;
   const markdown = await renderPage(slug);

@@ -8,13 +8,7 @@ import { PageHeader } from "@/components/header";
 import { resolveOrganizationPage } from "../_components/organization-page";
 import { BillingHistory, BillingPlan } from "./_components/billing-plan";
 
-interface PageProps {
-  params: Promise<{
-    slug: string;
-  }>;
-}
-
-interface SectionProps extends PageProps {
+interface SectionProps extends Pick<PageProps<"/dashboard/[slug]/billing">, "params"> {
   section: typeof BillingPlan | typeof BillingHistory;
 }
 
@@ -33,7 +27,7 @@ const BillingSection = async ({ params, section: Section }: SectionProps) => {
   return <Section organizationId={organization.id} slug={slug} canManage={canManage} />;
 };
 
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
   <main className="flex flex-1 flex-col px-5">
     <PageHeader>Billing</PageHeader>
     <section className="divide-border divide-y">

@@ -7,12 +7,6 @@ import { resolveOrganizationPage } from "../_components/organization-page";
 import { DeleteOrganizationForm } from "./_components/delete-organization-form";
 import { UpdateOrganizationForm } from "./_components/update-organization-form";
 
-interface PageProps {
-  params: Promise<{
-    slug: string;
-  }>;
-}
-
 const FormSkeleton = () => (
   <div className="space-y-4">
     <Skeleton className="h-4 w-24" />
@@ -23,7 +17,7 @@ const FormSkeleton = () => (
   </div>
 );
 
-interface SectionProps extends PageProps {
+interface SectionProps extends Pick<PageProps<"/dashboard/[slug]/settings">, "params"> {
   form: React.ComponentType<{ slug: string }>;
 }
 
@@ -38,7 +32,7 @@ const OrganizationForm = async ({ params, form: Form }: SectionProps) => {
   );
 };
 
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
   <main className="flex flex-1 flex-col px-5">
     <PageHeader>Organization Settings</PageHeader>
     <section className="divide-border divide-y">
