@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
-import { prefersMarkdown } from "@/lib/agent/accept";
+import { negotiateMediaType, notAcceptableBody } from "@/lib/agent/accept";
 
 const MARKDOWN_ROUTE_PREFIX = "/api/markdown";
 
@@ -23,10 +23,35 @@ const redirectSignedOut = (request: NextRequest) => {
 const isDashboard = (pathname: string) =>
   pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 
+const markdownRewrite = (request: NextRequest) => {
+  const url = request.nextUrl.clone();
+  url.pathname = `${MARKDOWN_ROUTE_PREFIX}${url.pathname === "/" ? "" : url.pathname}`;
+
+  return NextResponse.rewrite(url);
+};
+
+const notAcceptable = (accept: string | null) =>
+  new NextResponse(notAcceptableBody(accept), {
+    headers: {
+      "Cache-Control": "no-store",
+      "Content-Type": "text/plain; charset=utf-8",
+      Vary: "Accept",
+    },
+    status: 406,
+  });
+
+const varyOnAccept = (response: NextResponse) => {
+  response.headers.set("Vary", "Accept");
+
+  return response;
+};
+
 /**
- * Markdown for Agents: a request that prefers `text/markdown` is rewritten to
- * the markdown route, which answers with Markdown (a Markdown 404 for unknown
- * paths). Browsers never prefer markdown, so they keep getting HTML.
+ * Markdown for Agents: a page request is negotiated on `Accept` (RFC 9110 §12.5.1). One that
+ * prefers `text/markdown` is rewritten to the markdown route, which answers with Markdown (a
+ * Markdown 404 for unknown paths); one that rules out both HTML and Markdown gets a 406.
+ * Every negotiated answer is marked `Vary: Accept`, but Next's page handler replaces `Vary` on
+ * the HTML ones, so only the Markdown and 406 answers reach the client with it.
  * Dashboard requests go through the sign-in gate instead.
  */
 export const proxy = (request: NextRequest) => {
@@ -34,19 +59,26 @@ export const proxy = (request: NextRequest) => {
     return redirectSignedOut(request);
   }
 
-  if (request.method !== "GET" || !prefersMarkdown(request.headers.get("accept"))) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
     return NextResponse.next();
   }
 
-  const url = request.nextUrl.clone();
-  url.pathname = `${MARKDOWN_ROUTE_PREFIX}${url.pathname === "/" ? "" : url.pathname}`;
+  const accept = request.headers.get("accept");
+  const mediaType = negotiateMediaType(accept);
 
-  return NextResponse.rewrite(url);
+  if (mediaType === null) {
+    return notAcceptable(accept);
+  }
+
+  return varyOnAccept(
+    mediaType === "text/markdown" ? markdownRewrite(request) : NextResponse.next(),
+  );
 };
 
 /**
  * Dashboard routes always reach the proxy, for the sign-in gate. Otherwise only
- * requests whose Accept mentions markdown reach it, so HTML views pay nothing.
+ * requests whose Accept mentions markdown reach it, so HTML views pay nothing;
+ * any other Accept gets HTML unnegotiated, which RFC 9110 §12.4.1 allows.
  * Next and Vercel compile `has` values to anchored, case-sensitive regexes,
  * hence the per-character case classes. The app, auth and API routes and
  * single-representation files are excluded.
