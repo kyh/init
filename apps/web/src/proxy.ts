@@ -4,6 +4,8 @@ import { getSessionCookie } from "better-auth/cookies";
 
 import { prefersMarkdown } from "@/lib/agent/accept";
 
+const MARKDOWN_ROUTE_PREFIX = "/api/markdown";
+
 const redirectSignedOut = (request: NextRequest) => {
   const sessionCookie = getSessionCookie(request);
 
@@ -23,7 +25,7 @@ const isDashboard = (pathname: string) =>
 
 /**
  * Markdown for Agents: a request that prefers `text/markdown` is rewritten to
- * the /md handler, which answers with Markdown (a Markdown 404 for unknown
+ * the markdown route, which answers with Markdown (a Markdown 404 for unknown
  * paths). Browsers never prefer markdown, so they keep getting HTML.
  * Dashboard requests go through the sign-in gate instead.
  */
@@ -37,7 +39,7 @@ export const proxy = (request: NextRequest) => {
   }
 
   const url = request.nextUrl.clone();
-  url.pathname = url.pathname === "/" ? "/md" : `/md${url.pathname}`;
+  url.pathname = `${MARKDOWN_ROUTE_PREFIX}${url.pathname === "/" ? "" : url.pathname}`;
 
   return NextResponse.rewrite(url);
 };
@@ -56,7 +58,7 @@ export const config = {
     {
       has: [{ key: "accept", type: "header", value: ".*[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" }],
       source:
-        "/((?!api/|_next/|_vercel/|md/|auth/|dashboard|favicon/|assets/|\\.well-known/|llms\\.txt$|robots\\.txt$|sitemap\\.xml$|openapi\\.json$|og\\.jpg$|og/|logo).*)",
+        "/((?!api/|_next/|_vercel/|auth/|dashboard|favicon/|assets/|\\.well-known/|llms\\.txt$|robots\\.txt$|sitemap\\.xml$|openapi\\.json$|og\\.jpg$|og/|logo).*)",
     },
   ],
 };

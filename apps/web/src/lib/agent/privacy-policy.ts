@@ -785,7 +785,7 @@ const sections = [
   noticeToEuropeanUsers,
 ];
 
-const printableUrl = `${siteConfig.url}/md/privacy`;
+const printableUrl = `${siteConfig.url}/api/markdown/privacy`;
 
 export const privacy: SitePage = {
   description:
