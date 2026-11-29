@@ -26,7 +26,7 @@
     "typecheck": "tsc --noEmit && turbo run typecheck",
     "test": "turbo run test",
     "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
-    "smoke": "dotenv -e .env.local -e .env -- node scripts/smoke.ts",
+    "smoke": "dotenv -e .env.database -e .env -- node scripts/smoke.ts",
     "bootstrap": "node scripts/bootstrap.ts",
     "emulate": "npx emulate@0.14.0 --service github"
   },

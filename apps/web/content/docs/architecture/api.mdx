@@ -532,7 +532,7 @@ describe("todoRouter", { skip: dbSuiteSkip }, () => {
 pnpm -F @repo/service test
 ```
 
-The database is the one `TEST_POSTGRES_URL` names. Locally `pnpm db:start` writes it into `.env.local` (a `test` database beside the dev one) and `pnpm db:push` pushes the schema to it; without it the suite is reported skipped, and in CI it fails instead. A test that needs no database, such as input validation, goes in a second, ungated `describe`.
+The database is the one `TEST_POSTGRES_URL` names. Locally `pnpm db:start` writes it into `.env.database` (a `test` database beside the dev one) and `pnpm db:push` pushes the schema to it; without it the suite is reported skipped, and in CI it fails instead. A test that needs no database, such as input validation, goes in a second, ungated `describe`.
 
 ## Best Practices
 

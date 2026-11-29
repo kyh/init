@@ -13,7 +13,7 @@
 | Practice                                                                                                              | Where                              | Upstream                                                                              |
 | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------- |
 | Code generation is its own cached task, `generate`, that `typecheck` depends on (`next typegen`, `wxt prepare`).      | `turbo.json`, per-app `turbo.json` | [Package configurations](https://turborepo.dev/docs/reference/package-configurations) |
-| The web build's cache key includes the root `.env` and `.env.local`, since the build loads them.                      | `apps/web/turbo.json`              | [Configuration: inputs](https://turborepo.dev/docs/reference/configuration)           |
+| The web build's cache key includes the root `.env` and `.env.database`, since the build loads them.                   | `apps/web/turbo.json`              | [Configuration: inputs](https://turborepo.dev/docs/reference/configuration)           |
 | Server env keys are declared in `globalEnv`; `env.test.ts` holds the list equal to the env schema and `.env.example`. | `turbo.json`                       | [Configuration: globalEnv](https://turborepo.dev/docs/reference/configuration)        |
 
 ## TypeScript

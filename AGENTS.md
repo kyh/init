@@ -9,7 +9,7 @@ pnpm install && pnpm bootstrap --yes  # install, then provision everything non-i
 pnpm dev:web                          # web app → http://localhost:3000
 ```
 
-`pnpm bootstrap --yes` (or any piped / non-TTY run — e.g. an agent) keeps all apps, so it never hangs on the app picker, and: writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process, on macOS 14+ (Apple silicon) and Linux (glibc 2.35+) — then has the CLI write its URL into `.env.local` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.local` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
+`pnpm bootstrap --yes` (or any piped / non-TTY run — e.g. an agent) keeps all apps, so it never hangs on the app picker, and: writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process, on macOS 14+ (Apple silicon) and Linux (glibc 2.35+) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
 
 The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap --yes` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
 
@@ -177,12 +177,12 @@ pnpm build            # Build all packages
 pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
 pnpm lint             # oxlint (lint:fix to autofix)
 pnpm format           # oxfmt --check (format:fix to write)
-pnpm test             # node:test; database suites run on TEST_POSTGRES_URL (.env.local, from
+pnpm test             # node:test; database suites run on TEST_POSTGRES_URL (.env.database, from
                       # pnpm db:start) and skip without it; in CI they fail instead
 pnpm knip             # Unused files, exports and dependencies
 
-pnpm db:start         # Start local Postgres (Supabase); writes POSTGRES_URL and TEST_POSTGRES_URL into .env.local
-pnpm db:stop          # Stop local Postgres; keeps the data and .env.local
+pnpm db:start         # Start local Postgres (Supabase); writes POSTGRES_URL and TEST_POSTGRES_URL into .env.database
+pnpm db:stop          # Stop local Postgres; keeps the data and .env.database
 pnpm db:push          # Push the Drizzle schema to the local dev and test databases
 pnpm db:reset         # Reset, push and re-seed
 pnpm db:seed          # Seed dev user (dev@init.local) + sample data

@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^topo"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.env", "$TURBO_ROOT$/.env.local"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.env", "$TURBO_ROOT$/.env.database"],
       "outputs": [".next/**", "!.next/cache/**", "next-env.d.ts"]
     },
     "generate": {

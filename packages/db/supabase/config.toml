@@ -11,7 +11,7 @@ enabled = false
 [db]
 # No `port` here, or under any service: the CLI gives every checkout and git branch its
 # own stack on its own ports, and a pinned port makes a second branch's stack fail to
-# bind. `pnpm db:start` writes the URL the CLI picked into .env.local.
+# bind. `pnpm db:start` writes the URL the CLI picked into .env.database.
 #
 # Keep it the same major as production (`SHOW server_version;` there). The native
 # runtime runs 15 and 17.
