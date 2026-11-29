@@ -23,6 +23,8 @@ export default defineConfig({
     },
   ],
   rules: {
+    "anti-slop/require-safety-comment-for-type-assertion": "off",
+    "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
     "typescript/no-floating-promises": [
       "error",
       {
@@ -30,6 +32,10 @@ export default defineConfig({
           { from: "package", package: "node:test", name: ["describe", "it", "suite", "test"] },
         ],
       },
+    ],
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { considerDefaultExhaustiveForUnions: true },
     ],
   },
 });
