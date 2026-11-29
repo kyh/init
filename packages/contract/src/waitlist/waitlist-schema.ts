@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const waitlistEmail = z.email();
+export const waitlistEmailSchema = z.email();
 
 export const waitlistEntrySchema = z.object({
   email: z.string(),
@@ -10,5 +10,5 @@ export const waitlistEntrySchema = z.object({
 });
 
 export const joinWaitlistInput = z.object({
-  email: waitlistEmail,
+  email: waitlistEmailSchema,
 });

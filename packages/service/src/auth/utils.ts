@@ -1,7 +1,7 @@
 import { APIError } from "better-auth/api";
 import { z } from "zod";
 
-const pgUniqueViolation = z.object({ code: z.literal("23505") });
+const pgUniqueViolationSchema = z.object({ code: z.literal("23505") });
 
 /** Retry slug collisions from better-auth or Postgres; propagate other failures. */
 export const isSlugCollision = (cause: unknown) => {
@@ -9,5 +9,5 @@ export const isSlugCollision = (cause: unknown) => {
     return /slug|already (?:exists|taken)/iu.test(cause.message);
   }
 
-  return pgUniqueViolation.safeParse(cause).success;
+  return pgUniqueViolationSchema.safeParse(cause).success;
 };

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { organizationInput } from "../organization/organization-schema";
 
-const titleField = z.string().trim().min(1, "Title is required").max(255, "Title is too long");
+const todoTitleSchema = z.string().trim().min(1, "Title is required").max(255, "Title is too long");
 
 export const todoSchema = z.object({
   completed: z.boolean(),
@@ -15,14 +15,14 @@ export const todoSchema = z.object({
 });
 
 export const createTodoInput = organizationInput.extend({
-  title: titleField,
+  title: todoTitleSchema,
 });
 
 export const updateTodoInput = organizationInput
   .extend({
     completed: z.boolean().optional(),
     id: z.uuid(),
-    title: titleField.optional(),
+    title: todoTitleSchema.optional(),
   })
   .refine((data) => data.title !== undefined || data.completed !== undefined, {
     message: "Nothing to update",

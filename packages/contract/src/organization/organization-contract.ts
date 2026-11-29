@@ -7,7 +7,7 @@ import {
   memberSchema,
   memberUserSchema,
   organizationInput,
-  authMetadata,
+  organizationMetadataSchema,
   organizationSchema,
 } from "./organization-schema";
 
@@ -28,7 +28,7 @@ export const organizationContract = {
         invitations: z.array(invitationSchema),
         members: z.array(memberSchema.extend({ user: memberUserSchema.nullable() })),
         organization: organizationSchema,
-        organizationMetadata: authMetadata,
+        organizationMetadata: organizationMetadataSchema,
       }),
     ),
 };

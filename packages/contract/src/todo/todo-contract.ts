@@ -5,8 +5,6 @@ import { organizationBase } from "../base";
 import { organizationInput } from "../organization/organization-schema";
 import { createTodoInput, deleteTodoInput, todoSchema, updateTodoInput } from "./todo-schema";
 
-const todoOutput = z.object({ todo: todoSchema });
-
 export const todoContract = {
   create: organizationBase
     .meta(
@@ -18,7 +16,7 @@ export const todoContract = {
       }),
     )
     .input(createTodoInput)
-    .output(todoOutput),
+    .output(z.object({ todo: todoSchema })),
   delete: organizationBase
     .meta(
       openapi({
@@ -29,7 +27,7 @@ export const todoContract = {
       }),
     )
     .input(deleteTodoInput)
-    .output(todoOutput),
+    .output(z.object({ todo: todoSchema })),
   list: organizationBase
     .meta(
       openapi({
@@ -50,5 +48,5 @@ export const todoContract = {
       }),
     )
     .input(updateTodoInput)
-    .output(todoOutput),
+    .output(z.object({ todo: todoSchema })),
 };
