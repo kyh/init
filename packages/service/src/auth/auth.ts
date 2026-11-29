@@ -15,23 +15,10 @@ import { Stripe } from "stripe";
 
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email";
 import { env } from "../env";
+import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url";
 import { isSlugCollision } from "./utils";
 
 const stripeClient = new Stripe(env.STRIPE_SECRET_KEY);
-
-const resolveBaseUrl = () => {
-  if (process.env.VERCEL_ENV === "production") {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-
-  if (process.env.VERCEL_ENV === "preview") {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-
-  return `http://localhost:${process.env.PORT ?? 3000}`;
-};
-
-export const baseUrl = resolveBaseUrl();
 
 const sendsEmail = EMAIL_MODE.kind !== "off";
 
@@ -39,9 +26,8 @@ if (!sendsEmail) {
   console.warn(`[email] ${EMAIL_OFF_WARNING}`);
 }
 
-const trustedOrigins = [baseUrl, "expo://"];
+const trustedOrigins = [APP_URL, "expo://"];
 
-const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const emulatorUrl = env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
 
 const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
@@ -140,7 +126,7 @@ export const auth = betterAuth({
       secure: true,
     },
   },
-  baseURL: baseUrl,
+  baseURL: APP_URL,
   database: drizzleAdapter(db, {
     provider: "pg",
   }),
@@ -161,11 +147,8 @@ export const auth = betterAuth({
   },
   plugins: [
     oAuthProxy({
-      currentURL: baseUrl,
-      productionURL:
-        productionHost === undefined || productionHost === ""
-          ? baseUrl
-          : `https://${productionHost}`,
+      currentURL: APP_URL,
+      productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
     }),
     expo(),
     emailOTP({
@@ -187,7 +170,7 @@ export const auth = betterAuth({
       sendInvitationEmail: async (data) => {
         await sendEmail({
           subject: `You've been invited to ${data.organization.name}`,
-          text: `Accept the invitation: ${baseUrl}/auth/invitation/${data.id}`,
+          text: `Accept the invitation: ${APP_URL}/auth/invitation/${data.id}`,
           to: data.email,
         });
       },

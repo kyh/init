@@ -27,6 +27,7 @@ const port = optionalText.pipe(
 
 const configSchema = z.object({
   BETTER_AUTH_SECRET: optionalText,
+  BETTER_AUTH_URL: origin,
 
   EMAIL_FROM: textOr("onboarding@resend.dev"),
 

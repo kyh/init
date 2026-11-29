@@ -32,6 +32,8 @@ const exampleKeys = (text: string) =>
 const emulatorUrl = (value: string) =>
   parseEnv({ NEXT_PUBLIC_GITHUB_EMULATOR_URL: value }).NEXT_PUBLIC_GITHUB_EMULATOR_URL;
 
+const authUrl = (value: string) => parseEnv({ BETTER_AUTH_URL: value }).BETTER_AUTH_URL;
+
 describe("env", () => {
   test("a blank value reads as unset, so its feature stays off or its default applies", () => {
     const blank = parseEnv({
@@ -60,6 +62,15 @@ describe("env", () => {
     assert.equal(emulatorUrl(""), undefined);
     assert.equal(emulatorUrl("http://localhost:4000/"), "http://localhost:4000");
     assert.throws(() => emulatorUrl("localhost:4000"));
+  });
+
+  test("BETTER_AUTH_URL: blank is unset, a URL is its origin, anything else is refused", () => {
+    assert.equal(parseEnv({}).BETTER_AUTH_URL, undefined);
+    assert.equal(authUrl("  "), undefined);
+    assert.equal(authUrl("http://localhost:3300/"), "http://localhost:3300");
+    assert.equal(authUrl(" https://App.example.com:443/api/auth "), "https://app.example.com");
+    assert.throws(() => authUrl("ftp://app.example.com"));
+    assert.throws(() => authUrl("app.example.com"));
   });
 
   test("PORT: digits only", () => {
