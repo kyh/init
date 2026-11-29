@@ -18,7 +18,7 @@ const handler = new RPCHandler(appRouter, {
   ],
 });
 
-const handleRequest = async (req: NextRequest) => {
+export const POST = async (req: NextRequest) => {
   if (isCrossOrigin(req)) {
     return jsonError(403, "FORBIDDEN", "Cross-origin request blocked.");
   }
@@ -30,5 +30,3 @@ const handleRequest = async (req: NextRequest) => {
 
   return response ?? jsonError(404, "NOT_FOUND", "No procedure matches this path.");
 };
-
-export { handleRequest as GET, handleRequest as POST };
