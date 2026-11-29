@@ -113,7 +113,7 @@ export const postContract = {
   list: organizationBase
     .meta(openapi({ summary: "List posts", description: "...", tags: ["Post"] }))
     .input(organizationInput)
-    .output(z.object({ posts: z.array(createSelectSchema(post)) })),
+    .output(z.object({ posts: z.array(postSchema) })),
 };
 
 // packages/service/src/post/post-router.ts

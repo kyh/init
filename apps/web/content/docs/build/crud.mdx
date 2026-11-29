@@ -66,6 +66,15 @@ import { z } from "zod";
 
 import { organizationInput } from "../organization/organization-schema";
 
+export const postSchema = z.object({
+  content: z.string().nullable(),
+  createdAt: z.date(),
+  id: z.uuid(),
+  organizationId: z.string(),
+  title: z.string(),
+  updatedAt: z.date(),
+});
+
 export const createPostInput = organizationInput.extend({
   title: z.string().trim().min(1, "Title is required").max(255),
   content: z.string().optional(),
@@ -76,7 +85,7 @@ export const deletePostInput = organizationInput.extend({
 });
 ```
 
-Org-scoped schemas extend `organizationInput`, so the `slug` is part of each procedure's declared contract - `requireOrganization` (step 5) reads the slug off the validated input.
+Org-scoped schemas extend `organizationInput`, so the `slug` is part of each procedure's declared contract - `requireOrganization` (step 5) reads the slug off the validated input. `postSchema` is the row as clients receive it: one field per column of the table in step 1, written by hand so the contract never imports `@repo/db`.
 
 ## 4. Declare the Contract
 
@@ -84,31 +93,26 @@ The contract is what clients type against: input, output, error codes, and OpenA
 
 ```typescript
 // packages/contract/src/post/post-contract.ts
-import { post } from "@repo/db/drizzle-schema";
 import { openapi } from "@orpc/openapi";
-import { createSelectSchema } from "drizzle-orm/zod";
 import { z } from "zod";
 
 import { organizationBase } from "../base";
 import { organizationInput } from "../organization/organization-schema";
-import { createPostInput, deletePostInput } from "./post-schema";
-
-const postRow = createSelectSchema(post);
-const postOutput = z.object({ post: postRow });
+import { createPostInput, deletePostInput, postSchema } from "./post-schema";
 
 export const postContract = {
   list: organizationBase
     .meta(openapi({ summary: "List posts", description: "...", tags: ["Post"] }))
     .input(organizationInput)
-    .output(z.object({ posts: z.array(postRow) })),
+    .output(z.object({ posts: z.array(postSchema) })),
   create: organizationBase
     .meta(openapi({ summary: "Create a post", description: "...", tags: ["Post"] }))
     .input(createPostInput)
-    .output(postOutput),
+    .output(z.object({ post: postSchema })),
   delete: organizationBase
     .meta(openapi({ summary: "Delete a post", description: "...", tags: ["Post"] }))
     .input(deletePostInput)
-    .output(postOutput),
+    .output(z.object({ post: postSchema })),
 };
 ```
 
@@ -286,7 +290,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRouterClient } from "@orpc/server";
 
-import { createMockContext } from "../test-utils";
+import { createMockContext } from "../test-support/orpc-context.test-utils";
 import { postRouter } from "./post-router";
 
 test("rejects unauthenticated callers before querying", async () => {

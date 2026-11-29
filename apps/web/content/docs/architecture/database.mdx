@@ -42,12 +42,21 @@ const client = postgres(
   // Locally `pnpm db:start` writes POSTGRES_URL; the fallback only lets code that
   // never queries (a build, a unit test) import this
   process.env.POSTGRES_URL ?? "postgresql://postgres:postgres@127.0.0.1:1/postgres",
-  // POSTGRES_URL is the pooled URL in production, and transaction-mode
-  // poolers do not support server-side prepared statements
-  { prepare: false },
+  {
+    // A serverless instance releases its pooler slots once idle
+    idle_timeout: 10,
+    max: 10,
+    // POSTGRES_URL is the pooled URL in production, and transaction-mode
+    // poolers do not support server-side prepared statements
+    prepare: false,
+  },
 );
 
 export const db = drizzle({ client, relations });
+
+export type Db = typeof db;
+export type DbTransaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type DbExecutor = Db | DbTransaction; // what a query helper takes
 ```
 
 `POSTGRES_URL` is the only connection env var the app reads; locally, `pnpm db:start` writes it into `.env.local`. `drizzle-kit` alone prefers `POSTGRES_URL_NON_POOLING` when set.
@@ -115,8 +124,9 @@ export default {
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    // POSTGRES_URL_NON_POOLING ?? POSTGRES_URL - drizzle-kit needs a direct connection
-    url,
+    // POSTGRES_URL_NON_POOLING ?? POSTGRES_URL - drizzle-kit needs a direct connection.
+    // lock_timeout=5s: a push that cannot take its lock fails instead of queueing queries behind it
+    url: withLockTimeout(url),
   },
   schemaFilter: ["public"],
 } satisfies Config;
@@ -130,7 +140,8 @@ Init uses `drizzle-kit push` - schema goes straight to the database, no migratio
 pnpm db:start         # Start local Postgres (Supabase)
 pnpm db:stop          # Stop local Postgres
 pnpm db:push          # Push schema to local database
-pnpm db:push-remote   # Push schema to production (.env.production.local)
+pnpm db:push-remote   # Print the plan for production (.env.production.local), push once you type yes
+pnpm -F @repo/db push:check  # Fail unless a second push would change nothing
 pnpm db:reset         # Reset local database, then push schema
 ```
 

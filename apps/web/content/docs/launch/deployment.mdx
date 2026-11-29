@@ -41,7 +41,7 @@ GITHUB_CLIENT_SECRET=...
 BLOB_READ_WRITE_TOKEN=...
 ```
 
-The auth base URL derives from Vercel's built-in `VERCEL_ENV` / `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` - nothing to set. Adding Supabase from the project's Storage tab populates `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`, and creating a Blob store there populates `BLOB_READ_WRITE_TOKEN`.
+The auth base URL derives from Vercel's built-in `VERCEL_ENV` / `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` - nothing to set. Off Vercel, set `BETTER_AUTH_URL` to the origin the app is served from. Adding Supabase from the project's Storage tab populates `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`, and creating a Blob store there populates `BLOB_READ_WRITE_TOKEN`.
 
 ### 3. Preview Deployments
 
@@ -67,7 +67,7 @@ The `oAuthProxy` plugin in `packages/service/src/auth/auth.ts` routes OAuth call
    pnpm db:push-remote
    ```
 
-   `drizzle-kit push` hangs behind a transaction-mode pooler, so the config prefers `POSTGRES_URL_NON_POOLING` and falls back to `POSTGRES_URL`.
+   It prints the plan (`drizzle-kit push --explain`) and pushes only after you type `yes`. `drizzle-kit push` hangs behind a transaction-mode pooler, so the config prefers `POSTGRES_URL_NON_POOLING` and falls back to `POSTGRES_URL`.
 
 Any Postgres works - nothing in the code depends on Supabase, and `POSTGRES_URL` is the only input. Supabase is the default because the same Postgres runs locally as a native process (`pnpm db:start`), so development and production run one database flavor.
 
