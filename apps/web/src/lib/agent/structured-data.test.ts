@@ -45,7 +45,7 @@ describe("buildVideoObject", () => {
     assert.match(video.thumbnailUrl, /^https?:\/\//u);
     assert.match(video.duration, /^PT\d+(?:\.\d+)?S$/u);
     assert.match(video.uploadDate, /^\d{4}-\d{2}-\d{2}$/u);
-    assert.deepEqual([video.width, video.height], [1200, 630]);
+    assert.deepEqual([video.width.value, video.height.value], [1200, 630]);
   });
 });
 
@@ -95,6 +95,12 @@ describe("buildDocGraph", () => {
 
 describe("serializeJsonLd", () => {
   test("escapes `<` so a value cannot close the script tag", () => {
-    assert.equal(serializeJsonLd({ name: "</script>" }), '{"name":"\\u003c/script>"}');
+    const script = serializeJsonLd({
+      "@context": "https://schema.org",
+      "@graph": [{ "@type": "Thing", name: "</script>" }],
+    });
+
+    assert.equal(script.includes("<"), false);
+    assert.ok(script.includes(String.raw`\u003c/script>`));
   });
 });

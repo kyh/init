@@ -57,6 +57,7 @@
     "@types/react-dom": "catalog:",
     "playwright-core": "1.65.1",
     "postcss": "^8.5.33",
+    "schema-dts": "^2.1.0",
     "tailwindcss": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:"
