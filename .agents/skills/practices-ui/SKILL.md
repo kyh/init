@@ -1,4 +1,15 @@
-# UI
+---
+name: practices-ui
+description: How this repo does UI and the public docs each convention follows (Tailwind, shadcn and motion). Use before adding or changing shared components, components.json or the global styles in packages/ui, so the change follows the current upstream guide.
+---
+
+# UI practices
+
+How this repo does it, and the public guide each choice follows. Each row is a convention, where it lives, and the upstream page that documents it.
+
+- **Read the linked page before you build.** The link is the source of truth, not the row. If upstream has moved on, follow upstream and update the row.
+- **Change the row with the code.** Adopting, dropping or changing a convention changes its row in the same commit.
+- **No row without a link.** Where upstream is silent, the row says what the choice rests on instead.
 
 | Practice                                                                                                                                                               | Where                                                         | Upstream                                                                                                                               |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
