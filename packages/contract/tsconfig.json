@@ -1,11 +1,6 @@
 {
-  "extends": "@kyh/tsconfig/base.json",
+  "extends": "@kyh/tsconfig/node.json",
   "compilerOptions": {
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true,
     "types": ["node"]
   },
   "include": ["src"],
