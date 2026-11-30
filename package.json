@@ -45,6 +45,13 @@
     "ultracite": "^8.3.1",
     "zod": "catalog:"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.x",
+      "onFail": "download"
+    }
+  },
   "engines": {
     "node": "26.x"
   },
