@@ -11,14 +11,14 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 
 ## Getting Started
 
-**Prerequisites**: [Node.js 24](https://nodejs.org), [pnpm 12](https://pnpm.io), macOS on Apple silicon or Linux for the local database (the Supabase CLI runs Postgres natively)
+**Prerequisites**: [Node.js 26](https://nodejs.org), [pnpm 12](https://pnpm.io), macOS on Apple silicon or Linux for the local database (the Supabase CLI runs Postgres natively)
 
 ```sh
 pnpm install
 pnpm bootstrap
 ```
 
-The bootstrap script selects apps, configures your `.env`, starts local Postgres, pushes the schema, and seeds a dev user. It's interactive by default; pass `--yes` (or pipe it, as a coding agent would) to keep all apps and run unattended. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow.
+`pnpm bootstrap` copies `.env.example` to `.env`, starts local Postgres, pushes the schema, and seeds a dev user. It never prompts. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow, and for how to remove an app you don't need.
 
 ## Project Structure
 

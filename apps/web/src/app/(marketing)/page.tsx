@@ -53,7 +53,7 @@ const Page = () => (
             <div>Provision</div>
             <div className="text-muted-foreground space-y-3">
               <p>Postgres, env, schema, and a seeded login stood up with no prompts.</p>
-              <p className="font-mono text-sm">pnpm bootstrap --yes</p>
+              <p className="font-mono text-sm">pnpm bootstrap</p>
             </div>
           </div>
           <div className="flex h-full flex-col gap-6 p-8">

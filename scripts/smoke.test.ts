@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { before, describe, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { styleText } from "node:util";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { ContractClient } from "@repo/contract";
@@ -16,19 +17,12 @@ const deadline = () => AbortSignal.timeout(15_000);
 
 const BOOT_BUDGET_MS = 90_000;
 
-class SmokeError extends Error {
-  override name = "SmokeError";
-}
-
-const fail: (message: string) => never = (message) => {
-  throw new SmokeError(message);
-};
-
 const url = (path: string) => `${BASE_URL}${path}`;
 
 const BROWSER_HEADERS = { origin: BASE_URL };
 
 let cookie = "";
+let slug = "";
 
 const link = new RPCLink({
   fetch: async (request, init) => await fetch(request, { ...init, signal: deadline() }),
@@ -77,7 +71,7 @@ const waitForServer = async () => {
     await sleep(250);
   }
 
-  fail(
+  assert.fail(
     `server never became healthy at ${BASE_URL} within ${BOOT_BUDGET_MS / 1000}s ` +
       `(${attempts} attempts) — last saw: ${lastSeen}`,
   );
@@ -87,17 +81,15 @@ const mintSignInCode = () =>
   execFileSync("pnpm", ["sign-in-code", EMAIL], { encoding: "utf-8" }).trim();
 
 const signIn = async () => {
-  const otp = mintSignInCode();
-
   const response = await fetch(url("/api/auth/sign-in/email-otp"), {
-    body: JSON.stringify({ email: EMAIL, otp }),
+    body: JSON.stringify({ email: EMAIL, otp: mintSignInCode() }),
     headers: { ...BROWSER_HEADERS, "content-type": "application/json" },
     method: "POST",
     signal: deadline(),
   });
 
   if (!response.ok) {
-    fail(
+    assert.fail(
       `sign-in as ${EMAIL} failed: ${await describeResponse(response)}. ` +
         "Is the database seeded? (pnpm db:seed)",
     );
@@ -105,11 +97,9 @@ const signIn = async () => {
 
   const cookies = response.headers.getSetCookie();
 
-  if (cookies.length === 0) {
-    fail("sign-in succeeded but set no session cookie");
-  }
+  assert.notEqual(cookies.length, 0, "sign-in succeeded but set no session cookie");
 
-  cookie = cookies.map((value) => value.split(";")[0]).join("; ");
+  return cookies.map((value) => value.split(";")[0]).join("; ");
 };
 
 const firstOrganizationSlug = async () => {
@@ -119,20 +109,21 @@ const firstOrganizationSlug = async () => {
   });
 
   if (!response.ok) {
-    fail(`organization list failed: ${await describeResponse(response)}`);
+    assert.fail(`organization list failed: ${await describeResponse(response)}`);
   }
 
   const organizations = z
     .array(z.object({ slug: z.string().optional() }))
     .parse(await response.json());
 
-  const slug = organizations[0]?.slug;
+  const first = organizations[0]?.slug;
 
-  if (slug === undefined) {
-    fail("signed-in user has no organization — the seed did not run correctly");
-  }
+  assert.ok(
+    first !== undefined,
+    "signed-in user has no organization — the seed did not run correctly",
+  );
 
-  return slug;
+  return first;
 };
 
 const HTML_ENTITIES = new Map([
@@ -150,109 +141,66 @@ const decodeEntities = (html: string) =>
     (entity) => HTML_ENTITIES.get(entity) ?? entity,
   );
 
-const step = async <T>(label: string, run: () => Promise<T>) => {
-  const startedAt = performance.now();
-  let result: T;
+describe(`smoke → ${BASE_URL}`, () => {
+  before(
+    async () => {
+      await waitForServer();
+      cookie = await signIn();
+      slug = await firstOrganizationSlug();
+    },
+    { timeout: BOOT_BUDGET_MS + 30_000 },
+  );
 
-  try {
-    result = await run();
-  } catch (error) {
-    if (error instanceof SmokeError) {
-      throw error;
-    }
-
-    return fail(`${label}: ${error instanceof Error ? error.message : String(error)}`);
-  }
-
-  const elapsed = styleText("dim", `${Math.round(performance.now() - startedAt)}ms`);
-  console.log(`  ${styleText("green", "✓")} ${label} ${elapsed}`);
-
-  return result;
-};
-
-const main = async () => {
-  console.log(`\n  Smoke test → ${BASE_URL}\n`);
-
-  await step("server is live (/api/health)", waitForServer);
-  await step(`signed in as ${EMAIL}`, signIn);
-  const slug = await step("resolved the seeded organization", firstOrganizationSlug);
-
-  const seeded = await step("read the seeded todos", async () => {
+  test("the seeded todos are readable through oRPC", async () => {
     const { todos } = await client.todo.list({ slug });
 
-    if (todos.length === 0) {
-      fail("expected seeded todos, got none — run pnpm db:seed");
-    }
-
-    return todos;
+    assert.notEqual(todos.length, 0, "expected seeded todos, got none — run pnpm db:seed");
   });
 
-  const created = await step("created a todo", async () => {
+  test("a todo is created, completed and deleted through oRPC", async () => {
     const title = `smoke-${Date.now()}`;
     const { todo } = await client.todo.create({ slug, title });
 
-    if (todo.title !== title) {
-      fail("todo.create did not return the created row");
-    }
+    assert.equal(todo.title, title, "todo.create did not return the created row");
 
-    return todo;
+    await client.todo.update({ completed: true, id: todo.id, slug });
+
+    const updated = await client.todo.list({ slug });
+
+    assert.equal(
+      updated.todos.find((row) => row.id === todo.id)?.completed,
+      true,
+      "todo.update did not persist `completed`",
+    );
+
+    await client.todo.delete({ id: todo.id, slug });
+
+    const remaining = await client.todo.list({ slug });
+
+    assert.ok(
+      !remaining.todos.some((row) => row.id === todo.id),
+      "todo.delete left the row behind",
+    );
   });
 
-  await step("completed it, and the change persisted", async () => {
-    await client.todo.update({ completed: true, id: created.id, slug });
-
+  test("the authenticated dashboard renders the seeded todos", async () => {
     const { todos } = await client.todo.list({ slug });
-    const persisted = todos.find((row) => row.id === created.id);
+    const title = todos[0]?.title;
 
-    if (!persisted) {
-      fail("created todo is missing from todo.list");
-    }
+    assert.ok(title !== undefined, "expected seeded todos, got none — run pnpm db:seed");
 
-    if (!persisted.completed) {
-      fail("todo.update did not persist `completed`");
-    }
-  });
-
-  await step("deleted it", async () => {
-    await client.todo.delete({ id: created.id, slug });
-
-    const { todos } = await client.todo.list({ slug });
-
-    if (todos.some((row) => row.id === created.id)) {
-      fail("todo.delete left the row behind");
-    }
-  });
-
-  await step("the authenticated dashboard renders", async () => {
     const response = await fetch(url(`/dashboard/${slug}`), {
       headers: { ...BROWSER_HEADERS, cookie },
       signal: deadline(),
     });
 
     if (!response.ok) {
-      fail(`/dashboard/${slug} failed: ${await describeResponse(response)}`);
+      assert.fail(`/dashboard/${slug} failed: ${await describeResponse(response)}`);
     }
 
-    const html = decodeEntities(await response.text());
-    const title = seeded[0]?.title;
-
-    if (title !== undefined && !html.includes(title)) {
-      fail(`dashboard rendered without the seeded todo "${title}"`);
-    }
-  });
-
-  console.log(`\n  ${styleText("green", "Smoke test passed.")}\n`);
-};
-
-const run = async () => {
-  try {
-    await main();
-  } catch (error) {
-    console.error(
-      `\n  ${styleText("red", "✗ Smoke test failed:")} ${error instanceof Error ? error.message : String(error)}\n`,
+    assert.ok(
+      decodeEntities(await response.text()).includes(title),
+      `dashboard rendered without the seeded todo "${title}"`,
     );
-    process.exit(1);
-  }
-};
-
-void run();
+  });
+});
