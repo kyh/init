@@ -1,4 +1,15 @@
-# Next.js
+---
+name: practices-nextjs
+description: How this repo does Next.js and the public docs each convention follows (typed routes, headers, JSON-LD, MDX pages and content negotiation). Use before changing routes, next.config.ts, the proxy, headers or the Markdown surfaces in apps/web, so the change follows the current upstream guide.
+---
+
+# Next.js practices
+
+How this repo does it, and the public guide each choice follows. Each row is a convention, where it lives, and the upstream page that documents it.
+
+- **Read the linked page before you build.** The link is the source of truth, not the row. If upstream has moved on, follow upstream and update the row.
+- **Change the row with the code.** Adopting, dropping or changing a convention changes its row in the same commit.
+- **No row without a link.** Where upstream is silent, the row says what the choice rests on instead.
 
 | Practice                                                                                                                                                                       | Where                                                                               | Upstream                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
