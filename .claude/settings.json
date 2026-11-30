@@ -11,7 +11,7 @@
       "Bash(agent-browser:*)",
       "Bash(pnpm dev:*)"
     ],
-    "deny": ["Bash(pnpm db:push-remote:*)", "Bash(pnpm * db:push-remote:*)"]
+    "deny": ["Bash(*push-remote*)", "Bash(*push:remote*)", "Read(.env.production*)"]
   },
   "hooks": {
     "SessionStart": [
