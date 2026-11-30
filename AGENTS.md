@@ -5,15 +5,15 @@
 ## Quickstart (headless)
 
 ```sh
-pnpm install && pnpm bootstrap  # install, then provision everything; no prompts
-pnpm dev:web                    # web app → http://localhost:3000
+pnpm install && pnpm bootstrap --yes  # install, then provision everything non-interactively
+pnpm dev:web                          # web app → http://localhost:3000
 ```
 
-`pnpm bootstrap` is one package script, four steps: copy `.env.example` to `.env` when there is none → `pnpm db:start` → `pnpm db:push` → `pnpm db:seed`. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. The copied `BETTER_AUTH_SECRET` is a public placeholder, good for local use only. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process, on macOS 14+ (Apple silicon) and Linux (glibc 2.35+) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
+`pnpm bootstrap --yes` (or any piped / non-TTY run — e.g. an agent) keeps all apps, so it never hangs on the app picker, and: writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process, on macOS 14+ (Apple silicon) and Linux (glibc 2.35+) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
 
-The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
+The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap --yes` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
 
-The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap` there. Never pin a port in `packages/db/supabase/config.toml`: a second branch's stack then fails to bind. The first start downloads Postgres (~400 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the SessionStart hook in `.claude/settings.json` creates a `supabase-postgres` system user and exports `SUPABASE_NATIVE_POSTGRES_USER` for the session; anywhere else that runs as root, do the same (the CLI's error says how).
+The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`: a second branch's stack then fails to bind. The first start downloads Postgres (~400 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the SessionStart hook in `.claude/settings.json` creates a `supabase-postgres` system user and exports `SUPABASE_NATIVE_POSTGRES_USER` for the session; anywhere else that runs as root, do the same (the CLI's error says how).
 
 Liveness: `curl -s localhost:3000/api/health` → `{"status":"ok"}`.
 
@@ -23,10 +23,10 @@ Everything an agent needs is committed — all config, the `agent-browser` skill
 
 ```sh
 gh repo create my-app --template kyh/init --clone && cd my-app   # new project from the template
-pnpm install && pnpm bootstrap                                   # any clone: install + provision
+pnpm install && pnpm bootstrap --yes                             # any clone: install + provision
 ```
 
-A clone has everything except `node_modules` and `.env` (bootstrap copies `.env` from `.env.example`). Local Postgres runs as a plain process, so a cloud sandbox runs the full stack — data, auth and all — the same way a laptop does. The committed `.codex` / `.superset` cloud-runner descriptors install deps on clone.
+A clone has everything except `node_modules` and `.env` (bootstrap writes `.env`). Local Postgres runs as a plain process, so a cloud sandbox runs the full stack — data, auth and all — the same way a laptop does. The committed `.codex` / `.superset` cloud-runner descriptors install deps on clone.
 
 Headless auth (no browser) — sign-in is an emailed code (better-auth's `emailOTP`), never a password, and one form both signs in and signs up. Mint one straight into the database and exchange it for a session cookie to hand to agent-browser or curl:
 
@@ -84,7 +84,7 @@ Don't stop at typecheck/tests — exercise the actual flow and observe the resul
 
 ## OAuth without the internet
 
-Email codes (above) need no external service: without `RESEND_API_KEY` they land in the server log. To exercise the **GitHub** button offline, use [emulate](https://github.com/vercel-labs/emulate), a local OAuth provider (fixtures in `emulate.config.yaml`). Uncomment `NEXT_PUBLIC_GITHUB_EMULATOR_URL` in `.env` (it is there, commented), then:
+Email codes (above) need no external service: without `RESEND_API_KEY` they land in the server log. To exercise the **GitHub** button offline, use [emulate](https://github.com/vercel-labs/emulate), a local OAuth provider (fixtures in `emulate.config.yaml`). Uncomment `NEXT_PUBLIC_GITHUB_EMULATOR_URL` in `.env` (bootstrap wrote it commented), then:
 
 ```sh
 pnpm emulate     # GitHub emulator on :4000
@@ -105,14 +105,6 @@ With the var set, the shipped "Continue with GitHub" button routes through a dev
 | Desktop (Electron) | `pnpm dev:desktop`   | No — GUI window                      |
 
 For the three non-web targets, verify with `pnpm typecheck` and `pnpm build`; a runtime check needs a human.
-
-## Removing an app
-
-Web is the base; mobile, extension and desktop are optional. To drop one: delete `apps/<name>` and its root `dev:<name>` script, make the edits below, then `pnpm install && pnpm verify` (knip names any config left pointing at it).
-
-- **mobile:** in `pnpm-workspace.yaml`, the `@better-auth/expo` and `@expo/dom-webview` catalog entries and the `expo` named catalog; `@better-auth/expo` in `packages/service/package.json`; in `packages/service/src/auth/auth.ts`, the `expo` import, the `expo()` plugin and the `"expo://"` trusted origin; the `# expo` block in `.gitignore`; `expo.vscode-expo-tools` in `.vscode/extensions.json`.
-- **extension:** the `# wxt` block in `.gitignore`.
-- **desktop:** `electron-winstaller: false` in `pnpm-workspace.yaml`.
 
 ## Stack
 
@@ -176,7 +168,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 ## Commands
 
 ```bash
-pnpm bootstrap        # First run: .env + local DB + schema + seed
+pnpm bootstrap        # First run: provision DB + .env + schema + seed (--yes = headless)
 pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)

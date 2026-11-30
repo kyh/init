@@ -78,9 +78,12 @@ Using a hosted database instead? Create a [Supabase](https://supabase.com) proje
 
 ### 5. Trim the Starter (Optional)
 
-`pnpm bootstrap` is the one-command alternative to steps 3–4: it copies `.env.example` to `.env`, starts Postgres, pushes the schema, and seeds a dev user (`dev@init.local`, signed in with a code from `pnpm sign-in-code`). It never prompts.
+`pnpm bootstrap` is the one-command alternative to steps 3–4: it writes `.env`, starts Postgres, pushes the schema, and seeds a dev user (`dev@init.local`, signed in with a code from `pnpm sign-in-code`), then ends with an interactive checklist — deselect mobile, extension, or desktop and it deletes them cleanly. Pass `--yes` to keep all apps and run unattended (how a coding agent provisions).
 
-Mobile, extension and desktop are optional. To drop one, delete its `apps/<name>` folder and root `dev:<name>` script, then follow "Removing an app" in `AGENTS.md` for the few lines each leaves elsewhere.
+```bash
+pnpm bootstrap        # interactive
+pnpm bootstrap --yes  # headless: keep all apps, no prompts
+```
 
 ### 6. Start Development
 

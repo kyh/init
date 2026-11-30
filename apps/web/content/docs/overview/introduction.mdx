@@ -23,7 +23,7 @@ Every feature is built the way its library's own docs say to build it: better-au
 ### 3. Agent rules and surfaces built in
 
 - **`AGENTS.md`** - conventions and the full agent workflow, loaded automatically
-- **One-command setup** - `pnpm bootstrap` provisions a headless dev environment (database, `.env`, schema, seeded login) so an agent goes from clone to running app unattended
+- **One-command setup** - `pnpm bootstrap --yes` provisions a headless dev environment (database, `.env`, schema, seeded login) so an agent goes from clone to running app unattended
 - **End-to-end verifiable** - `agent-browser` drives the real web app and `emulate` stands in for GitHub sign-in offline, so an agent proves a change works instead of just typechecking it
 - **`llms.txt`** - a machine-readable map of the docs
 - **Markdown negotiation** - every docs page serves markdown to any client that asks for `Accept: text/markdown`
@@ -98,4 +98,4 @@ Start with the [installation guide](/docs/overview/installation) to get Init run
 - **Type Safety** - Catch errors at compile time, not runtime
 - **Modern Patterns** - Use current best practices
 - **Production Ready** - Built for real-world applications
-- **Only What You Need** - mobile, extension and desktop are optional; `AGENTS.md` lists what to delete
+- **Only What You Need** - `pnpm bootstrap` trims platforms you don't want

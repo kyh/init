@@ -21,7 +21,7 @@ init/
 │   ├── service/           # oRPC implementation of the contract + better-auth
 │   ├── db/                # Drizzle schema + local Supabase config
 │   └── ui/                # Shared React components
-├── scripts/               # smoke.test.ts (drives a running app); seed lives in packages/service
+├── scripts/               # bootstrap.ts (provision + trim), seed via packages/service
 ├── package.json           # Root workspace scripts
 ├── turbo.json             # Turborepo pipeline + env
 └── pnpm-workspace.yaml    # Workspaces + version catalog

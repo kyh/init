@@ -18,7 +18,7 @@ pnpm install
 pnpm bootstrap
 ```
 
-`pnpm bootstrap` copies `.env.example` to `.env`, starts local Postgres, pushes the schema, and seeds a dev user. It never prompts. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow, and for how to remove an app you don't need.
+The bootstrap script selects apps, configures your `.env`, starts local Postgres, pushes the schema, and seeds a dev user. It's interactive by default; pass `--yes` (or pipe it, as a coding agent would) to keep all apps and run unattended. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow.
 
 ## Project Structure
 
