@@ -1,8 +1,11 @@
 import type { InferPageType } from "fumadocs-core/source";
 import { loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
+import { toFumadocsSource } from "fumadocs-mdx/runtime/server";
 
-import { docs } from "../../.source/server";
+import { renderSitePageMarkdown } from "@/lib/agent/markdown";
+
+import { docs, pages } from "../../.source/server";
 
 export const source = loader({
   baseUrl: "/docs",
@@ -24,3 +27,26 @@ export const getLLMText = async (page: InferPageType<typeof source>) => {
 
 ${processed}`;
 };
+
+const sitePageSource = loader({ baseUrl: "/", source: toFumadocsSource(pages, []) });
+
+export const findSitePage = (path: string) =>
+  sitePageSource.getPage(path.split("/").filter(Boolean));
+
+/** Each site page's title, description and site-relative URL, for the indexes that list them. */
+export const sitePageLinks = () =>
+  sitePageSource
+    .getPages()
+    .map((page) => ({
+      description: page.data.description,
+      title: page.data.title,
+      url: page.url,
+    }))
+    .toSorted((a, b) => a.url.localeCompare(b.url));
+
+export const getSitePageText = async (page: InferPageType<typeof sitePageSource>) =>
+  renderSitePageMarkdown({
+    body: await page.data.getText("processed"),
+    description: page.data.description,
+    title: page.data.title,
+  });

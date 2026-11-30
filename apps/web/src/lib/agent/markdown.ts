@@ -1,9 +1,11 @@
 import { siteConfig } from "@/lib/site-config";
 
-import { sitePages } from "./site-pages";
-
-import type { Block, Inline, ListItem, SitePage, TableBlock } from "./page-content";
-import { unreachable } from "@/lib/unreachable";
+/** A page as an index lists it; `url` is site-relative. */
+export interface PageLink {
+  title: string;
+  description: string;
+  url: string;
+}
 
 export const absoluteUrl = (path: string) => `${siteConfig.url}${path}`;
 
@@ -26,21 +28,12 @@ export const whenToUse = [
   "**Not a fit:** adding features to an existing app, non-TypeScript backends, or projects that want a hosted backend-as-a-service instead of their own Postgres.",
 ];
 
-const linkList = (links: { title: string; url: string; description: string }[]) =>
+const linkList = (links: PageLink[]) =>
   links.map((link) => `- [${link.title}](${link.url}): ${link.description}`);
-
-const pageLinks = () =>
-  linkList(
-    sitePages.map((page) => ({
-      description: page.description,
-      title: page.title,
-      url: absoluteUrl(page.path),
-    })),
-  );
 
 const document = (lines: string[]) => `${lines.join("\n")}\n`;
 
-export const renderHomeMarkdown = () =>
+export const renderHomeMarkdown = (pages: PageLink[]) =>
   document([
     `# ${siteConfig.name}`,
     "",
@@ -51,77 +44,15 @@ export const renderHomeMarkdown = () =>
     "",
     ...linkList(agentLinks),
     `- [Source](${siteConfig.repository}): GitHub repository`,
-    ...pageLinks(),
+    ...linkList(pages.map((page) => ({ ...page, url: absoluteUrl(page.url) }))),
   ]);
 
-const renderInline = (run: Inline) => {
-  if (run.kind === "strong") {
-    return `**${run.text}**`;
-  }
-
-  if (run.kind === "link") {
-    return `[${run.text}](${run.href})`;
-  }
-
-  return run.text;
-};
-
-const renderRuns = (runs: Inline[]) => runs.map(renderInline).join("");
-
-const renderListItems: (items: ListItem[], depth: number) => string[] = (items, depth) =>
-  items.flatMap((entry) => [
-    `${"  ".repeat(depth)}- ${renderRuns(entry.content)}`,
-    ...renderListItems(entry.items, depth + 1),
-  ]);
-
-const tableRow = (cells: string[]) =>
-  `| ${cells.map((cell) => cell.replaceAll("|", "\\|")).join(" | ")} |`;
-
-const renderTable = (block: TableBlock) => [
-  tableRow(block.columns),
-  tableRow(block.columns.map(() => "---")),
-  ...block.rows.map(tableRow),
-];
-
-const renderBlock = (block: Block) => {
-  switch (block.kind) {
-    case "paragraph": {
-      return [renderRuns(block.content)];
-    }
-
-    case "subheading": {
-      return [`### ${block.text}`];
-    }
-
-    case "list": {
-      return renderListItems(block.items, 0);
-    }
-
-    case "table": {
-      return renderTable(block);
-    }
-
-    default: {
-      return unreachable(block);
-    }
-  }
-};
-
-const renderBlocks = (blocks: Block[]) => blocks.flatMap((block) => ["", ...renderBlock(block)]);
-
-export const renderSitePageMarkdown = (page: SitePage) =>
-  document([
-    `# ${page.title}`,
-    "",
-    `> ${page.description}`,
-    ...renderBlocks(page.preamble ?? []),
-    ...page.sections.flatMap((section) => [
-      "",
-      `## ${section.heading}`,
-      ...renderBlocks(section.blocks),
-    ]),
-    ...(page.footnote === undefined ? [] : ["", "---", "", page.footnote]),
-  ]);
+/** A site page as Markdown: its title, its description as the lead, then the page's own Markdown. */
+export const renderSitePageMarkdown = (page: {
+  title: string;
+  description: string;
+  body: string;
+}) => document([`# ${page.title}`, "", `> ${page.description}`, "", page.body.trim()]);
 
 export const renderNotFoundMarkdown = (pathname: string) =>
   document([

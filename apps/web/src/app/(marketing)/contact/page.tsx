@@ -1,8 +1,7 @@
 import { SitePageView, sitePageMetadata } from "@/app/(marketing)/_components/site-page-view";
-import { contact } from "@/lib/agent/site-pages";
 
-export const metadata = sitePageMetadata(contact);
+export const metadata = sitePageMetadata("/contact");
 
-const ContactPage = () => <SitePageView page={contact} />;
+const ContactPage = () => <SitePageView path="/contact" />;
 
 export default ContactPage;

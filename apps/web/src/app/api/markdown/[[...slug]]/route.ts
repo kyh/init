@@ -1,10 +1,5 @@
-import {
-  renderHomeMarkdown,
-  renderNotFoundMarkdown,
-  renderSitePageMarkdown,
-} from "@/lib/agent/markdown";
-import { findSitePage } from "@/lib/agent/site-pages";
-import { getLLMText, source } from "@/lib/source";
+import { renderHomeMarkdown, renderNotFoundMarkdown } from "@/lib/agent/markdown";
+import { findSitePage, getLLMText, getSitePageText, sitePageLinks, source } from "@/lib/source";
 
 const estimateTokens = (text: string) => Math.ceil(text.length / 4);
 
@@ -21,7 +16,7 @@ const markdownResponse = (text: string, status = 200) =>
 
 const renderPage = async (slug: string[]) => {
   if (slug.length === 0) {
-    return renderHomeMarkdown();
+    return renderHomeMarkdown(sitePageLinks());
   }
 
   if (slug[0] === "docs") {
@@ -32,7 +27,7 @@ const renderPage = async (slug: string[]) => {
 
   const sitePage = findSitePage(`/${slug.join("/")}`);
 
-  return sitePage ? renderSitePageMarkdown(sitePage) : undefined;
+  return sitePage ? await getSitePageText(sitePage) : undefined;
 };
 
 /**

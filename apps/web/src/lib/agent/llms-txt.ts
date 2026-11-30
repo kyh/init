@@ -1,14 +1,14 @@
 import { siteConfig } from "@/lib/site-config";
 
 import { absoluteUrl, agentLinks, whenToUse } from "./markdown";
-import { sitePages } from "./site-pages";
+import type { PageLink } from "./markdown";
 
 /**
  * `/llms.txt` in the llmstxt.org shape: H1, blockquote summary, free prose, then
  * H2 sections that hold only link lists. The when-to-use guidance sits in the
  * prose block because the spec reserves H2 sections for links.
  */
-export const renderLlmsTxt = (docs: { title: string; url: string }[]) =>
+export const renderLlmsTxt = (docs: { title: string; url: string }[], pages: PageLink[]) =>
   [
     `# ${siteConfig.name}`,
     "",
@@ -28,6 +28,6 @@ export const renderLlmsTxt = (docs: { title: string; url: string }[]) =>
     "## Optional",
     "",
     `- [Source code](${siteConfig.repository}): GitHub repository, MIT licensed`,
-    ...sitePages.map((page) => `- [${page.title}](${absoluteUrl(page.path)}): ${page.description}`),
+    ...pages.map((page) => `- [${page.title}](${absoluteUrl(page.url)}): ${page.description}`),
     "",
   ].join("\n");

@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { ogCardResponse } from "@/app/og/_components/og-card";
-import { findSitePage, sitePages } from "@/lib/agent/site-pages";
 import { sitePageImage } from "@/lib/page-metadata";
+import { findSitePage, sitePageLinks } from "@/lib/source";
 
 const LEGAL_PAGES = new Set(["/privacy", "/terms"]);
 
@@ -15,10 +15,14 @@ export const GET = async (_request: Request, { params }: RouteContext<"/og/pages
     notFound();
   }
 
-  const eyebrow = LEGAL_PAGES.has(page.path) ? "Legal" : "Project";
+  const eyebrow = LEGAL_PAGES.has(page.url) ? "Legal" : "Project";
 
-  return ogCardResponse({ description: page.description, eyebrow, title: page.title });
+  return ogCardResponse({
+    description: page.data.description,
+    eyebrow,
+    title: page.data.title,
+  });
 };
 
 export const generateStaticParams = () =>
-  sitePages.map((page) => ({ slug: sitePageImage(page.path).segments }));
+  sitePageLinks().map((page) => ({ slug: sitePageImage(page.url).segments }));

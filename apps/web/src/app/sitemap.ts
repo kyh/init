@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { sitePages } from "@/lib/agent/site-pages";
 import { siteConfig } from "@/lib/site-config";
-import { source } from "@/lib/source";
+import { sitePageLinks, source } from "@/lib/source";
 
 const sitemap = () => {
   const lastModified = new Date();
@@ -22,11 +21,11 @@ const sitemap = () => {
       url: siteConfig.url,
     },
     ...docs,
-    ...sitePages.map((page) => ({
+    ...sitePageLinks().map((page) => ({
       changeFrequency: "yearly" as const,
       lastModified,
       priority: 0.3,
-      url: `${siteConfig.url}${page.path}`,
+      url: `${siteConfig.url}${page.url}`,
     })),
   ] satisfies MetadataRoute.Sitemap;
 };
