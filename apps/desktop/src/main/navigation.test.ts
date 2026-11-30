@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { allowedOrigins, classify } from "./navigation";
+import { allowedOrigins, classify } from "./navigation.ts";
 
 const pin = (appUrl: string) => allowedOrigins(appUrl);
 

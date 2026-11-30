@@ -10,7 +10,7 @@ Daily workflows, debugging, and conventions for building with Init.
 
 ### Starting Your Session
 
-1. **Start the database** (local Supabase; points `.env.local` at this branch's database):
+1. **Start the database** (local Supabase; points `.env.database` at this branch's database):
 
    ```bash
    pnpm db:start
@@ -49,7 +49,7 @@ pnpm db:push         # Push schema changes
 pnpm lint            # oxlint
 pnpm typecheck       # TypeScript
 pnpm format          # oxfmt
-pnpm test            # node:test
+pnpm test            # node:test (database suites need pnpm db:start)
 ```
 
 ## Monorepo Structure
@@ -113,7 +113,7 @@ export const postContract = {
   list: organizationBase
     .meta(openapi({ summary: "List posts", description: "...", tags: ["Post"] }))
     .input(organizationInput)
-    .output(z.object({ posts: z.array(createSelectSchema(post)) })),
+    .output(z.object({ posts: z.array(postSchema) })),
 };
 
 // packages/service/src/post/post-router.ts
@@ -269,7 +269,9 @@ GITHUB_CLIENT_SECRET=...
 BLOB_READ_WRITE_TOKEN=...
 ```
 
-`POSTGRES_URL` is the only database input - local Supabase in dev, a Supabase project (or any Postgres) in production. Locally it isn't in `.env`: `pnpm db:start` has the Supabase CLI write it into `.env.local` (`POSTGRES_URL=postgresql://postgres:postgres@127.0.0.1:24571/postgres`, say), and the scripts that need the database load `.env.local` before `.env`. Every checkout and git branch gets its own database on its own port, so clones, worktrees and parallel agents run their databases side by side. To use a hosted database instead, set `POSTGRES_URL` in `.env` and delete `.env.local`.
+`POSTGRES_URL` is the only database input - local Supabase in dev, a Supabase project (or any Postgres) in production. Locally it isn't in `.env`: `pnpm db:start` has the Supabase CLI write it into `.env.database` (`POSTGRES_URL=postgresql://postgres:postgres@127.0.0.1:24571/postgres`, say), and the scripts that need the database load `.env.database` before `.env`. Every checkout and git branch gets its own database on its own port, so clones, worktrees and parallel agents run their databases side by side. To use a hosted database instead, set `POSTGRES_URL` in `.env` and delete `.env.database`.
+
+The same start also writes `TEST_POSTGRES_URL`: a `test` database on that Postgres, which `pnpm db:push` creates and keeps on the current schema. `pnpm test` runs the database suites against it, emptying its tables before each test; the dev database is never touched. Without it those suites are reported skipped; with the stack stopped they fail to connect, so `pnpm db:start` first.
 
 `BLOB_READ_WRITE_TOKEN` is for avatar uploads via Vercel Blob, which has no local emulator. Leave it unset offline - the avatar route returns 501 with a pointer, everything else works.
 

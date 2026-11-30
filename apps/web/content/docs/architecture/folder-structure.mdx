@@ -127,7 +127,7 @@ packages/contract/src/
 └── index.ts               # Exports: contract, ContractClient, RouterInputs/Outputs
 ```
 
-Convention per feature: `*-contract.ts` (procedures), `*-schema.ts` (Zod inputs).
+Convention per feature: `*-contract.ts` (procedures), `*-schema.ts` (Zod inputs and output shapes).
 
 ### Service Package (`packages/service/`)
 
@@ -141,8 +141,8 @@ packages/service/src/
 ├── waitlist/              # Waitlist router
 ├── root-router.ts         # Implements the whole contract
 ├── orpc.ts                # Context, implementer, middleware
-├── test-utils.ts          # node:test helpers
-└── index.ts               # Exports: appRouter, AppRouter, createORPCContext
+├── test-support/          # *.test-utils.ts helpers, *.fixture.ts data
+└── index.ts               # Exports: appRouter, createORPCContext
 ```
 
 Convention per feature: `*-router.ts` (handlers), `*.test.ts` (tests).

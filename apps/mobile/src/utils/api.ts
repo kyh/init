@@ -4,12 +4,14 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient } from "@tanstack/react-query";
 
 import type { ContractClient } from "@repo/contract";
+import { shouldRetryQuery } from "@repo/contract/client/query-retry";
 import { authClient } from "./auth";
 import { getBaseUrl } from "./base-url";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      retry: shouldRetryQuery,
       staleTime: 30 * 1000,
     },
   },

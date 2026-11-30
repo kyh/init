@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { APIError } from "better-auth/api";
 
-import { isSlugCollision } from "./utils";
+import { isSlugCollision } from "./utils.ts";
 
 describe("isSlugCollision", () => {
   test("matches a better-auth slug-taken APIError", () => {

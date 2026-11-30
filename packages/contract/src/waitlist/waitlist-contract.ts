@@ -1,10 +1,8 @@
-import { waitlist } from "@repo/db/drizzle-schema";
 import { openapi } from "@orpc/openapi";
-import { createSelectSchema } from "drizzle-orm/zod";
 import { z } from "zod";
 
-import { publicBase } from "../base";
-import { joinWaitlistInput } from "./waitlist-schema";
+import { publicBase } from "../base.ts";
+import { joinWaitlistInput, waitlistEntrySchema } from "./waitlist-schema.ts";
 
 export const waitlistContract = {
   join: publicBase
@@ -17,5 +15,5 @@ export const waitlistContract = {
       }),
     )
     .input(joinWaitlistInput)
-    .output(z.object({ waitlist: createSelectSchema(waitlist).nullable() })),
+    .output(z.object({ waitlist: waitlistEntrySchema.nullable() })),
 };

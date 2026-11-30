@@ -12,10 +12,6 @@ export const metadata: Metadata = {
   },
 };
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
 const SIDEBAR_LINK_KEYS = ["todos", "members", "billing", "settings"];
 
 const SidebarSkeleton = () => (
@@ -40,7 +36,7 @@ const SessionSidebar = async () => {
   return <Sidebar user={session.user} />;
 };
 
-const Layout = (props: LayoutProps) => (
+const Layout = (props: LayoutProps<"/">) => (
   <div className="flex min-h-dvh">
     <Suspense fallback={<SidebarSkeleton />}>
       <SessionSidebar />

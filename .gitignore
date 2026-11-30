@@ -41,6 +41,7 @@ yarn-error.log*
 # local env files
 .env
 .env*.local
+.env.database
 
 # vercel
 .vercel
@@ -64,5 +65,5 @@ packages/db/supabase/.branches
 .claude/worktrees
 .playwright-mcp
 
-# next dev writes these for coding agents; agent docs live at the root
-apps/*/AGENTS.md
+# next dev writes this for coding agents (agentRules: false turns it off); the guide is the root AGENTS.md
+apps/web/AGENTS.md

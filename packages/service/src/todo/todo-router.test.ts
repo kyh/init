@@ -1,119 +1,175 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
+import { db } from "@repo/db/drizzle-client";
 import { todo } from "@repo/db/drizzle-schema";
 
-import { createMemberContext, databaseRows } from "../test-utils";
-import { todoRouter } from "./todo-router";
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
+import { createOwner } from "../test-support/organization.test-utils.ts";
+import { signedInSession } from "../test-support/session.fixture.ts";
+import { todoRouter } from "./todo-router.ts";
 
-const TODO = {
-  completed: false,
-  createdAt: new Date("2024-01-01"),
-  description: null,
-  id: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
-  organizationId: "org-1",
-  title: "First",
-  updatedAt: new Date("2024-01-01"),
-} satisfies typeof todo.$inferSelect;
+const insertTodo = async (values: typeof todo.$inferInsert) => {
+  const [created] = await db.insert(todo).values(values).returning();
+  assert.ok(created);
 
-describe("todoRouter", () => {
-  test("lists only the resolved organization's todos, newest first", async () => {
-    const context = createMemberContext();
-    context.responses.push(databaseRows(todo, TODO));
-    const caller = createRouterClient(todoRouter, { context });
+  return created;
+};
 
-    assert.deepEqual(await caller.list({ slug: "acme" }), { todos: [TODO] });
-    const query = context.query.mock.calls.at(2);
-    assert.ok(query);
-    assert.match(
-      query.arguments[0],
-      /from "todo" as "d0" where "d0"\."organization_id" = \$1 order by "d0"\."created_at" desc/u,
+const storedTodos = async () => await db.query.todo.findMany({ orderBy: { title: "asc" } });
+
+describe("todoRouter input", () => {
+  const caller = createRouterClient(todoRouter, { context: { db, session: signedInSession } });
+
+  test("rejects a blank title", async () => {
+    await assert.rejects(caller.create({ slug: "acme", title: "  " }), { code: "BAD_REQUEST" });
+  });
+
+  test("rejects an update that changes nothing", async () => {
+    await assert.rejects(caller.update({ id: randomUUID(), slug: "acme" }), {
+      code: "BAD_REQUEST",
+    });
+  });
+
+  test("rejects an id that is not a UUID", async () => {
+    await assert.rejects(caller.delete({ id: "1", slug: "acme" }), { code: "BAD_REQUEST" });
+  });
+});
+
+describe("todoRouter", { skip: dbSuiteSkip }, () => {
+  resetDatabaseBeforeEach();
+
+  test("lists only the organization's todos, newest first", async () => {
+    const acme = await createOwner("acme");
+    const globex = await createOwner("globex");
+    const organizationId = acme.organization.id;
+    await insertTodo({ createdAt: new Date("2024-01-02"), organizationId, title: "Second" });
+    await insertTodo({ createdAt: new Date("2024-01-03"), organizationId, title: "Third" });
+    await insertTodo({ createdAt: new Date("2024-01-01"), organizationId, title: "First" });
+    await insertTodo({ organizationId: globex.organization.id, title: "Theirs" });
+    const caller = createRouterClient(todoRouter, { context: acme.context });
+
+    const { todos } = await caller.list({ slug: "acme" });
+
+    assert.deepEqual(
+      todos.map((item) => item.title),
+      ["Third", "Second", "First"],
     );
-    assert.deepEqual(query.arguments[1], ["org-1"]);
   });
 
-  test("creates a trimmed todo in the resolved organization", async () => {
-    const context = createMemberContext();
-    context.responses.push(databaseRows(todo, TODO));
-    const caller = createRouterClient(todoRouter, { context });
+  test("creates a trimmed todo in the organization the slug names", async () => {
+    const acme = await createOwner("acme");
+    await createOwner("globex");
+    const caller = createRouterClient(todoRouter, { context: acme.context });
 
-    assert.deepEqual(await caller.create({ slug: "acme", title: " First " }), { todo: TODO });
-    assert.deepEqual(context.query.mock.calls[2]?.arguments[1], ["org-1", "First"]);
+    const { todo: created } = await caller.create({ slug: "acme", title: " First " });
+
+    assert.equal(created.title, "First");
+    assert.equal(created.completed, false);
+    assert.equal(created.organizationId, acme.organization.id);
+    assert.deepEqual(await storedTodos(), [created]);
   });
 
-  test("rejects a blank title before querying", async () => {
-    const context = createMemberContext();
-    const caller = createRouterClient(todoRouter, { context });
+  test("writes nothing when the input is rejected", async () => {
+    const acme = await createOwner("acme");
+    const existing = await insertTodo({ organizationId: acme.organization.id, title: "First" });
+    const caller = createRouterClient(todoRouter, { context: acme.context });
 
     await assert.rejects(caller.create({ slug: "acme", title: "  " }), { code: "BAD_REQUEST" });
-    assert.equal(context.query.mock.callCount(), 0);
+    await assert.rejects(caller.update({ id: existing.id, slug: "acme" }), { code: "BAD_REQUEST" });
+
+    assert.deepEqual(await storedTodos(), [existing]);
   });
 
-  test("updates a title without overwriting completed, scoped by todo and organization", async () => {
-    const context = createMemberContext();
-    context.responses.push(databaseRows(todo, { ...TODO, title: "Updated" }));
-    const caller = createRouterClient(todoRouter, { context });
+  test("updates a title without overwriting completed, and stamps updatedAt", async () => {
+    const acme = await createOwner("acme");
 
-    const result = await caller.update({ id: TODO.id, slug: "acme", title: "Updated" });
-    assert.equal(result.todo.title, "Updated");
-    const query = context.query.mock.calls.at(2);
-    assert.ok(query);
-    assert.match(
-      query.arguments[0],
-      /set "title" = \$1, "updated_at" = \$2 where \(\("todo"\."id" = \$3\) and \("todo"\."organization_id" = \$4\)\)/u,
-    );
-    assert.equal(query.arguments[1][0], "Updated");
-    assert.deepEqual(query.arguments[1].slice(2), [TODO.id, "org-1"]);
+    const existing = await insertTodo({
+      completed: true,
+      organizationId: acme.organization.id,
+      title: "First",
+      updatedAt: new Date("2024-01-01"),
+    });
+
+    const caller = createRouterClient(todoRouter, { context: acme.context });
+
+    const { todo: updated } = await caller.update({
+      id: existing.id,
+      slug: "acme",
+      title: " Updated ",
+    });
+
+    assert.equal(updated.title, "Updated");
+    assert.equal(updated.completed, true);
+    assert.ok(updated.updatedAt > existing.updatedAt);
+    assert.deepEqual(await storedTodos(), [updated]);
   });
 
   test("updates completed without overwriting the title", async () => {
-    const context = createMemberContext();
-    context.responses.push(databaseRows(todo, { ...TODO, completed: true }));
-    const caller = createRouterClient(todoRouter, { context });
+    const acme = await createOwner("acme");
+    const existing = await insertTodo({ organizationId: acme.organization.id, title: "First" });
+    const caller = createRouterClient(todoRouter, { context: acme.context });
 
-    const result = await caller.update({ completed: true, id: TODO.id, slug: "acme" });
-    assert.equal(result.todo.completed, true);
-    const query = context.query.mock.calls.at(2);
-    assert.ok(query);
-    assert.match(query.arguments[0], /set "completed" = \$1, "updated_at" = \$2/u);
-    assert.equal(query.arguments[1][0], true);
+    const { todo: updated } = await caller.update({
+      completed: true,
+      id: existing.id,
+      slug: "acme",
+    });
+
+    assert.equal(updated.completed, true);
+    assert.equal(updated.title, "First");
+    assert.deepEqual(await storedTodos(), [updated]);
   });
 
-  test("rejects an empty update before querying", async () => {
-    const context = createMemberContext();
-    const caller = createRouterClient(todoRouter, { context });
+  test("deletes the todo and leaves the organization's others", async () => {
+    const acme = await createOwner("acme");
+    const organizationId = acme.organization.id;
+    const doomed = await insertTodo({ organizationId, title: "Doomed" });
+    const kept = await insertTodo({ organizationId, title: "Kept" });
+    const caller = createRouterClient(todoRouter, { context: acme.context });
 
-    await assert.rejects(caller.update({ id: TODO.id, slug: "acme" }), { code: "BAD_REQUEST" });
-    assert.equal(context.query.mock.callCount(), 0);
+    assert.deepEqual(await caller.delete({ id: doomed.id, slug: "acme" }), { todo: doomed });
+    assert.deepEqual(await storedTodos(), [kept]);
   });
 
-  test("deletes only a todo in the resolved organization", async () => {
-    const context = createMemberContext();
-    context.responses.push(databaseRows(todo, TODO));
-    const caller = createRouterClient(todoRouter, { context });
+  test("reports NOT_FOUND for a todo that does not exist", async () => {
+    const acme = await createOwner("acme");
+    const caller = createRouterClient(todoRouter, { context: acme.context });
+    const id = randomUUID();
 
-    assert.deepEqual(await caller.delete({ id: TODO.id, slug: "acme" }), { todo: TODO });
-    const query = context.query.mock.calls.at(2);
-    assert.ok(query);
-    assert.match(
-      query.arguments[0],
-      /where \(\("todo"\."id" = \$1\) and \("todo"\."organization_id" = \$2\)\)/u,
-    );
-    assert.deepEqual(query.arguments[1], [TODO.id, "org-1"]);
+    await assert.rejects(caller.update({ id, slug: "acme", title: "Missing" }), {
+      code: "NOT_FOUND",
+    });
+    await assert.rejects(caller.delete({ id, slug: "acme" }), { code: "NOT_FOUND" });
   });
 
-  test("reports NOT_FOUND when update or delete matches no tenant-owned todo", async () => {
-    const operations: ("update" | "delete")[] = ["update", "delete"];
+  test("reports NOT_FOUND for another organization's todo, and leaves it untouched", async () => {
+    const acme = await createOwner("acme");
+    const globex = await createOwner("globex");
+    const theirs = await insertTodo({ organizationId: globex.organization.id, title: "Theirs" });
+    const caller = createRouterClient(todoRouter, { context: acme.context });
 
-    await Promise.all(
-      operations.map(async (operation) => {
-        const context = createMemberContext();
-        context.responses.push([]);
-        const caller = createRouterClient(todoRouter, { context });
-        await assert.rejects(caller[operation]({ id: TODO.id, slug: "acme", title: "Missing" }), {
-          code: "NOT_FOUND",
-        });
-      }),
-    );
+    await assert.rejects(caller.update({ id: theirs.id, slug: "acme", title: "Mine" }), {
+      code: "NOT_FOUND",
+    });
+    await assert.rejects(caller.delete({ id: theirs.id, slug: "acme" }), { code: "NOT_FOUND" });
+
+    assert.deepEqual(await storedTodos(), [theirs]);
+  });
+
+  test("refuses every procedure to a caller outside the organization", async () => {
+    const acme = await createOwner("acme");
+    const globex = await createOwner("globex");
+    const theirs = await insertTodo({ organizationId: globex.organization.id, title: "Theirs" });
+    const caller = createRouterClient(todoRouter, { context: acme.context });
+    const refused = { code: "UNAUTHORIZED" };
+
+    await assert.rejects(caller.list({ slug: "globex" }), refused);
+    await assert.rejects(caller.create({ slug: "globex", title: "Mine" }), refused);
+    await assert.rejects(caller.update({ id: theirs.id, slug: "globex", title: "Mine" }), refused);
+    await assert.rejects(caller.delete({ id: theirs.id, slug: "globex" }), refused);
+
+    assert.deepEqual(await storedTodos(), [theirs]);
   });
 });

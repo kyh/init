@@ -14,8 +14,8 @@ const sectionTitle = (slugs: string[]) => {
 };
 
 /** One card per docs page: section, title, description, prerendered at build. */
-export const GET = async (_request: Request, props: { params: Promise<{ slug: string[] }> }) => {
-  const { slug } = await props.params;
+export const GET = async (_request: Request, { params }: RouteContext<"/og/docs/[...slug]">) => {
+  const { slug } = await params;
   const page = source.getPage(slug.slice(0, -1));
 
   if (!page) {

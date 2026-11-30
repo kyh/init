@@ -18,20 +18,21 @@
     "dev:mobile": "turbo watch dev -F @repo/mobile...",
     "dev:extension": "turbo watch dev -F @repo/extension...",
     "dev:desktop": "turbo watch dev -F @repo/desktop... -F @repo/web...",
-    "lint": "oxlint --report-unused-disable-directives",
+    "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "format": "oxfmt --check && turbo run format",
-    "format:fix": "oxfmt --write && turbo run format:fix",
+    "format": "oxfmt --check",
+    "format:fix": "oxfmt --write",
     "knip": "NODE_ENV=production POSTGRES_URL=postgresql://placeholder@127.0.0.1:5432/placeholder knip",
     "typecheck": "tsc --noEmit && turbo run typecheck",
     "test": "turbo run test",
     "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
-    "smoke": "dotenv -e .env.local -e .env -- tsx scripts/smoke.ts",
-    "bootstrap": "tsx scripts/bootstrap.ts",
+    "smoke": "dotenv -e .env.database -e .env -- node --test scripts/smoke.test.ts",
+    "bootstrap": "node scripts/bootstrap.ts",
     "emulate": "npx emulate@0.14.0 --service github"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.1",
+    "@kyh/tsconfig": "catalog:",
     "@orpc/client": "catalog:",
     "@repo/contract": "workspace:*",
     "@types/node": "catalog:",
@@ -40,14 +41,20 @@
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008",
-    "tsx": "catalog:",
     "turbo": "^2.11.13",
     "typescript": "catalog:",
     "ultracite": "^8.3.1",
     "zod": "catalog:"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.x",
+      "onFail": "warn"
+    }
+  },
   "engines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "packageManager": "pnpm@12.23.0"
 }

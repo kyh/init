@@ -6,12 +6,12 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 
 1. **A stack AI already knows** — Tailwind, shadcn/ui, Drizzle, Postgres, pnpm, Stripe: the tools [Claude Code picks on its own](https://amplifying.ai/research/claude-code-picks), so agents complete them correctly instead of hallucinating APIs (we use Node's built-in test runner in place of Vitest)
 2. **Idiomatic implementations** — auth, orgs, and billing built the way each library's docs say to; agents extend patterns that match their training
-3. **Agent rules and surfaces built in** — `CLAUDE.md` conventions, `llms.txt`, markdown content negotiation on every docs page, an API catalog, and an `@claude` GitHub action
+3. **Agent rules and surfaces built in** — `AGENTS.md` conventions, `llms.txt`, markdown content negotiation on every docs page, an API catalog, and an `@claude` GitHub action
 4. **Self-updating documentation** — a scheduled [OpenWiki](https://github.com/langchain-ai/openwiki) workflow regenerates the agent wiki + `AGENTS.md` from the code and opens the diff as a PR
 
 ## Getting Started
 
-**Prerequisites**: [Node.js 24](https://nodejs.org), [pnpm 12](https://pnpm.io), macOS on Apple silicon or Linux for the local database (the Supabase CLI runs Postgres natively)
+**Prerequisites**: [Node.js 26](https://nodejs.org), [pnpm 12](https://pnpm.io), macOS on Apple silicon or Linux for the local database (the Supabase CLI runs Postgres natively)
 
 ```sh
 pnpm install
@@ -64,7 +64,7 @@ packages/
 | `pnpm format`                   | Check formatting (oxfmt)                       |
 | `pnpm db:start`                 | Start local Postgres (Supabase)                |
 | `pnpm db:stop`                  | Stop local Postgres                            |
-| `pnpm db:push`                  | Push Drizzle schema                            |
+| `pnpm db:push`                  | Push Drizzle schema (dev and test databases)   |
 | `pnpm db:reset`                 | Reset and push schema                          |
 
 ## License

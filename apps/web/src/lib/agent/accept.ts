@@ -1,54 +1,37 @@
-interface Match {
-  quality: number;
-  specificity: number;
-}
+import Negotiator from "negotiator";
 
-const specificityOf = (range: string, mediaType: string, type: string | undefined) => {
-  if (range === mediaType) {
-    return 2;
-  }
+const REPRESENTATIONS = [
+  { mediaType: "text/html", offer: "text/html;charset=utf-8" },
+  { mediaType: "text/markdown", offer: "text/markdown;charset=utf-8" },
+] as const;
 
-  if (range === `${type}/*`) {
-    return 1;
-  }
-
-  return range === "*/*" ? 0 : -1;
-};
-
-const matchOf = (accept: string, mediaType: string) => {
-  const [type] = mediaType.split("/");
-  let best: Match = { quality: 0, specificity: -1 };
-
-  for (const entry of accept.split(",")) {
-    const [range = "", ...params] = entry.split(";").map((part) => part.trim().toLowerCase());
-    const specificity = specificityOf(range, mediaType, type);
-
-    if (specificity <= best.specificity) {
-      continue;
-    }
-
-    const q = params.find((param) => param.startsWith("q="));
-    const parsed = q === undefined ? 1 : Number(q.slice(2));
-    best = { quality: Number.isNaN(parsed) ? 1 : Math.min(Math.max(parsed, 0), 1), specificity };
-  }
-
-  return best;
-};
+const OFFERS = REPRESENTATIONS.map(({ offer }) => offer);
 
 /**
- * Markdown only when the client names it explicitly and ranks it at least as
- * high as HTML. Wildcards alone keep the default HTML, so browsers never flip.
+ * RFC 9110 §12.5.1 proactive negotiation between the HTML and Markdown representations of a page:
+ * the most specific matching range sets each one's weight, and a tie goes to the more specific
+ * range, then to the client's order, then to HTML. `null` means the header rules out both, the
+ * one case for a 406. No header, or one holding no media range at all, states no constraint and
+ * gets HTML.
  */
-export const prefersMarkdown = (accept: string | null) => {
-  if (accept === null || accept === "") {
-    return false;
+export const negotiateMediaType = (accept: string | null) => {
+  if (accept?.includes("/") !== true) {
+    return REPRESENTATIONS[0].mediaType;
   }
 
-  const markdown = matchOf(accept, "text/markdown");
+  const offer = new Negotiator({ headers: { accept } }).mediaType(OFFERS);
 
   return (
-    markdown.specificity === 2 &&
-    markdown.quality > 0 &&
-    markdown.quality >= matchOf(accept, "text/html").quality
+    REPRESENTATIONS.find((representation) => representation.offer === offer)?.mediaType ?? null
   );
 };
+
+/** A 406 body listing the available representations, as RFC 9110 §15.5.7 asks. */
+export const notAcceptableBody = (requested: string | null) =>
+  [
+    "This resource is available as:",
+    ...REPRESENTATIONS.map(({ mediaType }) => `- ${mediaType}`),
+    "",
+    `You requested: ${requested ?? "(no Accept header)"}`,
+    "",
+  ].join("\n");

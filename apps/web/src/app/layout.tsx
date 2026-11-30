@@ -68,11 +68,7 @@ export const viewport: Viewport = {
   ],
 };
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
-const RootLayout = (props: LayoutProps) => (
+const RootLayout = (props: LayoutProps<"/">) => (
   <html lang="en" suppressHydrationWarning>
     <body className="bg-background text-foreground font-sans antialiased">
       <ThemeProvider>

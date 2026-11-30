@@ -1,6 +1,6 @@
 import { index, pgTableCreator } from "drizzle-orm/pg-core";
 
-import { organization, user } from "./drizzle-schema-auth";
+import { organization, user } from "./drizzle-schema-auth.ts";
 
 // WARNING: declare every table here through this creator with withRLS, never drizzle-orm's bare pgTable.
 const pgTable = pgTableCreator((name) => name, "snake_case");

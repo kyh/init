@@ -17,7 +17,7 @@ import { HydrateClient, orpc, prefetch } from "@/orpc/server";
 import { resolveOrganizationPage } from "../_components/organization-page";
 
 // Reads the URL and the session, so it renders under Suspense.
-const Todos = async ({ params }: PageProps) => {
+const Todos = async ({ params }: Pick<PageProps<"/dashboard/[slug]">, "params">) => {
   const { slug } = await resolveOrganizationPage(params); // session check + slug
 
   prefetch(orpc.todo.list.queryOptions({ input: { slug } }));
@@ -30,7 +30,7 @@ const Todos = async ({ params }: PageProps) => {
 };
 
 // Everything outside the boundary is the route's static App Shell.
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/dashboard/[slug]">) => (
   <main>
     <PageHeader>Todos</PageHeader>
     <Suspense fallback={<TodoListSkeleton />}>
@@ -39,6 +39,8 @@ const Page = ({ params }: PageProps) => (
   </main>
 );
 ```
+
+`PageProps` is a global Next generates per route (`next typegen`, run by `pnpm typecheck`), so `params` is typed from the folder path.
 
 The client component consumes it:
 
@@ -94,6 +96,7 @@ const { todos } = await caller.todo.list({ slug });
 Defaults live in `apps/web/src/orpc/query-client.ts`:
 
 - **`staleTime: 30_000`** - queries are fresh for 30s, so hydrated data isn't refetched on mount
+- **`retry: shouldRetryQuery`** (`@repo/contract/client/query-retry`, shared with mobile) - an answer the server would repeat (`BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`) fails at once; a network or server fault keeps TanStack's three retries. Never on the server
 - **Targeted invalidation** - each mutation invalidates the queries it changed in its own `onSuccess`; see [Data Mutations](/docs/build/mutations)
 - **oRPC's `RPCSerializer`** - wired into `dehydrate`/`hydrate`, so `Date`, `Map`, `Set`, `BigInt`, `URL` reach the client as themselves instead of as strings
 

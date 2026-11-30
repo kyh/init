@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Install OpenWiki
         run: npm install --global openwiki
@@ -41,7 +41,6 @@ jobs:
           add-paths: |
             openwiki
             AGENTS.md
-            CLAUDE.md
           branch: openwiki/update
           commit-message: "docs: update OpenWiki"
           title: "docs: update OpenWiki"

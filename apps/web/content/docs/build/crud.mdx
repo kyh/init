@@ -64,7 +64,16 @@ No migration files, no codegen. Types flow from the schema definition immediatel
 // packages/contract/src/post/post-schema.ts
 import { z } from "zod";
 
-import { organizationInput } from "../organization/organization-schema";
+import { organizationInput } from "../organization/organization-schema.ts";
+
+export const postSchema = z.object({
+  content: z.string().nullable(),
+  createdAt: z.date(),
+  id: z.uuid(),
+  organizationId: z.string(),
+  title: z.string(),
+  updatedAt: z.date(),
+});
 
 export const createPostInput = organizationInput.extend({
   title: z.string().trim().min(1, "Title is required").max(255),
@@ -76,7 +85,7 @@ export const deletePostInput = organizationInput.extend({
 });
 ```
 
-Org-scoped schemas extend `organizationInput`, so the `slug` is part of each procedure's declared contract - `requireOrganization` (step 5) reads the slug off the validated input.
+Org-scoped schemas extend `organizationInput`, so the `slug` is part of each procedure's declared contract - `requireOrganization` (step 5) reads the slug off the validated input. `postSchema` is the row as clients receive it: one field per column of the table in step 1, written by hand so the contract never imports `@repo/db`.
 
 ## 4. Declare the Contract
 
@@ -84,31 +93,26 @@ The contract is what clients type against: input, output, error codes, and OpenA
 
 ```typescript
 // packages/contract/src/post/post-contract.ts
-import { post } from "@repo/db/drizzle-schema";
 import { openapi } from "@orpc/openapi";
-import { createSelectSchema } from "drizzle-orm/zod";
 import { z } from "zod";
 
-import { organizationBase } from "../base";
-import { organizationInput } from "../organization/organization-schema";
-import { createPostInput, deletePostInput } from "./post-schema";
-
-const postRow = createSelectSchema(post);
-const postOutput = z.object({ post: postRow });
+import { organizationBase } from "../base.ts";
+import { organizationInput } from "../organization/organization-schema.ts";
+import { createPostInput, deletePostInput, postSchema } from "./post-schema.ts";
 
 export const postContract = {
   list: organizationBase
     .meta(openapi({ summary: "List posts", description: "...", tags: ["Post"] }))
     .input(organizationInput)
-    .output(z.object({ posts: z.array(postRow) })),
+    .output(z.object({ posts: z.array(postSchema) })),
   create: organizationBase
     .meta(openapi({ summary: "Create a post", description: "...", tags: ["Post"] }))
     .input(createPostInput)
-    .output(postOutput),
+    .output(z.object({ post: postSchema })),
   delete: organizationBase
     .meta(openapi({ summary: "Delete a post", description: "...", tags: ["Post"] }))
     .input(deletePostInput)
-    .output(postOutput),
+    .output(z.object({ post: postSchema })),
 };
 ```
 
@@ -133,7 +137,7 @@ import { post } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 
-import { os, requireOrganization, requireSession } from "../orpc";
+import { os, requireOrganization, requireSession } from "../orpc.ts";
 
 const authed = os.post.use(requireSession);
 
@@ -206,11 +210,7 @@ import { HydrateClient, orpc, prefetch } from "@/orpc/server";
 import { resolveOrganizationPage } from "../_components/organization-page";
 import { PostList } from "./_components/post-list";
 
-interface PageProps {
-  params: Promise<{ slug: string }>;
-}
-
-const Posts = async ({ params }: PageProps) => {
+const Posts = async ({ params }: Pick<PageProps<"/dashboard/[slug]/posts">, "params">) => {
   // Redirects a signed-out visitor to login, back to this page afterwards
   const { slug } = await resolveOrganizationPage(params, "/posts");
 
@@ -223,7 +223,7 @@ const Posts = async ({ params }: PageProps) => {
   );
 };
 
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/dashboard/[slug]/posts">) => (
   <main className="flex flex-1 flex-col px-5 pb-5">
     <PageHeader>Posts</PageHeader>
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading posts…</p>}>
@@ -278,22 +278,41 @@ The full reference - inline editing, delete confirmation, per-row pending states
 
 ## 8. Test It
 
-Run the real router and middleware with a stubbed Postgres connection:
+Run the real router against the test database (`pnpm db:start` provides one; `pnpm db:push` gives it the new table):
 
 ```typescript
 // packages/service/src/post/post-router.test.ts
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
+import { db } from "@repo/db/drizzle-client";
 
-import { createMockContext } from "../test-utils";
-import { postRouter } from "./post-router";
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
+import { createOwner } from "../test-support/organization.test-utils.ts";
+import { postRouter } from "./post-router.ts";
 
-test("rejects unauthenticated callers before querying", async () => {
-  const context = createMockContext(null);
-  const caller = createRouterClient(postRouter, { context });
-  await assert.rejects(caller.list({ slug: "acme" }), { code: "UNAUTHORIZED" });
-  assert.equal(context.query.mock.callCount(), 0);
+describe("postRouter input", () => {
+  test("rejects unauthenticated callers", async () => {
+    const caller = createRouterClient(postRouter, { context: { db, session: null } });
+
+    await assert.rejects(caller.list({ slug: "acme" }), { code: "UNAUTHORIZED" });
+  });
+});
+
+describe("postRouter", { skip: dbSuiteSkip }, () => {
+  resetDatabaseBeforeEach();
+
+  test("lists only the organization's posts", async () => {
+    const acme = await createOwner("acme");
+    const globex = await createOwner("globex");
+    const mine = createRouterClient(postRouter, { context: acme.context });
+    const theirs = createRouterClient(postRouter, { context: globex.context });
+    await theirs.create({ slug: "globex", title: "Theirs" });
+    const { post } = await mine.create({ slug: "acme", title: "Mine" });
+
+    assert.deepEqual(await mine.list({ slug: "acme" }), { posts: [post] });
+    await assert.rejects(mine.list({ slug: "globex" }), { code: "UNAUTHORIZED" });
+  });
 });
 ```
 
@@ -301,7 +320,7 @@ test("rejects unauthenticated callers before querying", async () => {
 pnpm -F @repo/service test
 ```
 
-`todo-router.test.ts` checks tenant-scoped SQL, updates and missing rows. `auth/orpc-middleware.test.ts` covers missing organizations and non-members. Keep a live UI check for database constraints and persistence.
+The first suite needs no database and runs everywhere. The second runs against the database `TEST_POSTGRES_URL` names, emptied before each test, and is reported skipped without one. `todo-router.test.ts` covers tenant scoping, updates and missing rows the same way; `auth/orpc-middleware.test.ts` covers missing organizations and non-members.
 
 ## Ship It Everywhere
 

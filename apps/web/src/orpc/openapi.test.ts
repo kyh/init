@@ -6,7 +6,7 @@ import { generateOpenAPIDocument } from "./openapi";
 
 const ERROR_REF = "#/components/schemas/Error";
 
-const jsonContent = z.object({
+const jsonContentSchema = z.object({
   "application/json": z.object({ schema: z.record(z.string(), z.unknown()) }),
 });
 
@@ -17,7 +17,10 @@ const errorSchema = z.union([
 
 const operationSchema = z.object({
   description: z.string().min(1),
-  responses: z.record(z.string(), z.object({ content: jsonContent, description: z.string() })),
+  responses: z.record(
+    z.string(),
+    z.object({ content: jsonContentSchema, description: z.string() }),
+  ),
   security: z.array(z.record(z.string(), z.array(z.string()))).optional(),
   summary: z.string().min(1),
   tags: z.array(z.string()).min(1),

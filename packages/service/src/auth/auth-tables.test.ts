@@ -4,7 +4,7 @@ import * as drizzleSchema from "@repo/db/drizzle-schema-auth";
 import { getAuthTables } from "better-auth/db";
 import { getColumns, is, Table } from "drizzle-orm";
 
-import { auth } from "./auth";
+import { getAuth } from "./auth.ts";
 
 const drizzleTables = new Map<string, Table>();
 
@@ -14,7 +14,7 @@ for (const [key, value] of Object.entries(drizzleSchema)) {
   }
 }
 
-for (const [key, authTable] of Object.entries(getAuthTables(auth.options))) {
+for (const [key, authTable] of Object.entries(getAuthTables(getAuth().options))) {
   test(`${key} matches better-auth's table contract`, () => {
     const table = drizzleTables.get(authTable.modelName);
     assert.ok(table, `Missing Drizzle export: ${authTable.modelName}`);

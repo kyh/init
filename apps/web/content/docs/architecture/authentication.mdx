@@ -36,36 +36,45 @@ graph TD
 
 ## Server Configuration
 
-The auth instance lives in `packages/service/src/auth/auth.ts`:
+The auth instance lives in `packages/service/src/auth/auth.ts`, built on first use by `getAuth()` so that importing the module (a build, a prerender) constructs nothing:
 
 ```typescript
 // packages/service/src/auth/auth.ts
-export const auth = betterAuth({
-  database: drizzleAdapter(db, {
-    provider: "pg",
-  }),
-  baseURL: baseUrl,
-  plugins: [
-    oAuthProxy({
-      currentURL: baseUrl,
-      productionURL: process.env.VERCEL_PROJECT_PRODUCTION_URL
-        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-        : baseUrl,
+const createAuth = () =>
+  betterAuth({
+    advanced: { ipAddress: clientIpOptionsOf(env) },
+    database: drizzleAdapter(db, {
+      provider: "pg",
     }),
-    expo(), // mobile support
-    emailOTP({ sendVerificationOTP }), // emailed six-digit sign-in codes
-    organization(), // multi-tenant orgs
-    admin(), // user management
-    nextCookies(), // Next.js cookie handling
-  ],
-  socialProviders: {
-    github: {
-      clientId: process.env.GITHUB_CLIENT_ID ?? "",
-      clientSecret: process.env.GITHUB_CLIENT_SECRET ?? "",
+    baseURL: APP_URL,
+    plugins: [
+      oAuthProxy({
+        currentURL: APP_URL,
+        productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
+      }),
+      expo(), // mobile support
+      emailOTP({ sendVerificationOTP }), // emailed six-digit sign-in codes
+      organization(), // multi-tenant orgs
+      admin(), // user management
+      nextCookies(), // Next.js cookie handling
+    ],
+    secret: env.BETTER_AUTH_SECRET,
+    socialProviders: {
+      github: {
+        clientId: env.GITHUB_CLIENT_ID,
+        clientSecret: env.GITHUB_CLIENT_SECRET,
+      },
     },
-  },
-  trustedOrigins: ["expo://"],
-});
+    trustedOrigins: [APP_URL, "expo://"],
+  });
+
+let instance: Auth | undefined;
+
+export const getAuth = () => {
+  instance ??= createAuth();
+
+  return instance;
+};
 ```
 
 Notes:
@@ -73,7 +82,9 @@ Notes:
 - `oAuthProxy` makes GitHub OAuth work on Vercel preview deployments - callbacks route through the production URL.
 - `emailOTP` emails a six-digit code (five minutes, three tries) and signs the address in, creating the account on first use. Its `sendVerificationOTP` sends only sign-in codes, and refuses when the deployment sends no email.
 - `nextCookies` sets session cookies from server actions and route handlers.
-- The secret comes from `BETTER_AUTH_SECRET` (auto-detected by better-auth).
+- `env` is `packages/service/src/env.ts`, the one place the service reads `process.env`; a blank value reads as unset.
+- `APP_URL` (`auth/app-url.ts`) is `BETTER_AUTH_URL` when set, else the Vercel deployment's URL, else `http://localhost:$PORT`.
+- `clientIpOptionsOf` (`auth/client-ip.ts`) keys rate limits on `x-vercel-forwarded-for` on Vercel, the header Vercel sets on every request. Elsewhere better-auth's default `x-forwarded-for` applies: pin `advanced.ipAddress` to what your proxy guarantees.
 
 ### Route Handler
 
@@ -81,10 +92,10 @@ All auth endpoints mount under `/api/auth/*`:
 
 ```typescript
 // apps/web/src/app/api/auth/[...all]/route.ts
-import { auth } from "@repo/service/auth/auth";
+import { getAuth } from "@repo/service/auth/auth";
+import { toNextJsHandler } from "better-auth/next-js";
 
-export const GET = auth.handler;
-export const POST = auth.handler;
+export const { GET, POST } = toNextJsHandler(async (request) => await getAuth().handler(request));
 ```
 
 ### Database Hooks
@@ -116,10 +127,12 @@ databaseHooks: {
 
 ```typescript
 // Cached per-request with React cache()
-export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+export const getSession = cache(
+  async () => await getAuth().api.getSession({ headers: await headers() }),
+);
 
 export const getOrganization = cache(async (query) =>
-  auth.api.getFullOrganization({ query, headers: await headers() }),
+  getAuth().api.getFullOrganization({ query, headers: await headers() }),
 );
 ```
 
@@ -160,7 +173,7 @@ export const createORPCContext = async (opts: {
 }) => {
   const session =
     opts.session === undefined
-      ? await auth.api.getSession({ headers: opts.headers })
+      ? await getAuth().api.getSession({ headers: opts.headers })
       : opts.session;
 
   return { db, session };

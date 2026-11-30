@@ -1,6 +1,6 @@
 "use client";
 
-import { joinWaitlistInput, waitlistEmail } from "@repo/contract/waitlist/waitlist-schema";
+import { joinWaitlistInput, waitlistEmailSchema } from "@repo/contract/waitlist/waitlist-schema";
 import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
 import { cn } from "cn";
@@ -44,7 +44,7 @@ export const WaitlistForm = () => {
       <form.AppField
         name="email"
         validators={{
-          onBlur: waitlistEmail,
+          onBlur: waitlistEmailSchema,
         }}
       >
         {(field) => (

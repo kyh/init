@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NextRequest } from "next/server";
 
-import { GET, POST } from "./route";
+import * as route from "./route";
+
+const { POST } = route;
 
 const APP_ORIGIN = "http://localhost:3000";
 
@@ -40,10 +42,8 @@ describe("rpc endpoint", () => {
     assert.match(await response.text(), /UNAUTHORIZED/u);
   });
 
-  test("refuses GET, so a cross-site navigation cannot invoke a procedure", async () => {
-    const response = await GET(new NextRequest(`${APP_ORIGIN}/api/orpc/todo/list`));
-
-    assert.strictEqual(response.status, 404);
+  test("exports POST alone, so Next answers 405 to the GET a cross-site navigation can send", () => {
+    assert.deepStrictEqual(Object.keys(route), ["POST"]);
   });
 
   test("serves no CORS headers, so a credentialed cross-origin fetch cannot read it", async () => {

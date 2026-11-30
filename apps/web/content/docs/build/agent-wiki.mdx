@@ -14,7 +14,7 @@ These docs are written for humans. Agents get their own: [OpenWiki](https://gith
 ## What It Generates
 
 - **`openwiki/`** - the agent wiki: architecture, modules, and conventions synthesized from the current code
-- **`AGENTS.md` + `CLAUDE.md`** - a managed `<!-- OPENWIKI:START -->…<!-- OPENWIKI:END -->` block pointing coding agents at the wiki. Your own content in these files is left untouched
+- **`AGENTS.md`** - a managed `<!-- OPENWIKI:START -->…<!-- OPENWIKI:END -->` block pointing coding agents at the wiki. Your own content in the file is left untouched
 
 ## Enable the Workflow
 
@@ -43,11 +43,11 @@ Regenerate after code changes:
 openwiki code --update
 ```
 
-Commit the resulting `openwiki/` directory and `AGENTS.md`/`CLAUDE.md` changes like any other code.
+Commit the resulting `openwiki/` directory and `AGENTS.md` changes like any other code. If a local run also writes a `CLAUDE.md`, delete it: Claude Code reads a `CLAUDE.md` instead of `AGENTS.md`, so it would hide the rest of the guide.
 
 ## Removing It
 
-Don't want an agent wiki? Delete `.github/workflows/openwiki-update.yml`. If you enabled it and changed your mind, also delete `openwiki/` and the `OPENWIKI` blocks in `AGENTS.md` and `CLAUDE.md`.
+Don't want an agent wiki? Delete `.github/workflows/openwiki-update.yml`. If you enabled it and changed your mind, also delete `openwiki/` and the `OPENWIKI` block in `AGENTS.md`.
 
 ## Next Steps
 

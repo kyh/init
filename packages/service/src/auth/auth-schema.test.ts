@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { authMetadataSchema } from "./auth-schema";
+import { authMetadataSchema } from "./auth-schema.ts";
 
 describe("authMetadataSchema", () => {
   test("parses valid metadata with personal flag", () => {

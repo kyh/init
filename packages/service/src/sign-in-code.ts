@@ -1,4 +1,4 @@
-import { mintSignInCode } from "./auth/sign-in-code";
+import { mintSignInCode } from "./auth/sign-in-code.ts";
 
 const [email = "dev@init.local"] = process.argv.slice(2);
 

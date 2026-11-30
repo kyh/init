@@ -8,11 +8,7 @@ import { InvitationsTable } from "./_components/invitations-table";
 import { InviteMembersDialog } from "./_components/invite-members-form";
 import { MembersTable } from "./_components/members-table";
 
-interface PageProps {
-  params: Promise<{
-    slug: string;
-  }>;
-}
+type SectionProps = Pick<PageProps<"/dashboard/[slug]/members">, "params">;
 
 const SKELETON_ROW_KEYS = ["a", "b", "c", "d", "e"];
 
@@ -40,7 +36,7 @@ const InvitationsSkeleton = () => (
   </>
 );
 
-const Members = async ({ params }: PageProps) => {
+const Members = async ({ params }: SectionProps) => {
   const { slug } = await resolveOrganizationPage(params, "/members");
   prefetch(orpc.organization.get.queryOptions({ input: { slug } }));
 
@@ -51,7 +47,7 @@ const Members = async ({ params }: PageProps) => {
   );
 };
 
-const Invitations = async ({ params }: PageProps) => {
+const Invitations = async ({ params }: SectionProps) => {
   const { slug } = await resolveOrganizationPage(params, "/members");
   prefetch(orpc.organization.get.queryOptions({ input: { slug } }));
 
@@ -65,7 +61,7 @@ const Invitations = async ({ params }: PageProps) => {
   );
 };
 
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/dashboard/[slug]/members">) => (
   <main className="flex flex-1 flex-col px-5">
     <PageHeader>Organization Members</PageHeader>
     <section className="divide-border divide-y">

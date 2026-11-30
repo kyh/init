@@ -15,15 +15,12 @@
       "cache": false,
       "persistent": false
     },
+    "generate": {
+      "dependsOn": ["^topo"]
+    },
     "typecheck": {
-      "dependsOn": ["^topo"],
+      "dependsOn": ["^topo", "generate"],
       "outputs": [".cache/tsbuildinfo.json"]
-    },
-    "format": {
-      "outputs": []
-    },
-    "format:fix": {
-      "cache": false
     },
     "test": {
       "dependsOn": ["^topo"],
@@ -39,6 +36,7 @@
   },
   "globalEnv": [
     "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL",
     "POSTGRES_URL",
     "BLOB_READ_WRITE_TOKEN",
     "RESEND_API_KEY",
@@ -47,6 +45,7 @@
     "STRIPE_WEBHOOK_SECRET",
     "STRIPE_PRO_PRICE_ID",
     "PORT",
+    "SITE_URL",
     "GITHUB_CLIENT_ID",
     "GITHUB_CLIENT_SECRET",
     "NEXT_PUBLIC_GITHUB_EMULATOR_URL",

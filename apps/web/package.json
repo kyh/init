@@ -7,12 +7,13 @@
     "build": "pnpm with-env next build --turbopack",
     "clean": "git clean -xdf .cache .next .turbo node_modules",
     "dev": "pnpm with-env next dev --turbopack",
+    "generate": "next typegen",
     "og:video": "tsx --tsconfig scripts/og-video/tsconfig.json scripts/og-video/og-video.tsx",
     "postinstall": "fumadocs-mdx",
     "start": "pnpm with-env next start",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "with-env": "dotenv -e ../../.env.local -e ../../.env --"
+    "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },
   "dependencies": {
     "@better-auth/stripe": "catalog:",
@@ -38,6 +39,7 @@
     "fumadocs-mdx": "~15.6.4",
     "fumadocs-ui": "^16.19.7",
     "lucide-react": "catalog:",
+    "negotiator": "^1.1.0",
     "next": "catalog:",
     "next-themes": "catalog:",
     "react": "catalog:",
@@ -49,11 +51,13 @@
     "@kyh/tsconfig": "catalog:",
     "@tailwindcss/postcss": "catalog:",
     "@types/mdx": "^2.0.14",
+    "@types/negotiator": "^0.6.5",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "playwright-core": "1.65.1",
     "postcss": "^8.5.33",
+    "schema-dts": "^2.1.0",
     "tailwindcss": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:"

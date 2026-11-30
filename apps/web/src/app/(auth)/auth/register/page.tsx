@@ -10,17 +10,15 @@ export const metadata: Metadata = {
   title: "Register",
 };
 
-interface PageProps {
-  searchParams: Promise<{ nextPath?: string }>;
-}
-
-const RegisterForm = async ({ searchParams }: PageProps) => {
+const RegisterForm = async ({
+  searchParams,
+}: Pick<PageProps<"/auth/register">, "searchParams">) => {
   const { nextPath } = await searchParams;
 
   return <AuthForm nextPath={safeNextPath(nextPath)} />;
 };
 
-const Page = ({ searchParams }: PageProps) => (
+const Page = ({ searchParams }: PageProps<"/auth/register">) => (
   <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
     <div className="flex flex-col text-center">
       <h1 className="text-lg font-light">Create an account</h1>

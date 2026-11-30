@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 /* This package's own components only. Tailwind cannot auto-detect them through
    the node_modules symlink, but each app's sources are auto-detected from its
    own build root — scanning apps/** from here would make every app ship every
@@ -158,5 +158,24 @@
   50.01%,
   100% {
     opacity: 0;
+  }
+}
+
+/* Durations collapse instead of `animation: none`, so animationend and
+   transitionend still fire for code that waits on them. A spinner is progress
+   feedback rather than decoration, so it keeps turning. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
   }
 }

@@ -1,4 +1,4 @@
-import { authMetadata } from "@repo/contract/organization/organization-schema";
+import { organizationMetadataSchema } from "@repo/contract/organization/organization-schema";
 import { z } from "zod";
 
 export const authMetadataSchema = z
@@ -14,4 +14,4 @@ export const authMetadataSchema = z
       return z.NEVER;
     }
   })
-  .pipe(authMetadata);
+  .pipe(organizationMetadataSchema);

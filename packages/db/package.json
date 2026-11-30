@@ -14,20 +14,21 @@
     "typecheck": "tsc --noEmit",
     "drizzle:kit": "pnpm with-env drizzle-kit",
     "supabase": "pnpm with-env supabase",
-    "start": "supabase start --runtime native && supabase status --env --output-format text --override-name DB_URL=POSTGRES_URL > ../../.env.local",
+    "start": "supabase start --runtime native && supabase status --env --output-format text --override-name DB_URL=POSTGRES_URL > ../../.env.database && dotenv -e ../../.env.database -- node src/test-url.ts >> ../../.env.database",
     "stop": "supabase stop",
     "reset": "pnpm start && supabase db reset && pnpm push",
     "status": "supabase status",
-    "push": "pnpm with-env drizzle-kit push --force",
-    "push:remote": "dotenv -e ../../.env.production.local -- drizzle-kit push",
+    "push": "pnpm with-env drizzle-kit push --force && pnpm push:test",
+    "push:test": "pnpm with-env node src/push-test.ts",
+    "push:check": "pnpm with-env node src/check-push.ts",
+    "push:remote": "dotenv -e ../../.env.production.local -- sh -c 'drizzle-kit push --explain && printf \"Apply the plan above to PRODUCTION? Type yes: \" && read answer && [ \"$answer\" = yes ] && drizzle-kit push'",
     "studio": "pnpm with-env drizzle-kit studio",
-    "with-env": "dotenv -e ../../.env.local -e ../../.env --",
+    "with-env": "dotenv -e ../../.env.database -e ../../.env --",
     "generate:auth-schema": "echo 'Disabled. @better-auth/cli is stuck at 1.4.21: it strips hand-added indexes, RLS, and the rate_limit table. Running it silently breaks auth. Maintain src/drizzle-schema-auth.ts by hand until the CLI supports 1.7.' && exit 1"
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
-    "postgres": "^4.1.1",
-    "zod": "catalog:"
+    "postgres": "^4.1.1"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",

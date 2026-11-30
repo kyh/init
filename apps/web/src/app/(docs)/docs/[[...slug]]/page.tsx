@@ -10,7 +10,7 @@ import { getMDXComponents } from "@/mdx-components";
 
 export const ensureStatic = "navigation";
 
-const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
+const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
   const params = await props.params;
   const page = source.getPage(params.slug);
 
@@ -49,7 +49,7 @@ const Page = async (props: { params: Promise<{ slug?: string[] }> }) => {
 
 export const generateStaticParams = () => source.generateParams();
 
-export const generateMetadata = async (props: { params: Promise<{ slug?: string[] }> }) => {
+export const generateMetadata = async (props: PageProps<"/docs/[[...slug]]">) => {
   const params = await props.params;
   const page = source.getPage(params.slug);
 

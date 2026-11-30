@@ -280,7 +280,7 @@ const OTPInput = ({
                   </motion.span>
                 )}
                 {active && (char === undefined || char === "") && (
-                  <span className="h-5 w-[1.5px] animate-[otp-caret-blink_1.1s_linear_infinite] rounded-[1px] bg-foreground motion-reduce:animate-none" />
+                  <span className="h-5 w-[1.5px] animate-[otp-caret-blink_1.1s_linear_infinite] rounded-[1px] bg-foreground" />
                 )}
               </div>
             );

@@ -1,5 +1,5 @@
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
-import { defineConfig, defineDocs } from "fumadocs-mdx/config";
+import { defineCollections, defineConfig, defineDocs } from "fumadocs-mdx/config";
 import { z } from "zod";
 
 export const docs = defineDocs({
@@ -15,6 +15,15 @@ export const docs = defineDocs({
   meta: {
     schema: metaSchema,
   },
+});
+
+export const pages = defineCollections({
+  dir: "content/pages",
+  postprocess: {
+    includeProcessedMarkdown: true,
+  },
+  schema: pageSchema.extend({ description: z.string() }),
+  type: "doc",
 });
 
 export default defineConfig({

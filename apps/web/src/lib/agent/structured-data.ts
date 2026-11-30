@@ -1,82 +1,83 @@
+import type { Graph, Organization, QuantitativeValue, VideoObject } from "schema-dts";
+
 import { siteConfig } from "@/lib/site-config";
 
 import { absoluteUrl } from "./markdown";
 
-/** Plain JSON; `undefined` is allowed because `JSON.stringify` drops those keys. */
-type JsonLdValue = string | number | boolean | null | undefined | JsonLdValue[] | JsonLdNode;
-
-export interface JsonLdNode {
-  [key: string]: JsonLdValue;
-}
-
 const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
 const WEBSITE_ID = `${siteConfig.url}/#website`;
+
+const pixels = (value: number) =>
+  ({ "@type": "QuantitativeValue", unitCode: "E37", value }) satisfies QuantitativeValue;
 
 /**
  * No `address` or `telephone`: this is a personal open-source project with no
  * premises or phone line, and a made-up PostalAddress would be worse than none.
  */
-export const buildOrganization = () => ({
-  "@id": ORGANIZATION_ID,
-  "@type": "Organization",
-  contactPoint: {
-    "@type": "ContactPoint",
-    availableLanguage: ["en"],
-    contactType: "customer support",
+export const buildOrganization = () =>
+  ({
+    "@id": ORGANIZATION_ID,
+    "@type": "Organization",
+    contactPoint: {
+      "@type": "ContactPoint",
+      availableLanguage: ["en"],
+      contactType: "customer support",
+      email: siteConfig.email,
+      url: absoluteUrl("/contact"),
+    },
+    description: siteConfig.description,
     email: siteConfig.email,
-    url: absoluteUrl("/contact"),
-  },
-  description: siteConfig.description,
-  email: siteConfig.email,
-  founder: { "@type": "Person", name: siteConfig.author.name, url: siteConfig.author.url },
-  logo: absoluteUrl("/logo.svg"),
-  name: siteConfig.name,
-  sameAs: siteConfig.sameAs,
-  url: siteConfig.url,
-});
+    founder: { "@type": "Person", name: siteConfig.author.name, url: siteConfig.author.url },
+    logo: absoluteUrl("/logo.svg"),
+    name: siteConfig.name,
+    sameAs: siteConfig.sameAs,
+    url: siteConfig.url,
+  }) satisfies Organization;
 
 /** The og:video clip, as the home page's VideoObject. */
-export const buildVideoObject = () => ({
-  "@id": `${siteConfig.url}/#video`,
-  "@type": "VideoObject",
-  contentUrl: absoluteUrl(siteConfig.ogVideo.url),
-  description: siteConfig.ogImageAlt,
-  duration: siteConfig.ogVideo.duration,
-  height: siteConfig.ogVideo.height,
-  name: `${siteConfig.name}: the rocket launches`,
-  publisher: { "@id": ORGANIZATION_ID },
-  thumbnailUrl: absoluteUrl(siteConfig.ogImage),
-  uploadDate: siteConfig.ogVideo.uploadDate,
-  width: siteConfig.ogVideo.width,
-});
+export const buildVideoObject = () =>
+  ({
+    "@id": `${siteConfig.url}/#video`,
+    "@type": "VideoObject",
+    contentUrl: absoluteUrl(siteConfig.ogVideo.url),
+    description: siteConfig.ogImageAlt,
+    duration: siteConfig.ogVideo.duration,
+    height: pixels(siteConfig.ogVideo.height),
+    name: `${siteConfig.name}: the rocket launches`,
+    publisher: { "@id": ORGANIZATION_ID },
+    thumbnailUrl: absoluteUrl(siteConfig.ogImage),
+    uploadDate: siteConfig.ogVideo.uploadDate,
+    width: pixels(siteConfig.ogVideo.width),
+  }) satisfies VideoObject;
 
-export const buildHomeGraph = () => ({
-  "@context": "https://schema.org",
-  "@graph": [
-    buildOrganization(),
-    {
-      "@id": WEBSITE_ID,
-      "@type": "WebSite",
-      description: siteConfig.description,
-      inLanguage: "en-US",
-      name: siteConfig.name,
-      publisher: { "@id": ORGANIZATION_ID },
-      url: siteConfig.url,
-    },
-    buildVideoObject(),
-    {
-      "@type": "SoftwareSourceCode",
-      codeRepository: siteConfig.repository,
-      description: siteConfig.description,
-      isAccessibleForFree: true,
-      license: "https://opensource.org/licenses/MIT",
-      name: siteConfig.name,
-      programmingLanguage: "TypeScript",
-      publisher: { "@id": ORGANIZATION_ID },
-      url: siteConfig.url,
-    },
-  ],
-});
+export const buildHomeGraph = () =>
+  ({
+    "@context": "https://schema.org",
+    "@graph": [
+      buildOrganization(),
+      {
+        "@id": WEBSITE_ID,
+        "@type": "WebSite",
+        description: siteConfig.description,
+        inLanguage: "en-US",
+        name: siteConfig.name,
+        publisher: { "@id": ORGANIZATION_ID },
+        url: siteConfig.url,
+      },
+      buildVideoObject(),
+      {
+        "@type": "SoftwareSourceCode",
+        codeRepository: siteConfig.repository,
+        description: siteConfig.description,
+        isAccessibleForFree: true,
+        license: "https://opensource.org/licenses/MIT",
+        name: siteConfig.name,
+        programmingLanguage: "TypeScript",
+        publisher: { "@id": ORGANIZATION_ID },
+        url: siteConfig.url,
+      },
+    ],
+  }) satisfies Graph;
 
 export interface DocGraphInput {
   title: string;
@@ -127,9 +128,8 @@ export const buildDocGraph = (doc: DocGraphInput) => {
         })),
       },
     ],
-  };
+  } satisfies Graph;
 };
 
 /** Escapes `<` so no value can close the surrounding `<script>` early. */
-export const serializeJsonLd = (graph: JsonLdNode) =>
-  JSON.stringify(graph).replaceAll("<", "\\u003c");
+export const serializeJsonLd = (graph: Graph) => JSON.stringify(graph).replaceAll("<", "\\u003c");

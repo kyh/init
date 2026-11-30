@@ -36,7 +36,7 @@ packages/service/src/
 ├── waitlist/              # Waitlist signup
 ├── root-router.ts         # Implements the whole contract
 ├── orpc.ts                # Context, implementer, middleware
-└── index.ts               # appRouter, AppRouter, createORPCContext
+└── index.ts               # appRouter, createORPCContext
 ```
 
 Each contract feature folder holds a `*-contract.ts` (procedure declarations) and `*-schema.ts` (Zod inputs). Each api feature folder holds a `*-router.ts` (handlers) and `*.test.ts` (node:test).
@@ -55,7 +55,7 @@ export const createORPCContext = async (opts: {
 }) => {
   const session =
     opts.session === undefined
-      ? await auth.api.getSession({ headers: opts.headers })
+      ? await getAuth().api.getSession({ headers: opts.headers })
       : opts.session;
 
   return { db, session };
@@ -94,9 +94,11 @@ export const waitlistContract = {
   join: publicBase
     .meta(openapi({ summary: "Join the waitlist", description: "...", tags: ["Waitlist"] }))
     .input(joinWaitlistInput)
-    .output(z.object({ waitlist: createSelectSchema(waitlist).nullable() })),
+    .output(z.object({ waitlist: waitlistEntrySchema.nullable() })),
 };
 ```
+
+Outputs are hand-written Zod in the feature's `*-schema.ts`, never derived from a Drizzle table: the contract package has no dependency on `@repo/db`, so a client bundle never pulls the schema. The handler's return type is checked against the output, so a row that stops matching fails `pnpm typecheck`.
 
 `packages/contract/src/index.ts` collects the feature contracts into one object:
 
@@ -227,8 +229,6 @@ export const appRouter = os.router({
   todo: todoRouter,
   waitlist: waitlistRouter,
 });
-
-export type AppRouter = typeof appRouter;
 ```
 
 Server-side code - the RPC and OpenAPI handlers, the server caller, the OpenAPI generator - uses `appRouter` from `@repo/service`. Clients use the contract.
@@ -303,16 +303,16 @@ All procedures validate inputs with Zod, in the contract package's `*-schema.ts`
 
 ```typescript
 // packages/contract/src/todo/todo-schema.ts
-import { organizationInput } from "../organization/organization-schema";
+import { organizationInput } from "../organization/organization-schema.ts";
 
-const titleField = z.string().trim().min(1, "Title is required").max(255, "Title is too long");
+const todoTitleSchema = z.string().trim().min(1, "Title is required").max(255, "Title is too long");
 
 export const createTodoInput = organizationInput.extend({
-  title: titleField,
+  title: todoTitleSchema,
 });
 ```
 
-Org-scoped schemas extend `organizationInput` so the slug is part of the declared contract. Forms import the same schemas for client-side validation (`@repo/contract/waitlist/waitlist-schema`).
+Org-scoped schemas extend `organizationInput` so the slug is part of the declared contract. A procedure input is named `<verb><Noun>Input`; any other shape is `<noun>Schema`. Forms import the same schemas for client-side validation (`@repo/contract/waitlist/waitlist-schema`).
 
 Rejected input reaches the client as a `BAD_REQUEST` error carrying the schema's issues.
 
@@ -413,7 +413,14 @@ v1 is stable. It only gains backward-compatible changes: new operations, new opt
 // packages/contract/src/post/post-schema.ts
 import { z } from "zod";
 
-import { organizationInput } from "../organization/organization-schema";
+import { organizationInput } from "../organization/organization-schema.ts";
+
+export const postSchema = z.object({
+  createdAt: z.date(),
+  id: z.uuid(),
+  organizationId: z.string(),
+  title: z.string(),
+});
 
 export const createPostInput = organizationInput.extend({
   title: z.string().min(1).max(255),
@@ -424,19 +431,17 @@ export const createPostInput = organizationInput.extend({
 
 ```typescript
 // packages/contract/src/post/post-contract.ts
-import { post } from "@repo/db/drizzle-schema";
 import { openapi } from "@orpc/openapi";
-import { createSelectSchema } from "drizzle-orm/zod";
 import { z } from "zod";
 
-import { organizationBase } from "../base";
-import { createPostInput } from "./post-schema";
+import { organizationBase } from "../base.ts";
+import { createPostInput, postSchema } from "./post-schema.ts";
 
 export const postContract = {
   create: organizationBase
     .meta(openapi({ summary: "Create a post", description: "...", tags: ["Post"] }))
     .input(createPostInput)
-    .output(z.object({ post: createSelectSchema(post) })),
+    .output(z.object({ post: postSchema })),
 };
 ```
 
@@ -460,7 +465,7 @@ If clients need the schema at runtime (form validation), add `"./post/post-schem
 import { post } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
-import { os, requireOrganization, requireSession } from "../orpc";
+import { os, requireOrganization, requireSession } from "../orpc.ts";
 
 const authed = os.post.use(requireSession);
 
@@ -500,22 +505,34 @@ const createPost = useMutation(orpc.post.create.mutationOptions());
 
 ## Testing
 
-Router tests run the real middleware and Drizzle query builders. `test-utils.ts` stubs only Postgres I/O, with queued rows and captured SQL. Tests cover validation, tenant filters, result mapping and missing rows; they do not replace a live database check.
+Router tests call the real router against a real Postgres: the middleware, the queries and the constraints all run. A suite that touches the database is gated by `dbSuiteSkip` and calls `resetDatabaseBeforeEach()`, which empties every table before each test. Rows come from `test-support/organization.test-utils.ts`, inserted through Drizzle, and a test asserts on what the procedure returns, throws and stores, never on SQL text.
 
 ```typescript
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
-import { createMemberContext } from "../test-utils";
-import { todoRouter } from "./todo-router";
 
-const context = createMemberContext();
-context.responses.push([]);
-const caller = createRouterClient(todoRouter, { context });
-const { todos } = await caller.list({ slug: "acme" });
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
+import { createOwner } from "../test-support/organization.test-utils.ts";
+import { todoRouter } from "./todo-router.ts";
+
+describe("todoRouter", { skip: dbSuiteSkip }, () => {
+  resetDatabaseBeforeEach();
+
+  test("lists nothing for a new organization", async () => {
+    const acme = await createOwner("acme");
+    const caller = createRouterClient(todoRouter, { context: acme.context });
+
+    assert.deepEqual(await caller.list({ slug: "acme" }), { todos: [] });
+  });
+});
 ```
 
 ```bash
 pnpm -F @repo/service test
 ```
+
+The database is the one `TEST_POSTGRES_URL` names. Locally `pnpm db:start` writes it into `.env.database` (a `test` database beside the dev one) and `pnpm db:push` pushes the schema to it; without it the suite is reported skipped, and in CI it fails instead. A test that needs no database, such as input validation, goes in a second, ungated `describe`.
 
 ## Best Practices
 

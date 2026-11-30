@@ -1,7 +1,7 @@
 import { defineRelations } from "drizzle-orm";
 
-import * as schema from "./drizzle-schema";
-import * as schemaAuth from "./drizzle-schema-auth";
+import * as schema from "./drizzle-schema.ts";
+import * as schemaAuth from "./drizzle-schema-auth.ts";
 
 // WARNING: better-auth's adapter finds tables through this graph, so every table must be in it even with no relation.
 export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
@@ -36,5 +36,3 @@ export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
     user: r.one.user({ from: r.waitlist.userId, to: r.user.id }),
   },
 }));
-
-export type Relations = typeof relations;

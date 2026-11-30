@@ -31,6 +31,18 @@ const getRemotePatterns = () => {
   return remotePatterns;
 };
 
+// WARNING: frame-ancestors stays the only CSP directive: a strict script-src needs per-request nonces, which cacheComponents' prerendered shells cannot carry.
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+  },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+];
+
 const withMDX = createMDX();
 
 const config: NextConfig = {
@@ -45,10 +57,8 @@ const config: NextConfig = {
     ].join(", ");
 
     return [
-      {
-        headers: [{ key: "Link", value: link }],
-        source: "/",
-      },
+      { headers: SECURITY_HEADERS, source: "/:path*" },
+      { headers: [{ key: "Link", value: link }], source: "/" },
     ];
   },
   images: {

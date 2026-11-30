@@ -84,7 +84,7 @@ No external service, no index to deploy. The search dialog in the docs layout qu
 Every docs page is also machine-readable - useful when your users' AI tools read your docs:
 
 - **`/llms.txt`** - flat index of every page with canonical URLs (`src/app/llms.txt/route.ts`)
-- **`Accept: text/markdown`** - requesting the home page, any docs page, or `/about`, `/contact`, `/privacy`, `/terms` with this header returns markdown instead of HTML (unknown paths get a markdown 404). `src/proxy.ts` rewrites the request to the `/md` handler, which serves it with `Vary: Accept` and an `x-markdown-tokens` size hint
+- **`Accept: text/markdown`** - requesting the home page, any docs page, or `/about`, `/contact`, `/privacy`, `/terms` with this header returns markdown instead of HTML (unknown paths get a markdown 404). `src/proxy.ts` negotiates the request (`src/lib/agent/accept.ts`) and rewrites it to the `/api/markdown` handler, which serves it with an `x-markdown-tokens` size hint. Negotiated responses carry `Vary: Accept`, and an `Accept` that rules out both HTML and markdown gets a `406`
 - **Content-Signal** - `robots.txt` declares how AI systems may use the content (`src/app/robots.txt/route.ts`)
 
 ```bash

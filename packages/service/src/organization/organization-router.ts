@@ -1,5 +1,5 @@
-import { authMetadataSchema } from "../auth/auth-schema";
-import { os, requireOrganization, requireSession } from "../orpc";
+import { authMetadataSchema } from "../auth/auth-schema.ts";
+import { os, requireOrganization, requireSession } from "../orpc.ts";
 
 const authed = os.organization.use(requireSession);
 

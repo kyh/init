@@ -3,7 +3,13 @@ import { describe, test } from "node:test";
 
 import { renderLlmsTxt } from "./llms-txt";
 
-const body = renderLlmsTxt([{ title: "Introduction", url: "/docs/overview/introduction" }]);
+const pages = ["/about", "/contact", "/privacy", "/terms"].map((url) => ({
+  description: `What ${url} covers.`,
+  title: url.slice(1),
+  url,
+}));
+
+const body = renderLlmsTxt([{ title: "Introduction", url: "/docs/overview/introduction" }], pages);
 
 describe("renderLlmsTxt — llmstxt.org format", () => {
   test("opens with one H1 and a blockquote summary", () => {
@@ -38,9 +44,9 @@ describe("renderLlmsTxt — llmstxt.org format", () => {
     assert.ok(body.includes("- [Introduction](http://localhost:3000/docs/overview/introduction)"));
   });
 
-  test("lists every trust page, the legal pages included", () => {
-    for (const path of ["/about", "/contact", "/privacy", "/terms"]) {
-      assert.ok(body.includes(`](http://localhost:3000${path})`), path);
+  test("lists every site page it is given", () => {
+    for (const { url } of pages) {
+      assert.ok(body.includes(`](http://localhost:3000${url})`), url);
     }
   });
 });

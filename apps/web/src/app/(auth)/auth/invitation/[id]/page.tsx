@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@repo/service/auth/auth";
+import { getAuth } from "@repo/service/auth/auth";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { getSession } from "@/lib/auth-server";
 
@@ -12,19 +12,15 @@ export const metadata: Metadata = {
   title: "Invitation",
 };
 
-interface PageProps {
-  params: Promise<{ id: string }>;
-}
-
-const Invitation = async ({ params }: PageProps) => {
+const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "params">) => {
   const [{ id }, session] = await Promise.all([params, getSession()]);
 
   if (!session) {
     redirect(`/auth/login?nextPath=/auth/invitation/${id}`);
   }
 
-  const invitation = await auth.api
-    .getInvitation({ headers: await headers(), query: { id } })
+  const invitation = await getAuth()
+    .api.getInvitation({ headers: await headers(), query: { id } })
     .catch(() => null);
 
   if (!invitation || invitation.status !== "pending") {
@@ -63,7 +59,7 @@ const InvitationSkeleton = () => (
   </div>
 );
 
-const Page = ({ params }: PageProps) => (
+const Page = ({ params }: PageProps<"/auth/invitation/[id]">) => (
   <Suspense fallback={<InvitationSkeleton />}>
     <Invitation params={params} />
   </Suspense>
