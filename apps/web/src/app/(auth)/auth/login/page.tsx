@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 
-import { AuthForm } from "@/app/(auth)/_components/auth-form";
-import { AuthFormSkeleton } from "@/app/(auth)/_components/auth-form-skeleton";
-import { safeNextPath } from "@/app/(auth)/_components/next-path";
+import { AuthForm } from "#/app/(auth)/_components/auth-form.tsx";
+import { AuthFormSkeleton } from "#/app/(auth)/_components/auth-form-skeleton.tsx";
+import { safeNextPath } from "#/app/(auth)/_components/next-path.ts";
 
 export const metadata: Metadata = {
   title: "Login",

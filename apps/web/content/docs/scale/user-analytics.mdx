@@ -36,7 +36,7 @@ Initialize in a client provider (next to `ORPCReactProvider` in `apps/web/src/ap
 
 ```typescript
 import posthog from "posthog-js";
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "#/lib/auth-client.ts";
 
 const { data: session } = authClient.useSession();
 

@@ -12,7 +12,6 @@ const appConfig = ({ config }: ConfigContext) =>
     },
     experiments: {
       reactCompiler: true,
-      tsconfigPaths: true,
       typedRoutes: true,
     },
     icon: "./assets/icon-light.png",

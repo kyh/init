@@ -3,8 +3,8 @@ import { appRouter, createORPCContext } from "@repo/service";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { onError, ORPCError } from "@orpc/server";
 
-import { OPENAPI_PREFIX } from "@/orpc/openapi";
-import { isCrossOrigin, jsonError } from "@/orpc/request";
+import { OPENAPI_PREFIX } from "#/orpc/openapi.ts";
+import { isCrossOrigin, jsonError } from "#/orpc/request.ts";
 
 const handler = new OpenAPIHandler(appRouter, {
   clientInterceptors: [

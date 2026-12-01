@@ -4,7 +4,7 @@ import Link from "next/link";
 import { buttonVariants } from "@repo/ui/components/button";
 import { cn } from "cn";
 
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "#/lib/auth-client.ts";
 
 const buttonClassName = cn(
   buttonVariants({ size: "sm", variant: "secondary" }),

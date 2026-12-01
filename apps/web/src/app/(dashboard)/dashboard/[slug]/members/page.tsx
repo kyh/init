@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { Skeleton } from "@repo/ui/components/skeleton";
 
-import { PageHeader } from "@/components/header";
-import { HydrateClient, orpc, prefetch } from "@/orpc/server";
-import { resolveOrganizationPage } from "../_components/organization-page";
-import { InvitationsTable } from "./_components/invitations-table";
-import { InviteMembersDialog } from "./_components/invite-members-form";
-import { MembersTable } from "./_components/members-table";
+import { PageHeader } from "#/components/header.tsx";
+import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
+import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { InvitationsTable } from "./_components/invitations-table.tsx";
+import { InviteMembersDialog } from "./_components/invite-members-form.tsx";
+import { MembersTable } from "./_components/members-table.tsx";
 
 type SectionProps = Pick<PageProps<"/dashboard/[slug]/members">, "params">;
 

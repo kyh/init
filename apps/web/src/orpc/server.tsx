@@ -3,13 +3,13 @@ import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { appRouter, createORPCContext } from "@repo/service";
-import { getSession } from "@/lib/auth-server";
+import { getSession } from "#/lib/auth-server.ts";
 import { createRouterClient } from "@orpc/server";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
 import type { QueryExecuteOptions, QueryKey } from "@tanstack/react-query";
-import { createQueryClient } from "./query-client";
+import { createQueryClient } from "./query-client.ts";
 
 const createContext = cache(
   async () =>

@@ -4,8 +4,8 @@ import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 
 import { cn } from "cn";
-import { Label } from "@repo/ui/components/label";
-import { Separator } from "@repo/ui/components/separator";
+import { Label } from "#/components/label.tsx";
+import { Separator } from "#/components/separator.tsx";
 
 const FieldSet = ({ className, ...props }: React.ComponentProps<"fieldset">) => (
   <fieldset

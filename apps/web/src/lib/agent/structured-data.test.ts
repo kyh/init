@@ -7,7 +7,7 @@ import {
   buildOrganization,
   buildVideoObject,
   serializeJsonLd,
-} from "./structured-data";
+} from "./structured-data.ts";
 
 describe("buildOrganization", () => {
   const organization = buildOrganization();

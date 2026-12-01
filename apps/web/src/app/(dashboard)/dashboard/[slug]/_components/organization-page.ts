@@ -1,7 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth-server";
+import { getSession } from "#/lib/auth-server.ts";
 
 /**
  * Resolves an organization page's slug inside its Suspense boundary, sending a signed-out

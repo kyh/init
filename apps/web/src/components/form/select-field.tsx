@@ -10,8 +10,8 @@ import {
 } from "@repo/ui/components/select";
 import { cn } from "cn";
 
-import { useFieldContext } from "@/lib/form-context";
-import { toFieldErrors } from "./field-errors";
+import { useFieldContext } from "#/lib/form-context.ts";
+import { toFieldErrors } from "./field-errors.ts";
 
 interface SelectFieldProps {
   label: string;

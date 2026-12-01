@@ -4,7 +4,7 @@ import { Logo } from "@repo/ui/components/logo";
 import { Spinner } from "@repo/ui/components/spinner";
 import { ExternalLink, Settings } from "lucide-react";
 
-import { apiBaseUrlItem } from "@/lib/storage";
+import { apiBaseUrlItem } from "#/lib/storage.ts";
 
 const openOptions = () => {
   void browser.runtime.openOptionsPage();

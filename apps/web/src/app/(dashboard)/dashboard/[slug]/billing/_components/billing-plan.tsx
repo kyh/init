@@ -6,8 +6,8 @@ import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
 import { useQuery } from "@tanstack/react-query";
 
-import { authClient } from "@/lib/auth-client";
-import { formatDate } from "@/lib/format";
+import { authClient } from "#/lib/auth-client.ts";
+import { formatDate } from "#/lib/format.ts";
 
 interface BillingPlanProps {
   organizationId: string;

@@ -1,5 +1,5 @@
-import { renderHomeMarkdown, renderNotFoundMarkdown } from "@/lib/agent/markdown";
-import { findSitePage, getLLMText, getSitePageText, sitePageLinks, source } from "@/lib/source";
+import { renderHomeMarkdown, renderNotFoundMarkdown } from "#/lib/agent/markdown.ts";
+import { findSitePage, getLLMText, getSitePageText, sitePageLinks, source } from "#/lib/source.ts";
 
 const estimateTokens = (text: string) => Math.ceil(text.length / 4);
 

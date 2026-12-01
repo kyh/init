@@ -3,8 +3,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 
-import { authClient } from "@/utils/auth";
-import { orpc } from "@/utils/api";
+import { authClient } from "#/utils/auth.ts";
+import { orpc } from "#/utils/api.ts";
 
 const Todos = () => {
   const { data: organizations } = authClient.useListOrganizations();

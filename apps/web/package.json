@@ -3,15 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "scripts": {
     "build": "pnpm with-env next build",
     "clean": "git clean -xdf .cache .next .turbo node_modules",
     "dev": "pnpm with-env next dev",
     "generate": "next typegen",
-    "og:video": "tsx --tsconfig scripts/og-video/tsconfig.json scripts/og-video/og-video.tsx",
+    "og:video": "node scripts/og-video/og-video.ts",
     "postinstall": "fumadocs-mdx",
     "start": "pnpm with-env next start",
-    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },

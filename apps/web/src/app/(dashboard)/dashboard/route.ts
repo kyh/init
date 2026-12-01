@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getOrganizationById, getSession, listOrganizations } from "@/lib/auth-server";
+import { getOrganizationById, getSession, listOrganizations } from "#/lib/auth-server.ts";
 
 export const GET = async () => {
   const session = await getSession();

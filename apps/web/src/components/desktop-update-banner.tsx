@@ -13,9 +13,9 @@ import {
 import { Progress } from "@repo/ui/components/progress";
 import { DownloadIcon, Loader2Icon, RotateCwIcon, TriangleAlertIcon } from "lucide-react";
 
-import { desktopBridge } from "@/lib/desktop-bridge";
-import type { DesktopUpdateState } from "@/lib/desktop-bridge";
-import { unreachable } from "@/lib/unreachable";
+import { desktopBridge } from "#/lib/desktop-bridge.ts";
+import type { DesktopUpdateState } from "#/lib/desktop-bridge.ts";
+import { unreachable } from "#/lib/unreachable.ts";
 
 const FLOATING_CLASS = "fixed right-4 bottom-4 z-50 w-full max-w-sm";
 

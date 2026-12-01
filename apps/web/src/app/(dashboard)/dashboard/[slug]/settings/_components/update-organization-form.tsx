@@ -8,13 +8,13 @@ import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { authClient } from "@/lib/auth-client";
-import { useAppForm } from "@/lib/form";
+import { authClient } from "#/lib/auth-client.ts";
+import { useAppForm } from "#/lib/form.ts";
 import {
   invalidateOrganization,
   removeOrganization,
   useOrganization,
-} from "@/app/(dashboard)/dashboard/[slug]/_components/use-organization";
+} from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
 const updateOrganizationSchema = z.object({
   name: z.string().min(1, "Name is required"),

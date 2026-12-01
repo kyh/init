@@ -1,4 +1,4 @@
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
 /** A page as an index lists it; `url` is site-relative. */
 export interface PageLink {

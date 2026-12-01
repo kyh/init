@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
-import { ogCardResponse } from "@/app/og/_components/og-card";
-import { getPageImage, source } from "@/lib/source";
+import { ogCardResponse } from "#/app/og/_components/og-card.tsx";
+import { getPageImage, source } from "#/lib/source.ts";
 
 const sectionTitle = (slugs: string[]) => {
   const [folder] = slugs;

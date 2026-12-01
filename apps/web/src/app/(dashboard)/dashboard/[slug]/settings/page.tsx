@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { Skeleton } from "@repo/ui/components/skeleton";
 
-import { PageHeader } from "@/components/header";
-import { HydrateClient, orpc, prefetch } from "@/orpc/server";
-import { resolveOrganizationPage } from "../_components/organization-page";
-import { DeleteOrganizationForm } from "./_components/delete-organization-form";
-import { UpdateOrganizationForm } from "./_components/update-organization-form";
+import { PageHeader } from "#/components/header.tsx";
+import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
+import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { DeleteOrganizationForm } from "./_components/delete-organization-form.tsx";
+import { UpdateOrganizationForm } from "./_components/update-organization-form.tsx";
 
 const FormSkeleton = () => (
   <div className="space-y-4">

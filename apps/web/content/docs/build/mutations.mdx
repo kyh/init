@@ -130,7 +130,7 @@ Mutations that wrap a better-auth call instead of an oRPC procedure refresh the 
 import {
   invalidateOrganization,
   removeOrganization,
-} from "@/app/(dashboard)/dashboard/[slug]/_components/use-organization";
+} from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
 onSuccess: () => invalidateOrganization(queryClient, slug),
 ```
