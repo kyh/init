@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { useIsHydrated } from "@/lib/use-is-hydrated";
+import { useIsHydrated } from "#/lib/use-is-hydrated.ts";
 
 interface MeteorsProps {
   top?: number;

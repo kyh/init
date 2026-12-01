@@ -39,12 +39,12 @@ import {
   SettingsIcon,
   Users2Icon,
 } from "lucide-react";
-import { useAppForm } from "@/lib/form";
+import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
 import type { Session } from "@repo/service/auth/auth";
-import { NavLink } from "@/components/nav";
-import { authClient } from "@/lib/auth-client";
+import { NavLink } from "#/components/nav.tsx";
+import { authClient } from "#/lib/auth-client.ts";
 
 interface UserDropdownProps {
   slug?: string;

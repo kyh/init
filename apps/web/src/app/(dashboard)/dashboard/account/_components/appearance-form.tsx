@@ -6,7 +6,7 @@ import { Skeleton } from "@repo/ui/components/skeleton";
 import { useTheme } from "next-themes";
 import { Check, Minus } from "lucide-react";
 
-import { useIsHydrated } from "@/lib/use-is-hydrated";
+import { useIsHydrated } from "#/lib/use-is-hydrated.ts";
 
 const items = [
   {

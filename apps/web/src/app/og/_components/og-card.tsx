@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { Logo } from "@repo/ui/components/logo";
 
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
 const BACKGROUND = "#09090b";
 const FOREGROUND = "#fafafa";

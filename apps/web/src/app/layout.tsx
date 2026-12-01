@@ -3,12 +3,12 @@ import { GlobalAlertDialog } from "@repo/ui/components/alert-dialog";
 import { Toaster } from "@repo/ui/components/sonner";
 import { TooltipProvider } from "@repo/ui/components/tooltip";
 
-import { DesktopMenuListener } from "@/components/desktop-menu-listener";
-import { DesktopUpdateBanner } from "@/components/desktop-update-banner";
-import { ThemeProvider } from "@/components/theme-provider";
-import { pageMetadata } from "@/lib/page-metadata";
-import { siteConfig } from "@/lib/site-config";
-import { ORPCReactProvider } from "@/orpc/react";
+import { DesktopMenuListener } from "#/components/desktop-menu-listener.tsx";
+import { DesktopUpdateBanner } from "#/components/desktop-update-banner.tsx";
+import { ThemeProvider } from "#/components/theme-provider.tsx";
+import { pageMetadata } from "#/lib/page-metadata.ts";
+import { siteConfig } from "#/lib/site-config.ts";
+import { ORPCReactProvider } from "#/orpc/react.tsx";
 
 import "./styles/globals.css";
 

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "scripts": {
     "dev": "pnpm with-env wxt",
     "dev:firefox": "pnpm with-env wxt -b firefox",

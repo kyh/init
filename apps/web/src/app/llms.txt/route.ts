@@ -1,5 +1,5 @@
-import { renderLlmsTxt } from "@/lib/agent/llms-txt";
-import { sitePageLinks, source } from "@/lib/source";
+import { renderLlmsTxt } from "#/lib/agent/llms-txt.ts";
+import { sitePageLinks, source } from "#/lib/source.ts";
 
 /** Canonical documentation index. Request text/markdown for page content. */
 export const GET = () => {

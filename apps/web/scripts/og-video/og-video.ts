@@ -1,15 +1,16 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import tailwind from "@tailwindcss/postcss";
 import { chromium } from "playwright-core";
 import postcss from "postcss";
-import * as React from "react";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { siteConfig } from "../../src/lib/site-config";
-import { DURATION, FPS, POSTER_TIME, applyFrame } from "./timeline";
+import { siteConfig } from "#/lib/site-config.ts";
+import { Scene } from "./scene.ts";
+import { DURATION, FPS, POSTER_TIME, applyFrame } from "./timeline.ts";
 
 const scriptDir = import.meta.dirname;
 const publicDir = path.resolve(scriptDir, "../../public");
@@ -17,15 +18,17 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 
 const renderScene = async () => {
-  Object.assign(globalThis, { React });
-  const { Scene } = await import("./scene");
+  const logo = await readFile(path.join(publicDir, "logo.svg"));
 
   const markup = renderToStaticMarkup(
-    <Scene copy={{ description: siteConfig.description, name: siteConfig.name }} />,
+    createElement(Scene, {
+      copy: { description: siteConfig.description, name: siteConfig.name },
+      logoUrl: `data:image/svg+xml;base64,${logo.toString("base64")}`,
+    }),
   );
 
   const css = await postcss([tailwind({ base: scriptDir })]).process(
-    `@import "@repo/ui/globals.css";\n@source "./scene.tsx";\n`,
+    `@import "@repo/ui/globals.css";\n@source "./scene.ts";\n`,
     { from: path.join(scriptDir, "scene.css") },
   );
 

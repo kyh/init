@@ -3,7 +3,7 @@ import { appRouter, createORPCContext } from "@repo/service";
 import { onError, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 
-import { isCrossOrigin, jsonError } from "@/orpc/request";
+import { isCrossOrigin, jsonError } from "#/orpc/request.ts";
 
 const handler = new RPCHandler(appRouter, {
   clientInterceptors: [

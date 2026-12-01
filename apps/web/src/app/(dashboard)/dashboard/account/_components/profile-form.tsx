@@ -13,11 +13,11 @@ import {
 import { Input } from "@repo/ui/components/input";
 import { toast } from "@repo/ui/components/sonner";
 import { ImageIcon } from "lucide-react";
-import { useAppForm } from "@/lib/form";
+import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
 import type { Session } from "@repo/service/auth/auth";
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "#/lib/auth-client.ts";
 
 const avatarResponseSchema = z.object({ url: z.string() });
 

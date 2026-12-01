@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { pageMetadata, sitePageImage } from "./page-metadata";
-import { siteConfig } from "./site-config";
+import { pageMetadata, sitePageImage } from "./page-metadata.ts";
+import { siteConfig } from "./site-config.ts";
 
 describe("pageMetadata", () => {
   test("sets the canonical, og:url and both share cards from one path", () => {

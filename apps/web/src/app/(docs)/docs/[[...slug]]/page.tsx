@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page";
 
-import { buildDocGraph, serializeJsonLd } from "@/lib/agent/structured-data";
-import { pageMetadata } from "@/lib/page-metadata";
-import { siteConfig } from "@/lib/site-config";
-import { getPageImage, source } from "@/lib/source";
-import { getMDXComponents } from "@/mdx-components";
+import { buildDocGraph, serializeJsonLd } from "#/lib/agent/structured-data.ts";
+import { pageMetadata } from "#/lib/page-metadata.ts";
+import { siteConfig } from "#/lib/site-config.ts";
+import { getPageImage, source } from "#/lib/source.ts";
+import { getMDXComponents } from "#/mdx-components.tsx";
 
 export const ensureStatic = "navigation";
 

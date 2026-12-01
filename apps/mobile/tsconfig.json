@@ -5,10 +5,7 @@
     "types": [],
     "checkJs": false,
     "allowImportingTsExtensions": true,
-    "moduleSuffixes": [".ios", ".android", ".native", ""],
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    "moduleSuffixes": [".ios", ".android", ".native", ""]
   },
   "include": [
     "src",

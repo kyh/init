@@ -240,7 +240,7 @@ Init uses the TanStack Query integration (`@orpc/tanstack-query`). `orpc` is a p
 The client is typed by the contract, not the server router, so no server code reaches the client bundle:
 
 ```typescript
-// apps/web/src/orpc/react.tsx
+// apps/web/src/orpc/browser.ts
 import type { ContractClient } from "@repo/contract";
 
 const client: ContractClient = createORPCClient(link);
@@ -252,7 +252,7 @@ export const orpc = createTanstackQueryUtils(client);
 
 ```typescript
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { orpc } from "@/orpc/react";
+import { orpc } from "#/orpc/browser.ts";
 
 // Query - the procedure input goes under an `input` key
 const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { slug } }));
@@ -266,7 +266,7 @@ const createTodo = useMutation(orpc.todo.create.mutationOptions());
 `apps/web/src/orpc/server.tsx` exposes a server-side caller and prefetch helpers. The caller runs procedures in-process, so SSR never asks the server to fetch from itself:
 
 ```typescript
-import { caller, HydrateClient, orpc, prefetch } from "@/orpc/server";
+import { caller, HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 
 // Direct call in a server component or route handler
 const { todos } = await caller.todo.list({ slug });

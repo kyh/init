@@ -4,9 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@repo/service/auth/auth";
 import { Skeleton } from "@repo/ui/components/skeleton";
-import { getSession } from "@/lib/auth-server";
+import { getSession } from "#/lib/auth-server.ts";
 
-import { InvitationActions } from "./_components/invitation-actions";
+import { InvitationActions } from "./_components/invitation-actions.tsx";
 
 export const metadata: Metadata = {
   title: "Invitation",

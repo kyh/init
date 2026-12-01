@@ -38,10 +38,8 @@ export default defineConfig({
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
     },
     {
-      files: ["scripts/**", "packages/{contract,db,permissions,service}/**", "apps/desktop/**"],
-      rules: {
-        "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
-      },
+      files: ["apps/mobile/**"],
+      rules: { "import/extensions": "off" },
     },
     {
       files: ["packages/contract/**"],
@@ -64,6 +62,7 @@ export default defineConfig({
   ],
   rules: {
     "anti-slop/require-safety-comment-for-type-assertion": "off",
+    "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
     "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
     "typescript/no-floating-promises": [
       "error",

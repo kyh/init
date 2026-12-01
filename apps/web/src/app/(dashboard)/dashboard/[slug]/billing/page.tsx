@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getOrganizationBySlug } from "@/lib/auth-server";
+import { getOrganizationBySlug } from "#/lib/auth-server.ts";
 import { Skeleton } from "@repo/ui/components/skeleton";
 
 import { hasPermission } from "@repo/permissions";
-import { PageHeader } from "@/components/header";
-import { resolveOrganizationPage } from "../_components/organization-page";
-import { BillingHistory, BillingPlan } from "./_components/billing-plan";
+import { PageHeader } from "#/components/header.tsx";
+import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { BillingHistory, BillingPlan } from "./_components/billing-plan.tsx";
 
 interface SectionProps extends Pick<PageProps<"/dashboard/[slug]/billing">, "params"> {
   section: typeof BillingPlan | typeof BillingHistory;

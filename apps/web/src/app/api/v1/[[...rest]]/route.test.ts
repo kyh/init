@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { NextRequest } from "next/server";
+import { NextRequest } from "next/server.js";
 
-import { generateOpenAPIDocument } from "@/orpc/openapi";
+import { generateOpenAPIDocument } from "#/orpc/openapi.ts";
 
-import { GET, POST } from "./route";
+import { GET, POST } from "./route.ts";
 
 const APP_ORIGIN = "http://localhost:3000";
 

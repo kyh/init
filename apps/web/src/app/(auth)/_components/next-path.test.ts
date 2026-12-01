@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { safeNextPath } from "./next-path";
+import { safeNextPath } from "./next-path.ts";
 
 test("preserves internal destinations, query parameters and fragments", () => {
   assert.equal(

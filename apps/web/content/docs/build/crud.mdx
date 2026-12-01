@@ -205,8 +205,8 @@ Server component: check the session, prefetch the query, hydrate. The session an
 // apps/web/src/app/(dashboard)/dashboard/[slug]/posts/page.tsx
 import { Suspense } from "react";
 
-import { PageHeader } from "@/components/header";
-import { HydrateClient, orpc, prefetch } from "@/orpc/server";
+import { PageHeader } from "#/components/header.tsx";
+import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 import { resolveOrganizationPage } from "../_components/organization-page";
 import { PostList } from "./_components/post-list";
 
@@ -244,7 +244,7 @@ export default Page;
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 
-import { orpc } from "@/orpc/react";
+import { orpc } from "#/orpc/browser.ts";
 
 export const PostList = ({ slug }: { slug: string }) => {
   const queryClient = useQueryClient();

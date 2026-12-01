@@ -1,8 +1,8 @@
 import type { Graph, Organization, QuantitativeValue, VideoObject } from "schema-dts";
 
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import { absoluteUrl } from "./markdown";
+import { absoluteUrl } from "./markdown.ts";
 
 const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
 const WEBSITE_ID = `${siteConfig.url}/#website`;
