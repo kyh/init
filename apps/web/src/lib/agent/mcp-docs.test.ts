@@ -24,7 +24,11 @@ describe("searchDocs", () => {
 
   test("ranks pages by how many of the query's words they hold, and leaves out a page with none", () => {
     assert.deepEqual(pathsOf(searchDocs(docs, "drizzle schema", 10)), ["build/database"]);
-    assert.deepEqual(pathsOf(searchDocs(docs, "oRPC code", 10)), ["build/api", "build/auth"]);
+    assert.deepEqual(pathsOf(searchDocs(docs, "contract oRPC code", 10)), [
+      "build/api",
+      "build/auth",
+    ]);
+    assert.deepEqual(pathsOf(searchDocs(docs, "to", 10)), [], "a word inside another is no match");
   });
 
   test("matches regardless of case and punctuation", () => {

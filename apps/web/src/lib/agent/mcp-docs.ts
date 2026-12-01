@@ -16,14 +16,14 @@ const wordsOf = (text: string) =>
     .filter(Boolean);
 
 const scoreOf = (doc: DocEntry, words: readonly string[]) => {
-  const haystack = `${doc.title} ${doc.description} ${doc.path}`.toLowerCase();
+  const tokens = new Set(wordsOf(`${doc.title} ${doc.description} ${doc.path}`));
 
-  return words.filter((word) => haystack.includes(word)).length;
+  return words.filter((word) => tokens.has(word)).length;
 };
 
 /**
  * The docs that match `query`, best first: a page scores one point for each of the query's words
- * its title, description or path holds, and one holding none is left out. No query lists every
+ * its title, description or path holds as a whole word, and one holding none is left out. No query lists every
  * page by path.
  */
 export const searchDocs = (docs: readonly DocEntry[], query: string | undefined, limit: number) => {

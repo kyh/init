@@ -70,6 +70,7 @@ const router = {
           .describe(`Most pages to return, from 1 to ${MCP_SEARCH_LIMIT}`),
         query: z
           .string()
+          .max(200)
           .optional()
           .describe('What the page covers, e.g. "sign in" or "push the schema"'),
       }),

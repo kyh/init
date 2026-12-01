@@ -8,6 +8,8 @@ const MCPJAM = "@mcpjam/cli@6.5.0";
 
 const PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25"];
 
+const TIMEOUT_MS = 180_000;
+
 const checkCase = z.object({
   error: z
     .union([z.string(), z.object({ message: z.string() }).transform(({ message }) => message)])
@@ -37,15 +39,23 @@ const parseReport = (stdout: string) => {
 };
 
 const runMcpjam = async (args: readonly string[]) => {
-  const child = spawn("pnpm", ["--silent", "dlx", MCPJAM, ...args]);
+  const child = spawn("pnpm", ["--silent", "dlx", MCPJAM, ...args], { detached: true });
+
+  const deadline = setTimeout(() => {
+    if (child.pid !== undefined) {
+      process.kill(-child.pid, "SIGKILL");
+    }
+  }, TIMEOUT_MS);
 
   const [stdout, stderr] = await Promise.all([
     text(child.stdout),
     text(child.stderr),
     once(child, "close"),
-  ]);
+  ]).finally(() => {
+    clearTimeout(deadline);
+  });
 
-  return { status: child.exitCode, stderr, stdout };
+  return { status: child.exitCode ?? child.signalCode, stderr, stdout };
 };
 
 const runConformance = async (
@@ -72,6 +82,7 @@ const runConformance = async (
   if (!parsed.success) {
     console.error(run.stderr);
     console.error(run.stdout.slice(0, 2000));
+    console.error(parsed.error.message);
     throw new Error(`MCPJam exited ${String(run.status)} on ${protocolVersion} without a report`);
   }
 
