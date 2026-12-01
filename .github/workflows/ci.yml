@@ -69,6 +69,16 @@ jobs:
       - name: Build
         run: pnpm build
 
+  # Without Dependabot, this is what catches an actions.lock out of step with the workflows.
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: github/gh-actions-lock@verify/v0.5.1
+
   # The runtime gate. `ci` proves the code compiles and units behave; this proves
   # the app actually boots, that auth works, and that a mutation reaches the
   # database — the breakage a typecheck-only pipeline waves through. Runs in
