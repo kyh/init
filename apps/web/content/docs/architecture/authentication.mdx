@@ -141,7 +141,7 @@ Usage in a server component. The session is request data, so with Cache Componen
 ```tsx
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth-server";
+import { getSession } from "#/lib/auth-server.ts";
 
 const Welcome = async () => {
   const session = await getSession();
@@ -217,7 +217,7 @@ export const authClient = createAuthClient({
 Sign in, sign up, and OAuth from any client component:
 
 ```typescript
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "#/lib/auth-client.ts";
 
 // Email code: send it, then sign in with it (signs up a new address)
 await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });

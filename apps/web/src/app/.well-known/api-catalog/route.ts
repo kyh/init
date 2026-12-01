@@ -1,5 +1,5 @@
-import { OPENAPI_PREFIX } from "@/orpc/openapi";
-import { siteConfig } from "@/lib/site-config";
+import { OPENAPI_PREFIX } from "#/orpc/openapi.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
 /**
  * API catalog for automated discovery (RFC 9727), serialized as a linkset

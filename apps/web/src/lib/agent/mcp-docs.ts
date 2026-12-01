@@ -1,4 +1,4 @@
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
 /** A docs page as `/mcp` lists it: `path` is what `docs_get` takes. */
 export interface DocEntry {

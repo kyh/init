@@ -6,8 +6,8 @@ import { toast } from "@repo/ui/components/sonner";
 import { cn } from "cn";
 import { useMutation } from "@tanstack/react-query";
 
-import { useAppForm } from "@/lib/form";
-import { orpc } from "@/orpc/react";
+import { useAppForm } from "#/lib/form.ts";
+import { orpc } from "#/orpc/browser.ts";
 
 export const WaitlistForm = () => {
   const joinWaitlist = useMutation(orpc.waitlist.join.mutationOptions());

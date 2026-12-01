@@ -3,14 +3,11 @@
   "compilerOptions": {
     "jsx": "preserve",
     "types": ["node"],
-    "paths": {
-      "@/.source": ["./.source"],
-      "@/*": ["./src/*"],
-      "@repo/ui/*": ["../../packages/ui/src/*"]
-    },
     "plugins": [{ "name": "next" }],
     "module": "esnext",
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
   },
   "include": [".", "src/app/.well-known/**/*", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]

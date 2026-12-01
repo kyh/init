@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { Meteors } from "@/app/(marketing)/_components/meteor";
-import { WaitlistForm } from "@/app/(marketing)/_components/waitlist-form";
-import { buildHomeGraph, serializeJsonLd } from "@/lib/agent/structured-data";
-import { pageMetadata } from "@/lib/page-metadata";
-import { siteConfig } from "@/lib/site-config";
+import { Meteors } from "#/app/(marketing)/_components/meteor.tsx";
+import { WaitlistForm } from "#/app/(marketing)/_components/waitlist-form.tsx";
+import { buildHomeGraph, serializeJsonLd } from "#/lib/agent/structured-data.ts";
+import { pageMetadata } from "#/lib/page-metadata.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
 export const metadata: Metadata = pageMetadata({
   description: siteConfig.description,

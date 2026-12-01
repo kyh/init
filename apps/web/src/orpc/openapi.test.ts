@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { z } from "zod";
 
-import { generateOpenAPIDocument } from "./openapi";
+import { generateOpenAPIDocument } from "./openapi.ts";
 
 const ERROR_REF = "#/components/schemas/Error";
 

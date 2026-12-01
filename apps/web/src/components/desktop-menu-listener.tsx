@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-import { desktopBridge } from "@/lib/desktop-bridge";
+import { desktopBridge } from "#/lib/desktop-bridge.ts";
 
 export const DesktopMenuListener = () => {
   const router = useRouter();

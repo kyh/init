@@ -1,4 +1,4 @@
-import { jsonError } from "@/orpc/request";
+import { jsonError } from "#/orpc/request.ts";
 
 /** API clients parse JSON, so unknown /api paths must not fall through to the HTML 404 page. */
 const notFound = () =>

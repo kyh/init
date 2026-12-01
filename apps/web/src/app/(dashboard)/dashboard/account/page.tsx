@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Skeleton } from "@repo/ui/components/skeleton";
-import { getSession } from "@/lib/auth-server";
+import { getSession } from "#/lib/auth-server.ts";
 
-import { PageHeader } from "@/components/header";
-import { AppearanceForm } from "./_components/appearance-form";
-import { ProfileForm } from "./_components/profile-form";
+import { PageHeader } from "#/components/header.tsx";
+import { AppearanceForm } from "./_components/appearance-form.tsx";
+import { ProfileForm } from "./_components/profile-form.tsx";
 
 const Profile = async () => {
   const session = await getSession();

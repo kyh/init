@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@repo/ui/components/logo";
 
-import { AuthButton } from "./auth-button";
+import { AuthButton } from "./auth-button.tsx";
 
 export const Header = () => (
   <div className="mx-auto w-full justify-center">

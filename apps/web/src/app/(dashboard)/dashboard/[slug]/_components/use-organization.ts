@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 import type { QueryClient } from "@tanstack/react-query";
-import { orpc } from "@/orpc/react";
+import { orpc } from "#/orpc/browser.ts";
 
 export const useOrganization = (slug: string) =>
   useSuspenseQuery(orpc.organization.get.queryOptions({ input: { slug } }));

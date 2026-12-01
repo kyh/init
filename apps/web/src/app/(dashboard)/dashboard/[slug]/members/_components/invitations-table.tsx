@@ -12,14 +12,14 @@ import { useTable } from "@tanstack/react-table";
 import type { RouterOutputs } from "@repo/contract";
 import type { AutoTableFeatures } from "@repo/ui/components/table";
 import type { ColumnDef } from "@tanstack/react-table";
-import { authClient } from "@/lib/auth-client";
-import { formatDate } from "@/lib/format";
+import { authClient } from "#/lib/auth-client.ts";
+import { formatDate } from "#/lib/format.ts";
 import { hasPermission } from "@repo/permissions";
-import { TableRowActions } from "@/app/(dashboard)/dashboard/[slug]/_components/table-row-actions";
+import { TableRowActions } from "#/app/(dashboard)/dashboard/[slug]/_components/table-row-actions.tsx";
 import {
   invalidateOrganization,
   useOrganization,
-} from "@/app/(dashboard)/dashboard/[slug]/_components/use-organization";
+} from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
 type Invitation = RouterOutputs["organization"]["get"]["invitations"][number];
 

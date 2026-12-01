@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { negotiateMediaType, notAcceptableBody } from "./accept";
+import { negotiateMediaType, notAcceptableBody } from "./accept.ts";
 
 const BROWSER_ACCEPT =
   "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8";

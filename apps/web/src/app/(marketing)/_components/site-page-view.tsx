@@ -2,8 +2,8 @@ import type { ComponentProps } from "react";
 import Link from "next/link";
 import type { MDXComponents } from "mdx/types";
 
-import { pageMetadata, sitePageImage } from "@/lib/page-metadata";
-import { findSitePage } from "@/lib/source";
+import { pageMetadata, sitePageImage } from "#/lib/page-metadata.ts";
+import { findSitePage } from "#/lib/source.ts";
 
 const requireSitePage = (path: string) => {
   const page = findSitePage(path);

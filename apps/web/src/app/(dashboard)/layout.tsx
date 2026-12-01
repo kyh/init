@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Skeleton } from "@repo/ui/components/skeleton";
-import { getSession } from "@/lib/auth-server";
+import { getSession } from "#/lib/auth-server.ts";
 
-import { Sidebar } from "./_components/sidebar";
+import { Sidebar } from "./_components/sidebar.tsx";
 
 export const metadata: Metadata = {
   robots: {

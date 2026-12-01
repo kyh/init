@@ -10,8 +10,8 @@ import {
 import { Input } from "@repo/ui/components/input";
 import { cn } from "cn";
 
-import { useFieldContext } from "@/lib/form-context";
-import { toFieldErrors } from "./field-errors";
+import { useFieldContext } from "#/lib/form-context.ts";
+import { toFieldErrors } from "./field-errors.ts";
 
 type TextFieldProps = {
   label: string;

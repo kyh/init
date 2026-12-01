@@ -1,8 +1,8 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server.js";
+import { NextResponse } from "next/server.js";
 import { getSessionCookie } from "better-auth/cookies";
 
-import { negotiateMediaType, notAcceptableBody } from "@/lib/agent/accept";
+import { negotiateMediaType, notAcceptableBody } from "#/lib/agent/accept.ts";
 
 const MARKDOWN_ROUTE_PREFIX = "/api/markdown";
 

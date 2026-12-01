@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { siteConfig } from "@/lib/site-config";
-import { sitePageLinks, source } from "@/lib/source";
+import { siteConfig } from "#/lib/site-config.ts";
+import { sitePageLinks, source } from "#/lib/source.ts";
 
 const sitemap = () => {
   const lastModified = new Date();

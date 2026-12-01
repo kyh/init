@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Files } from "files-sdk";
 import { vercelBlob } from "files-sdk/vercel-blob";
-import { getSession } from "@/lib/auth-server";
+import { getSession } from "#/lib/auth-server.ts";
 
 const MAX_AVATAR_BYTES = 1024 * 1024;
 

@@ -2,6 +2,9 @@
   "name": "@repo/mobile",
   "private": true,
   "main": "index.ts",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "scripts": {
     "clean": "git clean -xdf .cache .expo .turbo android ios node_modules",
     "dev": "expo start",

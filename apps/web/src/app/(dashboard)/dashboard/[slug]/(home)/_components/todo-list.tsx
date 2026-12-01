@@ -12,7 +12,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { PencilIcon, Trash2Icon } from "lucide-react";
 
 import type { RouterOutputs } from "@repo/contract";
-import { orpc } from "@/orpc/react";
+import { orpc } from "#/orpc/browser.ts";
 
 interface TodoListProps {
   slug: string;

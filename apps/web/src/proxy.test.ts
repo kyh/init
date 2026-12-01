@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { NextRequest } from "next/server";
+import { NextRequest } from "next/server.js";
 
-import { config, proxy } from "./proxy";
+import { config, proxy } from "./proxy.ts";
 
 const APP_ORIGIN = "http://localhost:3000";
 

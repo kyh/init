@@ -1,5 +1,5 @@
-import { Footer } from "./_components/footer";
-import { Header } from "./_components/header";
+import { Footer } from "./_components/footer.tsx";
+import { Header } from "./_components/header.tsx";
 
 const Layout = (props: LayoutProps<"/">) => (
   <>

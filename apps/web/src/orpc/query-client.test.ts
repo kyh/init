@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { createQueryClient } from "./query-client";
+import { createQueryClient } from "./query-client.ts";
 
 describe("createQueryClient", () => {
   test("never retries a query on the server, where a retry holds the render", async () => {

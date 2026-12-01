@@ -3,9 +3,9 @@ import { loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
 import { toFumadocsSource } from "fumadocs-mdx/runtime/server";
 
-import { renderSitePageMarkdown } from "@/lib/agent/markdown";
+import { renderSitePageMarkdown } from "#/lib/agent/markdown.ts";
 
-import { docs, pages } from "../../.source/server";
+import { docs, pages } from "../../.source/server.ts";
 
 export const source = loader({
   baseUrl: "/docs",

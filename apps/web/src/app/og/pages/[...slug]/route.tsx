@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 
-import { ogCardResponse } from "@/app/og/_components/og-card";
-import { sitePageImage } from "@/lib/page-metadata";
-import { findSitePage, sitePageLinks } from "@/lib/source";
+import { ogCardResponse } from "#/app/og/_components/og-card.tsx";
+import { sitePageImage } from "#/lib/page-metadata.ts";
+import { findSitePage, sitePageLinks } from "#/lib/source.ts";
 
 const LEGAL_PAGES = new Set(["/privacy", "/terms"]);
 

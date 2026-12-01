@@ -9,8 +9,8 @@ import { toast } from "@repo/ui/components/sonner";
 import { cn } from "cn";
 import { z } from "zod";
 
-import { authClient } from "@/lib/auth-client";
-import { useAppForm } from "@/lib/form";
+import { authClient } from "#/lib/auth-client.ts";
+import { useAppForm } from "#/lib/form.ts";
 
 const CODE_LENGTH = 6;
 

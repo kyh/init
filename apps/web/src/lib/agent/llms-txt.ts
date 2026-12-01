@@ -1,7 +1,7 @@
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import { absoluteUrl, agentLinks, whenToUse } from "./markdown";
-import type { PageLink } from "./markdown";
+import { absoluteUrl, agentLinks, whenToUse } from "./markdown.ts";
+import type { PageLink } from "./markdown.ts";
 
 /**
  * `/llms.txt` in the llmstxt.org shape: H1, blockquote summary, free prose, then

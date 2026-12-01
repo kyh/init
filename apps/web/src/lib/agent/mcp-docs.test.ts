@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { DocEntry } from "./mcp-docs";
-import { searchDocs } from "./mcp-docs";
+import type { DocEntry } from "./mcp-docs.ts";
+import { searchDocs } from "./mcp-docs.ts";
 
 const docs: DocEntry[] = [
   { description: "Sign in by an emailed code.", path: "build/auth", title: "Auth" },

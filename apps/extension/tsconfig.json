@@ -3,11 +3,8 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "types": [],
-    "paths": {
-      "@/*": ["./src/*"],
-      "@repo/ui/*": ["../../packages/ui/src/*"]
-    },
-    "module": "esnext"
+    "module": "esnext",
+    "allowImportingTsExtensions": true
   },
   "include": ["src", ".wxt/wxt.d.ts", "wxt.config.ts"],
   "exclude": ["node_modules", ".output"]

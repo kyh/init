@@ -16,13 +16,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { z } from "zod";
 
-import { authClient } from "@/lib/auth-client";
-import { useAppForm } from "@/lib/form";
+import { authClient } from "#/lib/auth-client.ts";
+import { useAppForm } from "#/lib/form.ts";
 import { ROLES, roleSchema } from "@repo/permissions";
 import {
   invalidateOrganization,
   useOrganization,
-} from "@/app/(dashboard)/dashboard/[slug]/_components/use-organization";
+} from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
 const MAX_INVITES = 5;
 

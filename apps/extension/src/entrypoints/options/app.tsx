@@ -5,7 +5,7 @@ import { Label } from "@repo/ui/components/label";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Save, ExternalLink } from "lucide-react";
 
-import { apiBaseUrlItem } from "@/lib/storage";
+import { apiBaseUrlItem } from "#/lib/storage.ts";
 
 const parseAppUrl = (value: string) => {
   const url = new URL(value);
