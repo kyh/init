@@ -59,7 +59,6 @@
     "postcss": "^8.5.33",
     "schema-dts": "^2.1.0",
     "tailwindcss": "catalog:",
-    "tsx": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {
