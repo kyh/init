@@ -12,7 +12,7 @@
     "seed": "dotenv -e ../../.env.database -e ../../.env -- node src/seed.ts",
     "sign-in-code": "dotenv -e ../../.env.database -e ../../.env -- node src/sign-in-code.ts",
     "test": "dotenv -e ../../.env.database -- pnpm test:node",
-    "test:node": "POSTGRES_URL=${TEST_POSTGRES_URL:-postgresql://placeholder@127.0.0.1:5432/placeholder} node --test --test-concurrency=1 'src/**/*.test.ts'",
+    "test:node": "POSTGRES_URL=${TEST_POSTGRES_URL:-postgresql://placeholder@127.0.0.1:5432/placeholder} node --test --test-concurrency=1 \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

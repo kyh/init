@@ -85,7 +85,7 @@ Every docs page is also machine-readable - useful when your users' AI tools read
 
 - **`/llms.txt`** - flat index of every page with canonical URLs (`src/app/llms.txt/route.ts`)
 - **`Accept: text/markdown`** - requesting the home page, any docs page, or `/about`, `/contact`, `/privacy`, `/terms` with this header returns markdown instead of HTML (unknown paths get a markdown 404). `src/proxy.ts` negotiates the request (`src/lib/agent/accept.ts`) and rewrites it to the `/api/markdown` handler, which serves it with an `x-markdown-tokens` size hint. Negotiated responses carry `Vary: Accept`, and an `Accept` that rules out both HTML and markdown gets a `406`
-- **Content-Signal** - `robots.txt` declares how AI systems may use the content (`src/app/robots.txt/route.ts`)
+- **Content-Signal** - `robots.txt` declares how AI systems may use the content (`src/app/robots.ts`)
 
 ```bash
 curl -H "Accept: text/markdown" https://your-domain.com/docs/build/crud
