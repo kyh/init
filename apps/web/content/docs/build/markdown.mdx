@@ -85,7 +85,7 @@ Every docs page is also machine-readable - useful when your users' AI tools read
 
 - **`/llms.txt`** - flat index of every page with canonical URLs (`src/app/llms.txt/route.ts`)
 - **`Accept: text/markdown`** - requesting the home page, any docs page, or `/about`, `/contact`, `/privacy`, `/terms` with this header returns markdown instead of HTML (unknown paths get a markdown 404). `src/proxy.ts` negotiates the request (`src/lib/agent/accept.ts`) and rewrites it to the `/api/markdown` handler, which serves it with an `x-markdown-tokens` size hint. Negotiated responses carry `Vary: Accept`, and an `Accept` that rules out both HTML and markdown gets a `406`
-- **Content-Signal** - `robots.txt` declares how AI systems may use the content (`src/app/robots.txt/route.ts`)
+- **Content-Signal** - `robots.txt` declares how AI systems may use the content (`src/app/robots.ts`)
 - **`/mcp`** - a stateless MCP server (Streamable HTTP, `src/app/mcp/route.ts`) with two read-only tools, `docs_search` and `docs_get`, so an agent in Claude, ChatGPT or Cursor reads these docs as tools. Each tool is an oRPC procedure tagged `mcp.tool` and registered by `@orpc/mcp`'s `McpRegistrar` on a fresh `McpServer` per request; add one the same way. It needs no sign-in: a tool that acts for a person needs OAuth first (better-auth's OAuth provider plugin). `pnpm smoke` runs MCPJam's conformance suites against it on both protocol eras (`scripts/mcp-conformance.ts`)
 
 ```bash
