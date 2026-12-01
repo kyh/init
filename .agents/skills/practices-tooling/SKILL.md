@@ -13,11 +13,11 @@ How this repo does it, and the public guide each choice follows. Each row is a c
 
 ## pnpm
 
-| Practice                                                                                                                                                       | Where                 | Upstream                                                                                                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| One default catalog holds every version two or more workspaces share. `catalogPrune` drops an entry no manifest uses.                                          | `pnpm-workspace.yaml` | [Settings: catalogPrune](https://pnpm.io/settings/other#catalogprune)                                                   |
-| Releases wait 24 hours. The age is set explicitly, which makes it strict: pnpm fails rather than fall back to a too-new version.                               | `pnpm-workspace.yaml` | [Settings: minimumReleaseAgeStrict](https://pnpm.io/settings/dependency-resolution#minimumreleaseagestrict)             |
-| An exception is an exact version under `minimumReleaseAgeExclude`. `minimumReleaseAgeExcludePrune` drops it once the lockfile no longer resolves that version. | `pnpm-workspace.yaml` | [Settings: minimumReleaseAgeExcludePrune](https://pnpm.io/settings/dependency-resolution#minimumreleaseageexcludeprune) |
+| Practice                                                                                                                                                                             | Where                 | Upstream                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| One default catalog holds every version two or more workspaces share, and `tsx`, which the root declares for every workspace to run. `catalogPrune` drops an entry no manifest uses. | `pnpm-workspace.yaml` | [Settings: catalogPrune](https://pnpm.io/settings/other#catalogprune)                                                   |
+| Releases wait 24 hours. The age is set explicitly, which makes it strict: pnpm fails rather than fall back to a too-new version.                                                     | `pnpm-workspace.yaml` | [Settings: minimumReleaseAgeStrict](https://pnpm.io/settings/dependency-resolution#minimumreleaseagestrict)             |
+| An exception is an exact version under `minimumReleaseAgeExclude`. `minimumReleaseAgeExcludePrune` drops it once the lockfile no longer resolves that version.                       | `pnpm-workspace.yaml` | [Settings: minimumReleaseAgeExcludePrune](https://pnpm.io/settings/dependency-resolution#minimumreleaseageexcludeprune) |
 
 ## Turborepo
 
