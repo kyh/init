@@ -14,7 +14,7 @@ The preload exposes `window.desktopBridge`, one function per command and event a
 
 ## Updates and packaging
 
-Updates stay off until `publish` is configured in `electron-builder.yml`, which makes it write the `app-update.yml` main looks for (`apps/web/content/docs/launch/deployment.mdx`). The shell targets macOS and Windows, not Linux. CI packs it unsigned and keeps the bundles as artifacts: `.github/workflows/desktop-release.yml` the Mac's zip and the Windows installer, only on a published release and by hand (`gh workflow run desktop-release.yml --ref <branch>`), since a macOS runner bills about ten times a Linux one and a Windows runner twice.
+Updates stay off until `publish` is configured in `electron-builder.yml`, which makes it write the `app-update.yml` main looks for (`apps/web/content/docs/launch/deployment.mdx`). The shell targets macOS and Windows, not Linux. Releases are packed on the owner's machine, never in CI: `pnpm -F @repo/desktop package`, signed with the Developer ID found there.
 
 ## Verifying
 
