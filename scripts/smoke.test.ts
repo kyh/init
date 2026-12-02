@@ -7,6 +7,8 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { ContractClient } from "@repo/contract";
 import { z } from "zod";
 
+import { mcpConformance } from "./mcp-conformance.ts";
+
 const BASE_URL = (
   process.env.SMOKE_URL ?? `http://localhost:${process.env.PORT ?? "3000"}`
 ).replace(/\/$/u, "");
@@ -181,6 +183,12 @@ describe(`smoke → ${BASE_URL}`, () => {
       !remaining.todos.some((row) => row.id === todo.id),
       "todo.delete left the row behind",
     );
+  });
+
+  test("/mcp passes MCPJam conformance on both protocol eras", async () => {
+    const failed = await mcpConformance(url("/mcp"));
+
+    assert.deepEqual(failed, [], `MCPJam failed on ${failed.join(", ")}`);
   });
 
   test("the authenticated dashboard renders the seeded todos", async () => {

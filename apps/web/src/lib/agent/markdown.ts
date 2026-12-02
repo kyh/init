@@ -16,6 +16,11 @@ export const agentLinks = [
   { description: "every public URL", title: "Sitemap", url: absoluteUrl("/sitemap.xml") },
   { description: "REST API description", title: "OpenAPI", url: absoluteUrl("/openapi.json") },
   {
+    description: "MCP server: search and read the docs",
+    title: "MCP",
+    url: absoluteUrl("/mcp"),
+  },
+  {
     description: "RFC 9727 API catalog",
     title: "API catalog",
     url: absoluteUrl("/.well-known/api-catalog"),

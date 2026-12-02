@@ -20,7 +20,9 @@
   },
   "dependencies": {
     "@better-auth/stripe": "catalog:",
+    "@modelcontextprotocol/server": "catalog:",
     "@orpc/client": "catalog:",
+    "@orpc/mcp": "catalog:",
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/tanstack-query": "catalog:",

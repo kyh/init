@@ -54,7 +54,7 @@ Static gate (mirrors CI — run before every commit):
 pnpm verify           # typecheck · lint · format · knip · test
 ```
 
-Smoke gate (also in CI) — drives a **running** server end-to-end: health, seeded sign-in, the todo lifecycle through oRPC, and the authenticated dashboard render. It fails naming the step that broke:
+Smoke gate (also in CI) — drives a **running** server end-to-end: health, seeded sign-in, the todo lifecycle through oRPC, MCPJam's conformance suites against `/mcp` on both MCP protocol eras (`@mcpjam/cli` fetched by `pnpm dlx`), and the authenticated dashboard render. It fails naming the step that broke:
 
 ```sh
 pnpm dev:web &        # or a production build: pnpm -F @repo/web build && pnpm -F @repo/web start
@@ -204,5 +204,5 @@ cd packages/ui && pnpm dlx shadcn@latest add <component>
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
 - `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace
 - `apps/web/content/docs` — full docs (served at `/docs`, and as raw markdown per page)
-- `/llms.txt`, `/.well-known/api-catalog`, `/openapi.json` — machine-readable surfaces · `apps/web/src/lib/agent` — their builders + the trust pages
+- `/llms.txt`, `/.well-known/api-catalog`, `/openapi.json`, `/mcp` — machine-readable surfaces · `apps/web/src/lib/agent` — their builders + the trust pages
 - `packages/service/src/auth/auth.ts` — auth config · `packages/service/src/env.ts` — server env · `packages/db/src/drizzle-schema.ts` — app tables · `packages/service/src/seed.ts` — the seed

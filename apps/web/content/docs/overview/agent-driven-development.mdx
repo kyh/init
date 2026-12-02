@@ -1,7 +1,7 @@
 ---
 title: "Agent-Driven Development"
 description: "How a coding agent provisions, drives and verifies Init end to end, from a cold clone to a proven change"
-modified: 2026-11-26
+modified: 2026-11-30
 ---
 
 Init is built to be driven end-to-end by a coding agent — from a cold clone to a verified, running feature — without a human babysitting each step. This page is that workflow; [`AGENTS.md`](https://github.com/kyh/init/blob/main/AGENTS.md) at the repo root is the same guide your agent reads in-context.
@@ -96,6 +96,7 @@ Setup and verification are the runnable half of Init's agent story. The rest is 
 - **`llms.txt`** and **markdown negotiation** — the docs as machine-readable text
 - **`/.well-known/api-catalog`** — endpoint discovery, including the `/api/health` probe
 - **`/openapi.json`** — the API as an OpenAPI 3.1 document, callable over REST at `/api/v1`
+- **`/mcp`** — an MCP server whose tools search and read the docs ([Markdown for Agents](/docs/build/markdown#markdown-for-agents))
 - **[Agent wiki](/docs/build/agent-wiki)** — an optional OpenWiki job that keeps a generated map current
 
 See [Local Development](/docs/overview/local-development) for the human day-to-day workflow.

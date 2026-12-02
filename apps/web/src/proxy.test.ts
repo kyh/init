@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NextRequest } from "next/server.js";
 
-import { proxy } from "./proxy.ts";
+import { config, proxy } from "./proxy.ts";
 
 const APP_ORIGIN = "http://localhost:3000";
 
@@ -68,5 +68,24 @@ describe("dashboard gate", () => {
       response.headers.get("location"),
       `${APP_ORIGIN}/auth/login?nextPath=%2Fdashboard%2Facme%2Fmembers%3Ftab%3Da`,
     );
+  });
+});
+
+describe("matcher", () => {
+  const negotiated = config.matcher.flatMap((entry) =>
+    entry instanceof Object && "source" in entry ? [entry.source] : [],
+  );
+
+  const source = new RegExp(`^${negotiated.join("|")}$`, "u");
+
+  test("negotiates pages", () => {
+    assert.match("/docs/build/crud", source);
+    assert.match("/", source);
+  });
+
+  test("leaves single-representation endpoints alone", () => {
+    for (const path of ["/mcp", "/llms.txt", "/openapi.json", "/api/rpc"]) {
+      assert.doesNotMatch(path, source);
+    }
   });
 });
