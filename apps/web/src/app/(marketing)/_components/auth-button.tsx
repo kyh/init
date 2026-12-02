@@ -12,14 +12,14 @@ const buttonClassName = cn(
 );
 
 export const AuthButton = () => {
-  const { data, isPending } = authClient.useActiveOrganization();
+  const { data, isPending } = authClient.useSession();
 
   if (isPending) {
     return <span className={cn(buttonClassName, "pointer-events-none animate-pulse")} />;
   }
 
   return data ? (
-    <Link className={buttonClassName} href={`/dashboard/${data.slug}`}>
+    <Link className={buttonClassName} href="/dashboard">
       Dashboard
     </Link>
   ) : (
