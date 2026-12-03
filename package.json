@@ -37,13 +37,13 @@
     "@repo/contract": "workspace:*",
     "@types/node": "catalog:",
     "dotenv-cli": "^11.1.0",
-    "knip": "^6.48.0",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.95.0",
-    "oxlint-tsgolint": "^7.0.2008",
+    "knip": "^6.50.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "turbo": "^2.11.13",
     "typescript": "catalog:",
-    "ultracite": "^8.3.1",
+    "ultracite": "^8.3.2",
     "zod": "catalog:"
   },
   "devEngines": {
@@ -56,5 +56,5 @@
   "engines": {
     "node": "26.x"
   },
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.25.1"
 }
