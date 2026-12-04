@@ -28,13 +28,13 @@
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
-    "postgres": "^4.1.1"
+    "postgres": "^4.2.0"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "drizzle-kit": "1.0.0-rc.6",
-    "supabase": "^3.3.0",
+    "supabase": "^3.5.0",
     "typescript": "catalog:"
   }
 }
