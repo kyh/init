@@ -49,7 +49,7 @@ joinWaitlist.mutateAsync({ email });
 Or with `onError`/`onSuccess` per call site - the todo list passes both:
 
 ```tsx
-// _components/todo-list.tsx
+// _components/use-todos.ts
 const queryClient = useQueryClient();
 
 const onError = (error: { message: string }) => toast.error(error.message);
@@ -102,7 +102,7 @@ Use `mutate` for event handlers. Use `mutateAsync` only when a caller awaits com
 Each mutation invalidates the queries it changed, in its own `onSuccess`. The todo list refetches its org's list after every write:
 
 ```tsx
-// _components/todo-list.tsx
+// _components/use-todos.ts
 const invalidateTodos = () =>
   queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) });
 
@@ -149,11 +149,13 @@ TanStack Query tracks in-flight state; the UI just reads it:
   Add
 </Button>;
 
-// Per-row spinner: match the in-flight variables to this row
+// Per-row spinner: match the in-flight variables to this row (use-todos.ts → pending(id))
 const isDeleting = deleteTodo.isPending && deleteTodo.variables.id === todo.id;
 ```
 
-`mutation.variables` holds the input of the in-flight call - that's how one `useMutation` instance drives per-row states in a list.
+`mutation.variables` holds the input of the in-flight call - that's how one `useMutation` instance drives per-row states in a list. Gate a row's controls on its own pending write, not on `updateTodo.isPending`, or toggling one row locks every other.
+
+A feature hook owns its mutations and hands the component a small interface instead of the mutation objects: `useTodos(slug)` returns `{ todos, create, rename, toggle, remove, pending, creating }`, and each action validates, toasts and invalidates inside. The component keeps only its drafts.
 
 Don't mirror a request in `useState` flags: the mutation's `status` (`idle` → `pending` → `success` | `error`) already is that state machine, and it resets itself on failure. Two rules cover the rest:
 
@@ -161,9 +163,9 @@ Don't mirror a request in `useState` flags: the mutation's `status` (`idle` → 
 - **A mutation that leaves the page stays busy through `success`.** Stripe checkout, the billing portal and GitHub sign-in redirect after resolving, so their buttons read `isPending || isSuccess`; otherwise the button flickers back to life before the browser navigates.
 
 ```tsx
-// invitation-actions.tsx
-const respond = useRespondToInvitation(props); // useMutation((choice: "accept" | "decline") => …)
-const pending = respond.isPending || respond.isSuccess ? respond.variables : undefined;
+// invitation-actions.tsx: one useMutation((choice: "accept" | "decline") => …) behind the hook
+const { respond, pending } = useRespondToInvitation(props);
+// inside the hook: pending = mutation.isPending || mutation.isSuccess ? mutation.variables : undefined
 
 <Button loading={pending === "accept"} disabled={pending !== undefined}>
   Accept
@@ -184,16 +186,14 @@ toast.promise(joinWaitlist.mutateAsync({ email }), {
   error: "Failed to join waitlist",
 });
 
-// Confirm destructive actions (todo-list.tsx)
-alertDialog.open(`Delete "${todo.title}"?`, {
+// Confirm destructive actions (use-todos.ts)
+alertDialog.confirm({
+  title: `Delete "${todo.title}"?`,
   description: "This action cannot be undone.",
-  action: {
-    label: "Delete",
-    onClick: async () => {
-      await deleteTodo.mutateAsync({ slug, id: todo.id });
-    },
+  confirmLabel: "Delete",
+  onConfirm: async () => {
+    await deleteTodo.mutateAsync({ slug, id: todo.id });
   },
-  cancel: { label: "Cancel" },
 });
 ```
 

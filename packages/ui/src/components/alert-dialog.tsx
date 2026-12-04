@@ -4,12 +4,8 @@ import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 
 import { cn } from "cn";
-import { alertDialogReducer } from "#/components/alert-dialog-machine.ts";
-import type {
-  AlertDialogChoice,
-  AlertDialogEvent,
-  AlertDialogMachine,
-} from "#/components/alert-dialog-machine.ts";
+import { confirmDialogReducer } from "#/components/alert-dialog-machine.ts";
+import type { ConfirmDialogEvent, ConfirmDialogState } from "#/components/alert-dialog-machine.ts";
 import { Button } from "#/components/button.tsx";
 
 const AlertDialog = ({ ...props }: AlertDialogPrimitive.Root.Props) => (
@@ -146,44 +142,34 @@ export {
   AlertDialogTrigger,
 };
 
-/**
- * Imperative global alert dialog. Call `alertDialog.open(title, options)` from
- * anywhere; render <GlobalAlertDialog /> once at the root.
- */
-export interface AlertState {
+export interface ConfirmOptions {
   title: React.ReactNode;
   description?: React.ReactNode;
-  action?: {
-    hidden?: boolean;
-    label?: React.ReactNode;
-    onClick?: () => void | Promise<void>;
-  };
-  cancel?: {
-    hidden?: boolean;
-    label?: React.ReactNode;
-    onClick?: () => void | Promise<void>;
-  };
+  /** The confirm button's label. Defaults to "Confirm". */
+  confirmLabel?: React.ReactNode;
+  /** Runs on confirm. Resolving closes the dialog; throwing keeps it open for another try. */
+  onConfirm: () => void | Promise<void>;
 }
 
 type Listener = () => void;
 
 const listeners = new Set<Listener>();
 
-const initialAlertDialog: AlertDialogMachine<AlertState> = {
-  content: { title: "" },
+const initialConfirmDialog: ConfirmDialogState<ConfirmOptions> = {
+  confirming: false,
+  content: null,
   open: false,
-  pending: null,
 };
 
-const alertDialogStore = {
-  dispatch: (event: AlertDialogEvent<AlertState>) => {
-    const next = alertDialogReducer(alertDialogStore.state, event);
+const store = {
+  dispatch: (event: ConfirmDialogEvent<ConfirmOptions>) => {
+    const next = confirmDialogReducer(store.state, event);
 
-    if (next === alertDialogStore.state) {
+    if (next === store.state) {
       return false;
     }
 
-    alertDialogStore.state = next;
+    store.state = next;
 
     for (const listener of listeners) {
       listener();
@@ -191,8 +177,8 @@ const alertDialogStore = {
 
     return true;
   },
-  getSnapshot: () => alertDialogStore.state,
-  state: initialAlertDialog,
+  getSnapshot: () => store.state,
+  state: initialConfirmDialog,
   subscribe: (listener: Listener) => {
     listeners.add(listener);
 
@@ -202,42 +188,44 @@ const alertDialogStore = {
   },
 };
 
-export const alertDialog = {
-  close: () => {
-    alertDialogStore.dispatch({ type: "close" });
-  },
-  open: (title: React.ReactNode, options: Omit<AlertState, "title">) => {
-    alertDialogStore.dispatch({ content: { title, ...options }, type: "open" });
-  },
-};
+const confirm = async () => {
+  const { content } = store.state;
 
-const choose = async (choice: AlertDialogChoice) => {
-  const { content } = alertDialogStore.state;
-
-  if (!alertDialogStore.dispatch({ choice, type: "start" })) {
+  if (content === null || !store.dispatch({ type: "confirm" })) {
     return;
   }
 
   let ok = true;
 
   try {
-    await content[choice]?.onClick?.();
+    await content.onConfirm();
   } catch {
     ok = false;
   }
 
-  alertDialogStore.dispatch({ ok, type: "finish" });
+  store.dispatch({ ok, type: "settle" });
+};
+
+const dismiss = () => {
+  store.dispatch({ type: "dismiss" });
+};
+
+/**
+ * Imperative confirm dialog: `alertDialog.confirm({ title, onConfirm })` from anywhere; render
+ * `<GlobalAlertDialog />` once at the root. Report errors from `onConfirm` yourself (a mutation's
+ * `onError`); the dialog only decides whether to close.
+ */
+export const alertDialog = {
+  confirm: (options: ConfirmOptions) => {
+    store.dispatch({ content: options, type: "open" });
+  },
 };
 
 export const GlobalAlertDialog = () => {
-  const {
-    open,
-    pending,
-    content: alertState,
-  } = React.useSyncExternalStore(
-    alertDialogStore.subscribe,
-    alertDialogStore.getSnapshot,
-    alertDialogStore.getSnapshot,
+  const { open, confirming, content } = React.useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getSnapshot,
   );
 
   return (
@@ -245,41 +233,29 @@ export const GlobalAlertDialog = () => {
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
-          void choose("cancel");
+          dismiss();
         }
       }}
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{alertState.title}</AlertDialogTitle>
+          <AlertDialogTitle>{content?.title}</AlertDialogTitle>
         </AlertDialogHeader>
-        {alertState.description === undefined ? null : (
-          <AlertDialogDescription>{alertState.description}</AlertDialogDescription>
+        {content?.description === undefined ? null : (
+          <AlertDialogDescription>{content.description}</AlertDialogDescription>
         )}
         <AlertDialogFooter>
-          {alertState.action?.hidden === true ? null : (
-            <Button
-              onClick={() => {
-                void choose("action");
-              }}
-              loading={pending === "action"}
-              disabled={pending !== null}
-            >
-              {alertState.action?.label ?? "Confirm"}
-            </Button>
-          )}
-          {alertState.cancel?.hidden === true ? null : (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void choose("cancel");
-              }}
-              loading={pending === "cancel"}
-              disabled={pending !== null}
-            >
-              {alertState.cancel?.label ?? "Close"}
-            </Button>
-          )}
+          <Button
+            onClick={() => {
+              void confirm();
+            }}
+            loading={confirming}
+          >
+            {content?.confirmLabel ?? "Confirm"}
+          </Button>
+          <Button variant="secondary" onClick={dismiss} disabled={confirming}>
+            Cancel
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

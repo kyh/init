@@ -17,7 +17,7 @@ type InvitationResponse = "accept" | "decline";
 const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationActionsProps) => {
   const router = useRouter();
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: async (response: InvitationResponse) =>
       response === "accept"
         ? await authClient.organization.acceptInvitation({
@@ -47,17 +47,21 @@ const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationAc
       );
     },
   });
+
+  return {
+    pending: mutation.isPending || mutation.isSuccess ? mutation.variables : undefined,
+    respond: mutation.mutate,
+  };
 };
 
 export const InvitationActions = (props: InvitationActionsProps) => {
-  const respond = useRespondToInvitation(props);
-  const pending = respond.isPending || respond.isSuccess ? respond.variables : undefined;
+  const { respond, pending } = useRespondToInvitation(props);
 
   return (
     <div className="grid gap-2">
       <Button
         onClick={() => {
-          respond.mutate("accept");
+          respond("accept");
         }}
         loading={pending === "accept"}
         disabled={pending !== undefined}
@@ -67,7 +71,7 @@ export const InvitationActions = (props: InvitationActionsProps) => {
       <Button
         variant="outline"
         onClick={() => {
-          respond.mutate("decline");
+          respond("decline");
         }}
         loading={pending === "decline"}
         disabled={pending !== undefined}

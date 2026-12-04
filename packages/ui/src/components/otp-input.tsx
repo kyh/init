@@ -7,7 +7,7 @@ import { cn } from "cn";
 
 import {
   initialOtpState,
-  isReadyToVerify,
+  isOtpEditable,
   otpCellTone,
   otpReducer,
   sanitizeOtp,
@@ -43,6 +43,7 @@ type VisualPhase = "idle" | "error" | "success";
 const LIVE_MESSAGE: Record<OtpPhase["status"], string> = {
   error: "Wrong code, the field will clear. Try again.",
   idle: "",
+  pending: "",
   success: "Code verified.",
   verifying: "Checking code.",
 };
@@ -133,10 +134,14 @@ const OTPInput = ({
   const sanitize = (raw: string) =>
     sanitizeOtp(raw, { length, normalize: normalizeValue, validationType });
 
-  const [state, dispatch] = useReducer(otpReducer, sanitize(defaultValue), initialOtpState);
+  const [state, dispatch] = useReducer(
+    otpReducer,
+    { length, value: sanitize(defaultValue) },
+    initialOtpState,
+  );
+
   const { value, phase } = state;
   const visual = visualPhase(phase);
-  const editable = phase.status === "idle";
 
   const inputRef = useRef<HTMLInputElement>(null);
   const reducedMotion = useReducedMotion();
@@ -190,20 +195,6 @@ const OTPInput = ({
     onSuccess?.(verified);
   });
 
-  const readyToVerify = isReadyToVerify(state, length);
-
-  useEffect(() => {
-    const timer = readyToVerify
-      ? window.setTimeout(() => {
-          dispatch({ type: "verify", value });
-        }, VERIFY_DELAY_MS)
-      : undefined;
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [readyToVerify, value]);
-
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
@@ -216,7 +207,12 @@ const OTPInput = ({
       }
     };
 
-    if (phase.status === "verifying") {
+    if (phase.status === "pending") {
+      const candidate = value;
+      timer = window.setTimeout(() => {
+        dispatch({ type: "verify", value: candidate });
+      }, VERIFY_DELAY_MS);
+    } else if (phase.status === "verifying") {
       void settle(value);
     } else if (phase.status === "error") {
       timer = window.setTimeout(() => {
@@ -247,7 +243,7 @@ const OTPInput = ({
         <motion.div className="relative flex gap-[var(--otp-gap)]" {...rowMotion(visual)}>
           {Array.from({ length }, (_, index) => {
             const char = value[index];
-            const tone = otpCellTone(state, index, length);
+            const tone = otpCellTone(state, index);
 
             return (
               <div
@@ -294,7 +290,7 @@ const OTPInput = ({
             aria-busy={phase.status === "verifying" || undefined}
             spellCheck={false}
             autoCorrect="off"
-            readOnly={!editable}
+            readOnly={!isOtpEditable(state)}
             onChange={(event) => {
               dispatch({ type: "input", value: sanitize(event.target.value) });
             }}

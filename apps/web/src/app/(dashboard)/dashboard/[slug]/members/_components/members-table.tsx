@@ -89,28 +89,26 @@ const ActionsDropdown = ({
   const { mutateAsync: updateMemberRole } = useUpdateMemberRole(slug, member.id);
 
   const handleChangeRole = (newRole: string) => {
-    alertDialog.open(`Change ${displayName}'s role?`, {
-      action: {
-        label: "Change",
-        onClick: async () => {
-          await updateMemberRole(newRole);
-        },
-      },
+    alertDialog.confirm({
+      confirmLabel: "Change",
       description: `You are about to change ${displayName}'s role to ${newRole}. This may affect their permissions.`,
+      onConfirm: async () => {
+        await updateMemberRole(newRole);
+      },
+      title: `Change ${displayName}'s role?`,
     });
   };
 
   const { mutateAsync: removeMember } = useRemoveMember(slug, member.id);
 
   const handleRemoveFromOrganization = () => {
-    alertDialog.open(`Remove ${displayName} from the organization?`, {
-      action: {
-        label: "Remove",
-        onClick: async () => {
-          await removeMember();
-        },
-      },
+    alertDialog.confirm({
+      confirmLabel: "Remove",
       description: `You are about to remove ${displayName} from the organization. They will lose access to this organization.`,
+      onConfirm: async () => {
+        await removeMember();
+      },
+      title: `Remove ${displayName} from the organization?`,
     });
   };
 

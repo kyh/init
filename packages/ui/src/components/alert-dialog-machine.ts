@@ -1,48 +1,41 @@
-export type AlertDialogChoice = "action" | "cancel";
-
-export interface AlertDialogMachine<Content> {
+export interface ConfirmDialogState<Content> {
   open: boolean;
-  pending: AlertDialogChoice | null;
-  content: Content;
+  confirming: boolean;
+  /** `null` until the first `open`. */
+  content: Content | null;
 }
 
-export type AlertDialogEvent<Content> =
+export type ConfirmDialogEvent<Content> =
   | { type: "open"; content: Content }
-  | { type: "start"; choice: AlertDialogChoice }
-  | { type: "finish"; ok: boolean }
-  | { type: "close" };
+  | { type: "confirm" }
+  | { type: "settle"; ok: boolean }
+  | { type: "dismiss" };
 
 /**
- * The global alert dialog: `closed` → `open` → `start` (one choice in flight, the other locked) →
- * `finish` closes on success or stays open for another try on failure. `open` replaces the content and
- * drops any choice still in flight, so its late `finish` cannot close the new dialog. Content stays
- * after closing so the exit animation keeps its text.
+ * The global confirm dialog: `open` → `confirm` (runs once; locks both buttons) → `settle` closes on
+ * success or stays open for another try. `dismiss` (Cancel, Escape, backdrop) closes unless a
+ * confirm is running. `open` replaces the content and drops a running confirm, so its late `settle`
+ * cannot close the new dialog. Content stays after closing so the exit animation keeps its text.
  */
-export const alertDialogReducer = <Content>(
-  state: AlertDialogMachine<Content>,
-  event: AlertDialogEvent<Content>,
+export const confirmDialogReducer = <Content>(
+  state: ConfirmDialogState<Content>,
+  event: ConfirmDialogEvent<Content>,
 ) => {
   switch (event.type) {
     case "open": {
-      return { content: event.content, open: true, pending: null };
+      return { confirming: false, content: event.content, open: true };
     }
 
-    case "start": {
-      return state.open && state.pending === null ? { ...state, pending: event.choice } : state;
+    case "confirm": {
+      return state.open && !state.confirming ? { ...state, confirming: true } : state;
     }
 
-    case "finish": {
-      if (state.pending === null) {
-        return state;
-      }
-
-      return { ...state, open: state.open && !event.ok, pending: null };
+    case "settle": {
+      return state.confirming ? { ...state, confirming: false, open: !event.ok } : state;
     }
 
-    case "close": {
-      return state.open || state.pending !== null
-        ? { ...state, open: false, pending: null }
-        : state;
+    case "dismiss": {
+      return state.open && !state.confirming ? { ...state, open: false } : state;
     }
 
     default: {
