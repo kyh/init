@@ -2,6 +2,7 @@ export type OtpValidationType = "numeric" | "alphanumeric";
 
 export type OtpPhase =
   | { status: "idle" }
+  | { status: "pending" }
   | { status: "verifying" }
   | { status: "error" }
   | { status: "success"; value: string };
@@ -12,6 +13,7 @@ interface OtpSelection {
 }
 
 export interface OtpState {
+  length: number;
   value: string;
   selection: OtpSelection;
   focused: boolean;
@@ -48,24 +50,33 @@ export const sanitizeOtp = (
   return options.normalize ? options.normalize(stripped) : stripped;
 };
 
-export const initialOtpState = (value: string) =>
+const typing = (value: string, length: number) =>
+  value.length === length ? { status: "pending" as const } : { status: "idle" as const };
+
+export const initialOtpState = ({ length, value }: { length: number; value: string }) =>
   ({
     focused: false,
-    phase: { status: "idle" },
+    length,
+    phase: typing(value, length),
     selection: EMPTY_SELECTION,
     value,
   }) satisfies OtpState;
 
+/** Whether the field takes input: while typing (`idle`) and during the debounce (`pending`). */
+export const isOtpEditable = (state: OtpState) =>
+  state.phase.status === "idle" || state.phase.status === "pending";
+
 /**
- * The OTP field's lifecycle: `idle` (editable) → `verifying` (read-only while `verify` runs) →
- * `success` (terminal; carries the value handed to `onSuccess`) or `error` → `clear` → `idle`.
+ * The OTP field's lifecycle. Typing is `idle`; a complete value is `pending` (the debounce, still
+ * editable, restarted by each edit) → `verify` → `verifying` (read-only while `verify` runs) →
+ * `success` (terminal; carries the value handed to `onSuccess`) or `error` → `clear` → empty `idle`.
  * Events that don't apply to the current phase return the state unchanged.
  */
 export const otpReducer: (state: OtpState, event: OtpEvent) => OtpState = (state, event) => {
   switch (event.type) {
     case "input": {
-      return state.phase.status === "idle" && event.value !== state.value
-        ? { ...state, value: event.value }
+      return isOtpEditable(state) && event.value !== state.value
+        ? { ...state, phase: typing(event.value, state.length), value: event.value }
         : state;
     }
 
@@ -86,7 +97,7 @@ export const otpReducer: (state: OtpState, event: OtpEvent) => OtpState = (state
     }
 
     case "verify": {
-      return state.phase.status === "idle" && event.value === state.value
+      return state.phase.status === "pending" && event.value === state.value
         ? { ...state, phase: { status: "verifying" } }
         : state;
     }
@@ -118,19 +129,15 @@ export const otpReducer: (state: OtpState, event: OtpEvent) => OtpState = (state
   }
 };
 
-/** Whether the debounce before `verify` should be running. */
-export const isReadyToVerify = (state: OtpState, length: number) =>
-  state.phase.status === "idle" && state.value.length === length;
-
-/** How cell `index` looks: the phase's tone once verifying settles, else caret and selection. */
-export const otpCellTone = (state: OtpState, index: number, length: number) => {
-  const { phase, selection, focused } = state;
+/** How cell `index` looks: the settled tone after `verify`, else caret and selection while editable. */
+export const otpCellTone = (state: OtpState, index: number) => {
+  const { phase, selection, focused, length } = state;
 
   if (phase.status === "error" || phase.status === "success") {
     return phase.status;
   }
 
-  if (!focused || phase.status !== "idle") {
+  if (!focused || !isOtpEditable(state)) {
     return "idle";
   }
 

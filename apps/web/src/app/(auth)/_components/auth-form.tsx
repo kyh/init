@@ -185,8 +185,8 @@ type AuthFormProps = {
   nextPath: string;
 } & React.HTMLAttributes<HTMLDivElement>;
 
-const useGithubSignIn = (callbackURL: string) =>
-  useMutation({
+const useGithubSignIn = (callbackURL: string) => {
+  const mutation = useMutation({
     mutationFn: async () =>
       await authClient.signIn.social({
         callbackURL,
@@ -198,9 +198,12 @@ const useGithubSignIn = (callbackURL: string) =>
     },
   });
 
+  return { redirecting: mutation.isPending || mutation.isSuccess, signIn: mutation.mutate };
+};
+
 export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
   const [step, dispatch] = useReducer(authStepReducer, { step: "email" });
-  const githubSignIn = useGithubSignIn(nextPath);
+  const github = useGithubSignIn(nextPath);
 
   if (step.step === "code") {
     return (
@@ -221,9 +224,9 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
       <Button
         variant="outline"
         type="button"
-        loading={githubSignIn.isPending || githubSignIn.isSuccess}
+        loading={github.redirecting}
         onClick={() => {
-          githubSignIn.mutate();
+          github.signIn();
         }}
       >
         Continue with Github

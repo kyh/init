@@ -42,16 +42,14 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]">) => (
 
 `PageProps` is a global Next generates per route (`next typegen`, run by `pnpm typecheck`), so `params` is typed from the folder path.
 
-The client component consumes it:
+The client component consumes it, through the feature hook beside it:
 
 ```tsx
-// _components/todo-list.tsx
-"use client";
-
+// _components/use-todos.ts (called by the "use client" todo-list.tsx)
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { orpc } from "#/orpc/browser.ts";
 
-export const TodoList = ({ slug }: { slug: string }) => {
+export const useTodos = (slug: string) => {
   const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { slug } }));
   // data is typed and already there - no isLoading branch
 };

@@ -53,14 +53,13 @@ const ActionsDropdown = ({
   const { mutateAsync: cancelInvitation } = useCancelInvitation(slug, invitation.id);
 
   const handleRemoveInvitation = () => {
-    alertDialog.open(`Remove ${invitation.email}'s invite?`, {
-      action: {
-        label: "Remove",
-        onClick: async () => {
-          await cancelInvitation();
-        },
-      },
+    alertDialog.confirm({
+      confirmLabel: "Remove",
       description: `You are about to remove ${invitation.email}'s invite. This will revoke their access to the organization.`,
+      onConfirm: async () => {
+        await cancelInvitation();
+      },
+      title: `Remove ${invitation.email}'s invite?`,
     });
   };
 
