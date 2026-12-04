@@ -4,6 +4,12 @@ import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 
 import { cn } from "cn";
+import { alertDialogReducer } from "#/components/alert-dialog-machine.ts";
+import type {
+  AlertDialogChoice,
+  AlertDialogEvent,
+  AlertDialogMachine,
+} from "#/components/alert-dialog-machine.ts";
 import { Button } from "#/components/button.tsx";
 
 const AlertDialog = ({ ...props }: AlertDialogPrimitive.Root.Props) => (
@@ -145,7 +151,6 @@ export {
  * anywhere; render <GlobalAlertDialog /> once at the root.
  */
 export interface AlertState {
-  open: boolean;
   title: React.ReactNode;
   description?: React.ReactNode;
   action?: {
@@ -162,17 +167,32 @@ export interface AlertState {
 
 type Listener = () => void;
 
-const initialAlertState: AlertState = { open: false, title: "" };
 const listeners = new Set<Listener>();
 
+const initialAlertDialog: AlertDialogMachine<AlertState> = {
+  content: { title: "" },
+  open: false,
+  pending: null,
+};
+
 const alertDialogStore = {
-  emitChange: () => {
+  dispatch: (event: AlertDialogEvent<AlertState>) => {
+    const next = alertDialogReducer(alertDialogStore.state, event);
+
+    if (next === alertDialogStore.state) {
+      return false;
+    }
+
+    alertDialogStore.state = next;
+
     for (const listener of listeners) {
       listener();
     }
+
+    return true;
   },
   getSnapshot: () => alertDialogStore.state,
-  state: initialAlertState,
+  state: initialAlertDialog,
   subscribe: (listener: Listener) => {
     listeners.add(listener);
 
@@ -184,52 +204,48 @@ const alertDialogStore = {
 
 export const alertDialog = {
   close: () => {
-    alertDialogStore.state = { ...alertDialogStore.state, open: false };
-    alertDialogStore.emitChange();
+    alertDialogStore.dispatch({ type: "close" });
   },
-  open: (title: React.ReactNode, options: Omit<AlertState, "open" | "title">) => {
-    alertDialogStore.state = { open: true, title, ...options };
-    alertDialogStore.emitChange();
+  open: (title: React.ReactNode, options: Omit<AlertState, "title">) => {
+    alertDialogStore.dispatch({ content: { title, ...options }, type: "open" });
   },
 };
 
-export const GlobalAlertDialog = () => {
-  const [pending, setPending] = React.useState<"action" | "cancel" | null>(null);
+const choose = async (choice: AlertDialogChoice) => {
+  const { content } = alertDialogStore.state;
 
-  const alertState = React.useSyncExternalStore(
+  if (!alertDialogStore.dispatch({ choice, type: "start" })) {
+    return;
+  }
+
+  let ok = true;
+
+  try {
+    await content[choice]?.onClick?.();
+  } catch {
+    ok = false;
+  }
+
+  alertDialogStore.dispatch({ ok, type: "finish" });
+};
+
+export const GlobalAlertDialog = () => {
+  const {
+    open,
+    pending,
+    content: alertState,
+  } = React.useSyncExternalStore(
     alertDialogStore.subscribe,
     alertDialogStore.getSnapshot,
     alertDialogStore.getSnapshot,
   );
 
-  const run = async (action: "action" | "cancel") => {
-    if (pending) {
-      return;
-    }
-
-    setPending(action);
-
-    let succeeded = true;
-
-    try {
-      await alertState[action]?.onClick?.();
-    } catch {
-      succeeded = false;
-    }
-
-    if (succeeded) {
-      alertDialog.close();
-    }
-
-    setPending(null);
-  };
-
   return (
     <AlertDialog
-      open={alertState.open}
-      onOpenChange={(open) => {
-        if (!open) {
-          void run("cancel");
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          void choose("cancel");
         }
       }}
     >
@@ -244,7 +260,7 @@ export const GlobalAlertDialog = () => {
           {alertState.action?.hidden === true ? null : (
             <Button
               onClick={() => {
-                void run("action");
+                void choose("action");
               }}
               loading={pending === "action"}
               disabled={pending !== null}
@@ -256,7 +272,7 @@ export const GlobalAlertDialog = () => {
             <Button
               variant="secondary"
               onClick={() => {
-                void run("cancel");
+                void choose("cancel");
               }}
               loading={pending === "cancel"}
               disabled={pending !== null}

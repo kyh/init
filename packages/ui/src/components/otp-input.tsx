@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useReducer, useRef } from "react";
 import { motion, MotionConfig, useReducedMotion } from "motion/react";
 
 import { cn } from "cn";
+
+import {
+  initialOtpState,
+  isReadyToVerify,
+  otpCellTone,
+  otpReducer,
+  sanitizeOtp,
+} from "#/components/otp-input-machine.ts";
+import type { OtpPhase, OtpValidationType } from "#/components/otp-input-machine.ts";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
@@ -29,26 +38,17 @@ const OTP_VARS: React.CSSProperties & Record<`--${string}`, string> = {
   "--otp-gap": "0.5rem",
 };
 
-const SANITIZE = {
-  alphanumeric: /[^a-zA-Z0-9]/gu,
-  numeric: /[^0-9]/gu,
-} satisfies Record<"numeric" | "alphanumeric", RegExp>;
+type VisualPhase = "idle" | "error" | "success";
 
-type VerifyState = "idle" | "success" | "error";
-
-const LIVE_MESSAGE: Record<VerifyState, string> = {
+const LIVE_MESSAGE: Record<OtpPhase["status"], string> = {
   error: "Wrong code, the field will clear. Try again.",
   idle: "",
   success: "Code verified.",
+  verifying: "Checking code.",
 };
 
-const idleTone = (selected: boolean, active: boolean) => {
-  if (selected) {
-    return "selected";
-  }
-
-  return active ? "active" : "idle";
-};
+const visualPhase = (phase: OtpPhase) =>
+  phase.status === "error" || phase.status === "success" ? phase.status : "idle";
 
 const CELL_TONE = {
   active: "border-ring bg-input/40 text-foreground ring-3 ring-ring/50",
@@ -56,9 +56,9 @@ const CELL_TONE = {
   idle: "border-input bg-input/40 text-foreground",
   selected: "border-input bg-primary/25 text-foreground",
   success: "border-emerald-500/60 bg-emerald-500/10 text-emerald-500",
-} satisfies Record<"idle" | "active" | "selected" | VerifyState, string>;
+} satisfies Record<"idle" | "active" | "selected" | VisualPhase, string>;
 
-const glyphMotion = (state: VerifyState, index: number) =>
+const glyphMotion = (state: VisualPhase, index: number) =>
   state === "error"
     ? {
         animate: { filter: "blur(2px)", opacity: 0, y: "0.5rem" },
@@ -74,7 +74,7 @@ const glyphMotion = (state: VerifyState, index: number) =>
         transition: { duration: CHAR_IN_S, ease: EASE_OUT },
       };
 
-const rowMotion = (state: VerifyState) => {
+const rowMotion = (state: VisualPhase) => {
   if (state === "error") {
     return { animate: { ...SHAKE_KEYFRAMES, y: 0 }, transition: SHAKE_TRANSITION };
   }
@@ -115,7 +115,7 @@ const OTPInput = ({
 > & {
   length: number;
   defaultValue?: string;
-  validationType?: "numeric" | "alphanumeric";
+  validationType?: OtpValidationType;
   /** Post-sanitize pass, e.g. uppercasing. Applied to typed, pasted and default values alike. */
   normalizeValue?: (value: string) => string;
   /**
@@ -130,47 +130,42 @@ const OTPInput = ({
   group?: boolean;
   className?: string;
 }) => {
-  const sanitize = (raw: string) => {
-    const stripped = raw.replace(SANITIZE[validationType], "").slice(0, length);
+  const sanitize = (raw: string) =>
+    sanitizeOtp(raw, { length, normalize: normalizeValue, validationType });
 
-    return normalizeValue ? normalizeValue(stripped) : stripped;
-  };
-
-  const [value, setValue] = useState(() => sanitize(defaultValue));
-  const [sel, setSel] = useState({ end: 0, start: 0 });
-  const [focused, setFocused] = useState(false);
-  const [state, setState] = useState<VerifyState>("idle");
+  const [state, dispatch] = useReducer(otpReducer, sanitize(defaultValue), initialOtpState);
+  const { value, phase } = state;
+  const visual = visualPhase(phase);
+  const editable = phase.status === "idle";
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const settleTimerRef = useRef<number>(0);
   const reducedMotion = useReducedMotion();
 
-  const collapsed = sel.start === sel.end;
-  const caretCell = Math.min(sel.start, length - 1);
   const groupAt = Math.ceil(length / 2);
 
-  const syncSel = () => {
+  const syncSelection = () => {
     const el = inputRef.current;
 
     if (!el) {
       return;
     }
 
-    const start = el.selectionStart ?? 0;
-    const end = el.selectionEnd ?? 0;
-    setSel((prev) => (prev.start === start && prev.end === end ? prev : { end, start }));
+    dispatch({
+      selection: { end: el.selectionEnd ?? 0, start: el.selectionStart ?? 0 },
+      type: "select",
+    });
   };
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setValue(sanitize(event.target.value));
+  const moveCaretToEnd = () => {
+    const el = inputRef.current;
+    el?.setSelectionRange(value.length, value.length);
+    syncSelection();
   };
 
   const handleMouseDown = (event: React.MouseEvent) => {
     event.preventDefault();
-    const el = inputRef.current;
-    el?.focus({ preventScroll: true });
-    el?.setSelectionRange(value.length, value.length);
-    syncSel();
+    inputRef.current?.focus({ preventScroll: true });
+    moveCaretToEnd();
   };
 
   const runVerify = useEffectEvent(async (candidate: string) => {
@@ -181,82 +176,78 @@ const OTPInput = ({
     }
   });
 
-  const settle = useEffectEvent((result: boolean | string, candidate: string) => {
-    if (result === false) {
-      setState("error");
+  const errorClearDelay = useEffectEvent(() =>
+    reducedMotion === true
+      ? 400
+      : SHAKE_TRANSITION.duration * 1000 + length * STAGGER_S * 1000 + 260,
+  );
 
-      const clearDelay =
-        reducedMotion === true
-          ? 400
-          : SHAKE_TRANSITION.duration * 1000 + length * STAGGER_S * 1000 + 260;
+  const successDelay = useEffectEvent(() =>
+    reducedMotion === true ? 0 : length * FILL_S * 1000 + 500,
+  );
 
-      settleTimerRef.current = window.setTimeout(() => {
-        setValue("");
-        setState("idle");
-        const el = inputRef.current;
-
-        if (el && document.activeElement === el) {
-          el.setSelectionRange(0, 0);
-          syncSel();
-        } else {
-          setSel({ end: 0, start: 0 });
-        }
-      }, clearDelay);
-    } else {
-      setState("success");
-      const successDelay = reducedMotion === true ? 0 : length * FILL_S * 1000 + 500;
-      settleTimerRef.current = window.setTimeout(
-        () => onSuccess?.(result === true ? candidate : result),
-        successDelay,
-      );
-    }
+  const notifySuccess = useEffectEvent((verified: string) => {
+    onSuccess?.(verified);
   });
+
+  const readyToVerify = isReadyToVerify(state, length);
+
+  useEffect(() => {
+    const timer = readyToVerify
+      ? window.setTimeout(() => {
+          dispatch({ type: "verify", value });
+        }, VERIFY_DELAY_MS)
+      : undefined;
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [readyToVerify, value]);
 
   useEffect(() => {
     let cancelled = false;
+    let timer: number | undefined;
 
-    const timer =
-      state === "idle" && value.length === length
-        ? window.setTimeout(async () => {
-            const result = await runVerify(value);
+    const settle = async (candidate: string) => {
+      const result = await runVerify(candidate);
 
-            if (!cancelled) {
-              settle(result, value);
-            }
-          }, VERIFY_DELAY_MS)
-        : undefined;
+      if (!cancelled) {
+        dispatch({ result, type: "settle" });
+      }
+    };
+
+    if (phase.status === "verifying") {
+      void settle(value);
+    } else if (phase.status === "error") {
+      timer = window.setTimeout(() => {
+        dispatch({ type: "clear" });
+      }, errorClearDelay());
+    } else if (phase.status === "success") {
+      const verified = phase.value;
+      timer = window.setTimeout(() => {
+        notifySuccess(verified);
+      }, successDelay());
+    }
 
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [value, state, length]);
-
-  useEffect(
-    () => () => {
-      clearTimeout(settleTimerRef.current);
-    },
-    [],
-  );
+  }, [phase, value]);
 
   return (
     <MotionConfig reducedMotion="user">
       <div
         data-slot="otp-input"
-        data-state={state}
+        data-state={phase.status}
         translate="no"
         className={cn("relative flex flex-col items-center", className)}
         style={OTP_VARS}
       >
-        <motion.div className="relative flex gap-[var(--otp-gap)]" {...rowMotion(state)}>
+        <motion.div className="relative flex gap-[var(--otp-gap)]" {...rowMotion(visual)}>
           {Array.from({ length }, (_, index) => {
             const char = value[index];
-            const active = focused && state === "idle" && collapsed && caretCell === index;
-
-            const selected =
-              focused && state === "idle" && !collapsed && index >= sel.start && index < sel.end;
-
-            const tone = state === "idle" ? idleTone(selected, active) : state;
+            const tone = otpCellTone(state, index, length);
 
             return (
               <div
@@ -268,18 +259,18 @@ const OTPInput = ({
                   CELL_TONE[tone],
                 )}
                 style={
-                  state === "success"
+                  visual === "success"
                     ? { transitionDelay: `${index * FILL_S * 1000}ms` }
                     : undefined
                 }
                 aria-hidden="true"
               >
                 {char !== undefined && char !== "" && (
-                  <motion.span key={char} className="inline-block" {...glyphMotion(state, index)}>
+                  <motion.span key={char} className="inline-block" {...glyphMotion(visual, index)}>
                     {char}
                   </motion.span>
                 )}
-                {active && (char === undefined || char === "") && (
+                {tone === "active" && (char === undefined || char === "") && (
                   <span className="h-5 w-[1.5px] animate-[otp-caret-blink_1.1s_linear_infinite] rounded-[1px] bg-foreground" />
                 )}
               </div>
@@ -299,28 +290,29 @@ const OTPInput = ({
             inputMode={validationType === "numeric" ? "numeric" : "text"}
             autoComplete="one-time-code"
             autoCapitalize={validationType === "alphanumeric" ? "characters" : "off"}
-            aria-invalid={state === "error" || undefined}
+            aria-invalid={phase.status === "error" || undefined}
+            aria-busy={phase.status === "verifying" || undefined}
             spellCheck={false}
             autoCorrect="off"
-            readOnly={state !== "idle"}
-            onChange={handleChange}
-            onSelect={syncSel}
+            readOnly={!editable}
+            onChange={(event) => {
+              dispatch({ type: "input", value: sanitize(event.target.value) });
+            }}
+            onSelect={syncSelection}
             onMouseDown={handleMouseDown}
             onFocus={() => {
-              setFocused(true);
-              const el = inputRef.current;
-              el?.setSelectionRange(value.length, value.length);
-              syncSel();
+              dispatch({ type: "focus" });
+              moveCaretToEnd();
             }}
             onBlur={() => {
-              setFocused(false);
+              dispatch({ type: "blur" });
             }}
             {...props}
           />
         </motion.div>
 
         <span className="sr-only" aria-live="polite">
-          {LIVE_MESSAGE[state]}
+          {LIVE_MESSAGE[phase.status]}
         </span>
       </div>
     </MotionConfig>

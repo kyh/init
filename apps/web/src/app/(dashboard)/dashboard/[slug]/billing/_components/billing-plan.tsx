@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { authClient } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
@@ -31,45 +30,44 @@ const useSubscriptions = (organizationId: string) =>
     queryKey: ["subscriptions", organizationId],
   });
 
+type StripeDestination = "checkout" | "portal";
+
+const useStripeRedirect = (organizationId: string, slug: string) => {
+  const returnUrl = `/dashboard/${slug}/billing`;
+
+  const redirect = useMutation({
+    mutationFn: async (destination: StripeDestination) =>
+      destination === "checkout"
+        ? await authClient.subscription.upgrade({
+            cancelUrl: returnUrl,
+            fetchOptions: { throw: true },
+            plan: "pro",
+            referenceId: organizationId,
+            successUrl: returnUrl,
+          })
+        : await authClient.subscription.billingPortal({
+            fetchOptions: { throw: true },
+            referenceId: organizationId,
+            returnUrl,
+          }),
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+
+  return {
+    go: redirect.mutate,
+    redirecting: redirect.isPending || redirect.isSuccess ? redirect.variables : undefined,
+  };
+};
+
 export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProps) => {
   const { data: subscriptions, isPending } = useSubscriptions(organizationId);
-  const [redirecting, setRedirecting] = useState<"upgrade" | "portal" | null>(null);
-
-  const returnUrl = `/dashboard/${slug}/billing`;
+  const { go, redirecting } = useStripeRedirect(organizationId, slug);
 
   const subscription = subscriptions?.find(
     (sub) => sub.status === "active" || sub.status === "trialing",
   );
-
-  const handleUpgrade = async () => {
-    setRedirecting("upgrade");
-    await authClient.subscription.upgrade({
-      cancelUrl: returnUrl,
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-          setRedirecting(null);
-        },
-      },
-      plan: "pro",
-      referenceId: organizationId,
-      successUrl: returnUrl,
-    });
-  };
-
-  const handlePortal = async () => {
-    setRedirecting("portal");
-    await authClient.subscription.billingPortal({
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-          setRedirecting(null);
-        },
-      },
-      referenceId: organizationId,
-      returnUrl,
-    });
-  };
 
   if (isPending) {
     return <p className="text-muted-foreground text-sm">Loading subscription…</p>;
@@ -99,7 +97,7 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
           {subscription ? (
             <Button
               onClick={() => {
-                void handlePortal();
+                go("portal");
               }}
               loading={redirecting === "portal"}
             >
@@ -108,9 +106,9 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
           ) : (
             <Button
               onClick={() => {
-                void handleUpgrade();
+                go("checkout");
               }}
-              loading={redirecting === "upgrade"}
+              loading={redirecting === "checkout"}
             >
               Upgrade to Pro
             </Button>
@@ -126,21 +124,7 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
 };
 
 export const BillingHistory = ({ organizationId, slug, canManage }: BillingPlanProps) => {
-  const [redirecting, setRedirecting] = useState(false);
-
-  const handlePortal = async () => {
-    setRedirecting(true);
-    await authClient.subscription.billingPortal({
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-          setRedirecting(false);
-        },
-      },
-      referenceId: organizationId,
-      returnUrl: `/dashboard/${slug}/billing`,
-    });
-  };
+  const { go, redirecting } = useStripeRedirect(organizationId, slug);
 
   if (!canManage) {
     return null;
@@ -151,9 +135,9 @@ export const BillingHistory = ({ organizationId, slug, canManage }: BillingPlanP
       <Button
         variant="outline"
         onClick={() => {
-          void handlePortal();
+          go("portal");
         }}
-        loading={redirecting}
+        loading={redirecting === "portal"}
       >
         View invoices in Stripe
       </Button>

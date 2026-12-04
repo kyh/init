@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
+import { useMutation } from "@tanstack/react-query";
 
 import { authClient } from "#/lib/auth-client.ts";
 
@@ -12,66 +12,65 @@ interface InvitationActionsProps {
   organizationSlug: string | null | undefined;
 }
 
-export const InvitationActions = ({ invitationId, organizationSlug }: InvitationActionsProps) => {
+type InvitationResponse = "accept" | "decline";
+
+const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationActionsProps) => {
   const router = useRouter();
-  const [pending, setPending] = useState<"accept" | "decline" | null>(null);
 
-  const handleAccept = async () => {
-    setPending("accept");
-    await authClient.organization.acceptInvitation({
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-          setPending(null);
-        },
-        onSuccess: () => {
-          toast.success("Invitation accepted");
-          router.replace(
-            organizationSlug === null || organizationSlug === undefined
-              ? "/dashboard"
-              : `/dashboard/${organizationSlug}`,
-          );
-        },
-      },
-      invitationId,
-    });
-  };
+  return useMutation({
+    mutationFn: async (response: InvitationResponse) =>
+      response === "accept"
+        ? await authClient.organization.acceptInvitation({
+            fetchOptions: { throw: true },
+            invitationId,
+          })
+        : await authClient.organization.rejectInvitation({
+            fetchOptions: { throw: true },
+            invitationId,
+          }),
+    onError: (error) => {
+      toast.error(error.message);
+    },
+    onSuccess: (_data, response) => {
+      if (response === "decline") {
+        toast.success("Invitation declined");
+        router.replace("/dashboard");
 
-  const handleDecline = async () => {
-    setPending("decline");
-    await authClient.organization.rejectInvitation({
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-          setPending(null);
-        },
-        onSuccess: () => {
-          toast.success("Invitation declined");
-          router.replace("/dashboard");
-        },
-      },
-      invitationId,
-    });
-  };
+        return;
+      }
+
+      toast.success("Invitation accepted");
+      router.replace(
+        organizationSlug === null || organizationSlug === undefined
+          ? "/dashboard"
+          : `/dashboard/${organizationSlug}`,
+      );
+    },
+  });
+};
+
+export const InvitationActions = (props: InvitationActionsProps) => {
+  const respond = useRespondToInvitation(props);
+  const pending = respond.isPending || respond.isSuccess ? respond.variables : undefined;
 
   return (
     <div className="grid gap-2">
       <Button
         onClick={() => {
-          void handleAccept();
+          respond.mutate("accept");
         }}
         loading={pending === "accept"}
-        disabled={pending !== null}
+        disabled={pending !== undefined}
       >
         Accept invitation
       </Button>
       <Button
         variant="outline"
         onClick={() => {
-          void handleDecline();
+          respond.mutate("decline");
         }}
         loading={pending === "decline"}
-        disabled={pending !== null}
+        disabled={pending !== undefined}
       >
         Decline
       </Button>

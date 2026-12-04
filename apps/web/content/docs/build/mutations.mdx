@@ -155,6 +155,23 @@ const isDeleting = deleteTodo.isPending && deleteTodo.variables.id === todo.id;
 
 `mutation.variables` holds the input of the in-flight call - that's how one `useMutation` instance drives per-row states in a list.
 
+Don't mirror a request in `useState` flags: the mutation's `status` (`idle` → `pending` → `success` | `error`) already is that state machine, and it resets itself on failure. Two rules cover the rest:
+
+- **Mutually exclusive actions share one mutation.** Accept and decline on an invitation are one `useMutation` whose variable is the choice; `variables` says which button spins, and `isPending` locks both.
+- **A mutation that leaves the page stays busy through `success`.** Stripe checkout, the billing portal and GitHub sign-in redirect after resolving, so their buttons read `isPending || isSuccess`; otherwise the button flickers back to life before the browser navigates.
+
+```tsx
+// invitation-actions.tsx
+const respond = useRespondToInvitation(props); // useMutation((choice: "accept" | "decline") => …)
+const pending = respond.isPending || respond.isSuccess ? respond.variables : undefined;
+
+<Button loading={pending === "accept"} disabled={pending !== undefined}>
+  Accept
+</Button>;
+```
+
+Client-only state with several moving parts - steps, phases, timers - is the other kind of machine: a pure reducer, covered in the UI practices (`otp-input-machine.ts`, `alert-dialog-machine.ts`).
+
 ## Feedback and Confirmation
 
 Patterns from the reference components:
