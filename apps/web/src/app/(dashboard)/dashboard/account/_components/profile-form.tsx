@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import {
   Field,
@@ -12,6 +12,7 @@ import {
 } from "@repo/ui/components/field";
 import { Input } from "@repo/ui/components/input";
 import { toast } from "@repo/ui/components/sonner";
+import { useMutation } from "@tanstack/react-query";
 import { ImageIcon } from "lucide-react";
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
@@ -21,12 +22,60 @@ import { authClient } from "#/lib/auth-client.ts";
 
 const avatarResponseSchema = z.object({ url: z.string() });
 
+type ToastId = string | number | undefined;
+
 interface ProfileFormProps {
   user: Session["user"];
 }
 
+const formDataOf = (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return formData;
+};
+
+const storeProfileImage = async (file: File | null) => {
+  const response =
+    file === null
+      ? await fetch("/api/account/avatar", { method: "DELETE" })
+      : await fetch("/api/account/avatar", { body: formDataOf(file), method: "POST" });
+
+  if (!response.ok) {
+    throw new Error(file === null ? "Failed to remove profile image" : await response.text());
+  }
+
+  return file === null ? "" : avatarResponseSchema.parse(await response.json()).url;
+};
+
+const useProfileImage = () => {
+  const router = useRouter();
+
+  return useMutation({
+    mutationFn: async (file: File | null) =>
+      await authClient.updateUser({
+        fetchOptions: { throw: true },
+        image: await storeProfileImage(file),
+      }),
+    onError: (error, _file, toastId: ToastId) => {
+      toast.error(error.message, { id: toastId });
+    },
+    onMutate: (file) => (file === null ? undefined : toast.loading("Uploading profile image...")),
+    onSuccess: (_data, file, toastId: ToastId) => {
+      toast.success(
+        file === null
+          ? "Profile image removed successfully"
+          : "Profile image uploaded successfully",
+        { id: toastId },
+      );
+      router.refresh();
+    },
+  });
+};
+
 export const ProfileForm = ({ user }: ProfileFormProps) => {
-  const [isUploadingProfileImage, setIsUploadingProfileImage] = useState(false);
+  const profileImage = useProfileImage();
+  const imageAction = profileImage.isPending ? profileImage.variables : undefined;
 
   const form = useAppForm({
     defaultValues: {
@@ -51,72 +100,6 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
       }),
     },
   });
-
-  const handleProfileImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    setIsUploadingProfileImage(true);
-    const id = toast.loading("Uploading profile image...");
-
-    const formData = new FormData();
-    formData.append("file", file);
-    const response = await fetch("/api/account/avatar", { body: formData, method: "POST" });
-
-    if (!response.ok) {
-      toast.error(await response.text(), { id });
-      setIsUploadingProfileImage(false);
-
-      return;
-    }
-
-    const { url } = avatarResponseSchema.parse(await response.json());
-    await authClient.updateUser({
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message, { id });
-        },
-        onResponse: () => {
-          setIsUploadingProfileImage(false);
-        },
-        onSuccess: () => {
-          toast.success("Profile image uploaded successfully", { id });
-        },
-      },
-      image: url,
-    });
-  };
-
-  const removeProfileImage = async () => {
-    setIsUploadingProfileImage(true);
-
-    const response = await fetch("/api/account/avatar", { method: "DELETE" });
-
-    if (!response.ok) {
-      toast.error("Failed to remove profile image");
-      setIsUploadingProfileImage(false);
-
-      return;
-    }
-
-    await authClient.updateUser({
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-        },
-        onResponse: () => {
-          setIsUploadingProfileImage(false);
-        },
-        onSuccess: () => {
-          toast.success("Profile image removed successfully");
-        },
-      },
-      image: "",
-    });
-  };
 
   const image = user.image ?? "";
   const hasImage = image !== "";
@@ -155,14 +138,20 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
             className="sr-only"
             type="file"
             onChange={(event) => {
-              void handleProfileImageChange(event);
+              const file = event.target.files?.[0];
+              event.target.value = "";
+
+              if (file) {
+                profileImage.mutate(file);
+              }
             }}
-            disabled={isUploadingProfileImage}
+            disabled={profileImage.isPending}
           />
           <div className="flex gap-2">
             <Button
               variant="secondary"
-              loading={isUploadingProfileImage}
+              loading={imageAction instanceof File}
+              disabled={profileImage.isPending}
               nativeButton={false}
               // oxlint-disable-next-line label-has-associated-control -- associated with the file input above via htmlFor
               render={<label htmlFor="profile-image-upload" />}
@@ -173,9 +162,10 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
               <Button
                 variant="ghost"
                 onClick={() => {
-                  void removeProfileImage();
+                  profileImage.mutate(null);
                 }}
-                disabled={isUploadingProfileImage}
+                loading={imageAction === null}
+                disabled={profileImage.isPending}
               >
                 Remove
               </Button>

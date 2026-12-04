@@ -17,6 +17,7 @@
     "generate": "wxt prepare",
     "typecheck": "tsc --noEmit",
     "postinstall": "wxt prepare",
+    "test": "node --test \"src/**/*.test.ts\"",
     "with-env": "dotenv -e ../../.env --"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",

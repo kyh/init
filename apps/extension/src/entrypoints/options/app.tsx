@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useReducer } from "react";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
@@ -6,81 +6,55 @@ import { Spinner } from "@repo/ui/components/spinner";
 import { Save, ExternalLink } from "lucide-react";
 
 import { apiBaseUrlItem } from "#/lib/storage.ts";
-
-const parseAppUrl = (value: string) => {
-  const url = new URL(value);
-
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error("Use an http:// or https:// application URL");
-  }
-
-  return url.origin;
-};
+import { initialSettingsState, parseAppUrl, settingsReducer } from "./settings-machine.ts";
 
 const App = () => {
-  const [apiBaseUrl, setApiBaseUrl] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const [message, setMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
+  const [state, dispatch] = useReducer(settingsReducer, initialSettingsState);
 
   useEffect(() => {
     const loadSettings = async () => {
-      setIsLoading(true);
-
       try {
-        const savedApiBaseUrl = await apiBaseUrlItem.getValue();
-        setApiBaseUrl(savedApiBaseUrl);
+        dispatch({ type: "loaded", url: await apiBaseUrlItem.getValue() });
       } catch {
-        setMessage({
-          text: "Failed to load settings",
-          type: "error",
-        });
+        dispatch({ type: "loadFailed" });
       }
-
-      setIsLoading(false);
     };
 
     void loadSettings();
   }, []);
 
-  const handleSave = async () => {
-    setIsSaving(true);
-    setMessage(null);
-
-    try {
-      const normalizedUrl = parseAppUrl(apiBaseUrl);
-      await apiBaseUrlItem.setValue(normalizedUrl);
-
-      setApiBaseUrl(normalizedUrl);
-      setMessage({
-        text: "Settings saved successfully",
-        type: "success",
-      });
-    } catch (error) {
-      setMessage({
-        text: error instanceof Error ? error.message : "Failed to save settings",
-        type: "error",
-      });
-    }
-
-    setIsSaving(false);
-  };
-
-  const openWebApp = () => {
-    void browser.tabs.create({ url: apiBaseUrl });
-  };
-
-  if (isLoading) {
+  if (state.status === "loading") {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Spinner className="text-muted-foreground size-6" />
       </div>
     );
   }
+
+  const { draft, saved } = state;
+  const notice = state.status === "editing" ? state.notice : null;
+  const saving = state.status === "saving";
+
+  const handleSave = async () => {
+    dispatch({ type: "save" });
+
+    try {
+      const normalizedUrl = parseAppUrl(draft);
+      await apiBaseUrlItem.setValue(normalizedUrl);
+      dispatch({ type: "saved", url: normalizedUrl });
+    } catch (error) {
+      dispatch({
+        message: error instanceof Error ? error.message : "Failed to save settings",
+        type: "saveFailed",
+      });
+    }
+  };
+
+  const openWebApp = () => {
+    if (saved !== null) {
+      void browser.tabs.create({ url: saved });
+    }
+  };
 
   return (
     <div className="bg-background min-h-screen p-8">
@@ -96,9 +70,10 @@ const App = () => {
             <Input
               id="apiBaseUrl"
               type="url"
-              value={apiBaseUrl}
+              value={draft}
+              readOnly={saving}
               onChange={(e) => {
-                setApiBaseUrl(e.target.value);
+                dispatch({ draft: e.target.value, type: "edit" });
               }}
               placeholder="http://localhost:3000"
             />
@@ -108,15 +83,15 @@ const App = () => {
             </p>
           </div>
 
-          {message && (
+          {notice && (
             <div
               className={`rounded-md p-3 text-sm ${
-                message.type === "success"
+                notice.tone === "success"
                   ? "bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-400"
                   : "bg-destructive/10 text-destructive"
               }`}
             >
-              {message.text}
+              {notice.text}
             </div>
           )}
 
@@ -125,12 +100,12 @@ const App = () => {
               onClick={() => {
                 void handleSave();
               }}
-              loading={isSaving}
+              loading={saving}
             >
               <Save className="size-4" />
               Save Settings
             </Button>
-            <Button variant="outline" onClick={openWebApp}>
+            <Button variant="outline" onClick={openWebApp} disabled={saved === null}>
               <ExternalLink className="size-4" />
               Open in Tab
             </Button>

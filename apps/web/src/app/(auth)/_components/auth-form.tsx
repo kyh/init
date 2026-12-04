@@ -1,16 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useReducer } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
 import { OTPInput } from "@repo/ui/components/otp-input";
 import { toast } from "@repo/ui/components/sonner";
+import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { z } from "zod";
 
 import { authClient } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
+import { unreachable } from "#/lib/unreachable.ts";
 
 const CODE_LENGTH = 6;
 
@@ -33,6 +35,26 @@ const sendCode = async (email: string) => {
   }
 
   return error === null;
+};
+
+type AuthStep = { step: "email" } | { step: "code"; email: string };
+
+type AuthStepEvent = { type: "codeSent"; email: string } | { type: "changeEmail" };
+
+const authStepReducer: (state: AuthStep, event: AuthStepEvent) => AuthStep = (state, event) => {
+  switch (event.type) {
+    case "codeSent": {
+      return { email: event.email, step: "code" };
+    }
+
+    case "changeEmail": {
+      return state.step === "code" ? { step: "email" } : state;
+    }
+
+    default: {
+      return unreachable(event);
+    }
+  }
 };
 
 const EmailStep = ({ onSent }: { onSent: (email: string) => void }) => {
@@ -92,17 +114,15 @@ const CodeStep = ({
   onBack: () => void;
 }) => {
   const router = useRouter();
-  const [resending, setResending] = useState(false);
 
-  const resend = async () => {
-    setResending(true);
-
-    if (await sendCode(email)) {
-      toast.success(`Sent a new code to ${email}`);
-    }
-
-    setResending(false);
-  };
+  const resend = useMutation({
+    mutationFn: async () => await sendCode(email),
+    onSuccess: (sent) => {
+      if (sent) {
+        toast.success(`Sent a new code to ${email}`);
+      }
+    },
+  });
 
   return (
     <div className="grid gap-4">
@@ -149,9 +169,9 @@ const CodeStep = ({
           variant="link"
           size="sm"
           type="button"
-          loading={resending}
+          loading={resend.isPending}
           onClick={() => {
-            void resend();
+            resend.mutate();
           }}
         >
           Resend code
@@ -165,34 +185,31 @@ type AuthFormProps = {
   nextPath: string;
 } & React.HTMLAttributes<HTMLDivElement>;
 
+const useGithubSignIn = (callbackURL: string) =>
+  useMutation({
+    mutationFn: async () =>
+      await authClient.signIn.social({
+        callbackURL,
+        fetchOptions: { throw: true },
+        provider: "github",
+      }),
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+
 export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
-  const [submittingGithub, setSubmittingGithub] = useState(false);
-  const [email, setEmail] = useState<string>();
+  const [step, dispatch] = useReducer(authStepReducer, { step: "email" });
+  const githubSignIn = useGithubSignIn(nextPath);
 
-  const handleAuthWithGithub = async () => {
-    setSubmittingGithub(true);
-    await authClient.signIn.social({
-      callbackURL: nextPath,
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-        },
-        onResponse: () => {
-          setSubmittingGithub(false);
-        },
-      },
-      provider: "github",
-    });
-  };
-
-  if (email !== undefined) {
+  if (step.step === "code") {
     return (
       <div className={cn("grid gap-6", className)} {...props}>
         <CodeStep
-          email={email}
+          email={step.email}
           nextPath={nextPath}
           onBack={() => {
-            setEmail(undefined);
+            dispatch({ type: "changeEmail" });
           }}
         />
       </div>
@@ -204,9 +221,9 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
       <Button
         variant="outline"
         type="button"
-        loading={submittingGithub}
+        loading={githubSignIn.isPending || githubSignIn.isSuccess}
         onClick={() => {
-          void handleAuthWithGithub();
+          githubSignIn.mutate();
         }}
       >
         Continue with Github
@@ -219,7 +236,11 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
           <span className="bg-background text-muted-foreground px-2">Or</span>
         </div>
       </div>
-      <EmailStep onSent={setEmail} />
+      <EmailStep
+        onSent={(email) => {
+          dispatch({ email, type: "codeSent" });
+        }}
+      />
     </div>
   );
 };
