@@ -7,6 +7,7 @@ import { mcp, McpRegistrar } from "@orpc/mcp";
 import { ORPCError, os } from "@orpc/server";
 import { z } from "zod";
 
+import { refuseUnknownArguments } from "#/lib/agent/mcp-arguments.ts";
 import { MCP_SEARCH_LIMIT, mcpInstructions, searchDocs } from "#/lib/agent/mcp-docs.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 import { getLLMText, source } from "#/lib/source.ts";
@@ -78,7 +79,7 @@ const router = {
     .handler(({ input }) => ({ pages: searchDocs(docEntries(), input.query, input.limit) })),
 };
 
-const registrar = new McpRegistrar(router);
+const registrar = new McpRegistrar(router, { clientInterceptors: [refuseUnknownArguments] });
 
 const handler = createMcpHandler(async () => {
   const server = new McpServer(
