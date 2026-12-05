@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import type { DocEntry } from "./mcp-docs.ts";
-import { searchDocs } from "./mcp-docs.ts";
+import { MCP_SEARCH_LIMIT, searchDocs, searchGuidance } from "./mcp-docs.ts";
 
 const docs: DocEntry[] = [
   { description: "Sign in by an emailed code.", path: "build/auth", title: "Auth" },
@@ -33,5 +33,28 @@ describe("searchDocs", () => {
 
   test("matches regardless of case and punctuation", () => {
     assert.deepEqual(pathsOf(searchDocs(docs, "SIGN-IN!", 10)), ["build/auth"]);
+  });
+});
+
+describe("searchGuidance", () => {
+  test("says nothing when every match was returned", () => {
+    assert.equal(searchGuidance(3, 10), undefined);
+    assert.equal(searchGuidance(10, 10), undefined);
+  });
+
+  test("suggests other words when nothing matched", () => {
+    assert.match(searchGuidance(0, 10) ?? "", /^No page matched\./u);
+  });
+
+  test("names the limit that would return every match", () => {
+    assert.equal(
+      searchGuidance(14, 10),
+      "4 more pages matched. Call again with limit 14 to see them, or narrow the query.",
+    );
+  });
+
+  test("asks for a narrower query when more matched than one call returns", () => {
+    assert.match(searchGuidance(MCP_SEARCH_LIMIT + 1, 10) ?? "", /Narrow the query/u);
+    assert.match(searchGuidance(MCP_SEARCH_LIMIT + 1, MCP_SEARCH_LIMIT) ?? "", /Narrow the query/u);
   });
 });
