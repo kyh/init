@@ -44,4 +44,22 @@ export const searchDocs = (docs: readonly DocEntry[], query: string | undefined,
     .map(({ doc }) => doc);
 };
 
+const moreGuidance = (matched: number, limit: number) =>
+  limit < MCP_SEARCH_LIMIT && matched <= MCP_SEARCH_LIMIT
+    ? `${matched - limit} more pages matched. Call again with limit ${matched} to see them, or narrow the query.`
+    : "More pages matched than one call returns. Narrow the query to find the page you need.";
+
+/**
+ * `docs_search`'s guidance, from how many pages matched (counted up to one past
+ * `MCP_SEARCH_LIMIT`) and the `limit` asked for: what to try when none did or more did than were
+ * returned, and nothing otherwise.
+ */
+export const searchGuidance = (matched: number, limit: number) => {
+  if (matched === 0) {
+    return "No page matched. Try other words, or call docs_search with no query to list every page.";
+  }
+
+  return matched > limit ? moreGuidance(matched, limit) : undefined;
+};
+
 export const mcpInstructions = `${siteConfig.name} is a TypeScript starter for web, mobile, extension and desktop apps on one typed stack. Use docs_search to find the page that covers a task (setup, auth, the API, the database, deploys), then docs_get for that page as Markdown. Start a project from the template with \`gh repo create my-app --template kyh/init --clone\`, then \`pnpm install && pnpm bootstrap --yes\`.`;

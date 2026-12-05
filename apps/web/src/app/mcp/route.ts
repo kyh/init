@@ -4,11 +4,17 @@ import {
   originValidationResponse,
 } from "@modelcontextprotocol/server";
 import { mcp, McpRegistrar } from "@orpc/mcp";
-import { ORPCError, os } from "@orpc/server";
+import { os } from "@orpc/server";
 import { z } from "zod";
 
 import { refuseUnknownArguments } from "#/lib/agent/mcp-arguments.ts";
-import { MCP_SEARCH_LIMIT, mcpInstructions, searchDocs } from "#/lib/agent/mcp-docs.ts";
+import {
+  MCP_SEARCH_LIMIT,
+  mcpInstructions,
+  searchDocs,
+  searchGuidance,
+} from "#/lib/agent/mcp-docs.ts";
+import { guidance, guideErrors, toolError } from "#/lib/agent/mcp-guidance.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 import { getLLMText, source } from "#/lib/source.ts";
 
@@ -41,13 +47,22 @@ const router = {
           .describe('The page\'s path, copied from a docs_search result, e.g. "build/queries"'),
       }),
     )
+    .output(
+      z.object({
+        guidance,
+        markdown: z.string().describe("The page's content as Markdown"),
+        url: z.string().describe("The page on the web, to cite or link"),
+      }),
+    )
     .handler(async ({ input }) => {
       const page = source.getPage(input.path.split("/").filter(Boolean));
 
       if (!page) {
-        throw new ORPCError("NOT_FOUND", {
-          message: `No docs page at ${input.path}. docs_search lists them.`,
-        });
+        throw toolError(
+          "NOT_FOUND",
+          `No docs page at ${input.path}.`,
+          "Call docs_search with what the page covers, then call docs_get with a path it returns.",
+        );
       }
 
       return { markdown: await getLLMText(page), url: `${siteConfig.url}${page.url}` };
@@ -76,10 +91,31 @@ const router = {
           .describe('What the page covers, e.g. "sign in" or "push the schema"'),
       }),
     )
-    .handler(({ input }) => ({ pages: searchDocs(docEntries(), input.query, input.limit) })),
+    .output(
+      z.object({
+        guidance,
+        pages: z.array(
+          z.object({
+            description: z.string(),
+            path: z.string().describe("What docs_get takes"),
+            title: z.string(),
+          }),
+        ),
+      }),
+    )
+    .handler(({ input }) => {
+      const found = searchDocs(docEntries(), input.query, MCP_SEARCH_LIMIT + 1);
+
+      return {
+        guidance: searchGuidance(found.length, input.limit),
+        pages: found.slice(0, input.limit),
+      };
+    }),
 };
 
-const registrar = new McpRegistrar(router, { clientInterceptors: [refuseUnknownArguments] });
+const registrar = new McpRegistrar(router, {
+  clientInterceptors: [guideErrors, refuseUnknownArguments],
+});
 
 const handler = createMcpHandler(async () => {
   const server = new McpServer(
