@@ -12,7 +12,6 @@ coverage
 .next/
 out/
 next-env.d.ts
-.source
 
 # wxt build output
 .output/
