@@ -2,6 +2,7 @@ import type { User } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
 import { stripe } from "@better-auth/stripe";
+import { COMMAND_CLIENT_ID, COMMAND_DEVICE_PATH } from "@repo/contract/command/command-sign-in";
 import { ac, roles, hasPermission } from "@repo/permissions";
 import { FALLBACK_ORGANIZATION_SLUG, slugify } from "@repo/permissions/slug";
 import { db } from "@repo/db/drizzle-client";
@@ -9,7 +10,15 @@ import { session as sessionSchema, user as userSchema } from "@repo/db/drizzle-s
 import { betterAuth, logger } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware, formCsrfMiddleware } from "better-auth/api";
-import { admin, emailOTP, genericOAuth, oAuthProxy, organization } from "better-auth/plugins";
+import {
+  admin,
+  bearer,
+  deviceAuthorization,
+  emailOTP,
+  genericOAuth,
+  oAuthProxy,
+  organization,
+} from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
 import { Stripe } from "stripe";
 
@@ -152,6 +161,13 @@ const createAuth = () =>
         productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
       }),
       expo(),
+      bearer(),
+      deviceAuthorization({
+        expiresIn: "10m",
+        interval: "5s",
+        validateClient: (clientId) => clientId === COMMAND_CLIENT_ID,
+        verificationUri: COMMAND_DEVICE_PATH,
+      }),
       emailOTP({
         sendVerificationOTP: async ({ email, otp, type }) => {
           if (type !== "sign-in" || !sendsEmail) {
@@ -217,6 +233,7 @@ const createAuth = () =>
       nextCookies(),
     ],
     rateLimit: {
+      customRules: { "/device/token": { max: 20, window: 60 } },
       enabled: true,
       max: 10,
       storage: "database",

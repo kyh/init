@@ -8,7 +8,7 @@
     },
     "build": {
       "dependsOn": ["^topo"],
-      "outputs": [".next/**", "!.next/cache/**", ".output/**"]
+      "outputs": [".next/**", "!.next/cache/**", ".output/**", "dist/**"]
     },
     "dev": {
       "dependsOn": ["^dev"],
