@@ -18,7 +18,7 @@ const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
     notFound();
   }
 
-  const MDXContent = page.data.body;
+  const { body: MDXContent, toc } = await page.data.load();
 
   const jsonLdScript = serializeJsonLd(
     buildDocGraph({
@@ -31,7 +31,7 @@ const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
   );
 
   return (
-    <DocsPage toc={page.data.toc} full={page.data.full}>
+    <DocsPage toc={toc} full={page.data.full}>
       {/* oxlint-disable-next-line react/no-danger -- JSON-LD must be inline script text; serializeJsonLd escapes `<` */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript }} />
       <DocsTitle>{page.data.title}</DocsTitle>
