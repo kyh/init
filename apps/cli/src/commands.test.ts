@@ -198,6 +198,20 @@ describe("signing in", () => {
     assert.ok(said.join("\n").includes("doesn't take the sign-in"));
     assert.strictEqual(await readHeld(credentialsPath(env)), null);
   });
+
+  it("keeps the sign-in when the site can't say whose it is yet", async () => {
+    const { call, env, said } = await harness({
+      "GET /api/auth/get-session": () => new Response(null, { status: 503 }),
+      "POST /api/auth/device/code": () => Response.json(ASKED),
+      "POST /api/auth/device/token": () =>
+        Response.json({ access_token: BEARER, token_type: "Bearer" }),
+    });
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 0);
+    assert.ok(said.join("\n").includes("whoami"));
+    const held = await readHeld(credentialsPath(env));
+    assert.strictEqual(held?.bearer, BEARER);
+  });
 });
 
 describe("signing out", () => {
