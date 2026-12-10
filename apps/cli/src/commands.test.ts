@@ -167,6 +167,68 @@ describe("signing in", () => {
     assert.ok(said.join("\n").includes("turned down"));
     assert.strictEqual(await readHeld(credentialsPath(env)), null);
   });
+
+  it("slows down when the site limits its polls", async () => {
+    let polls = 0;
+
+    const { call, waited } = await harness({
+      "POST /api/auth/device/code": () => Response.json(ASKED),
+      "POST /api/auth/device/token": () => {
+        polls += 1;
+
+        return polls === 1
+          ? new Response(null, { status: 429 })
+          : Response.json({ access_token: BEARER, token_type: "Bearer" });
+      },
+    });
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 0);
+    assert.deepStrictEqual(waited, [5000, 10_000]);
+  });
+
+  it("keeps nothing when the site doesn't take the bearer it granted", async () => {
+    const { call, env, said } = await harness({
+      "GET /api/auth/get-session": () => Response.json(null),
+      "POST /api/auth/device/code": () => Response.json(ASKED),
+      "POST /api/auth/device/token": () =>
+        Response.json({ access_token: BEARER, token_type: "Bearer" }),
+    });
+
+    assert.strictEqual(await call("sign-in", "--site", SITE), 1);
+    assert.ok(said.join("\n").includes("doesn't take the sign-in"));
+    assert.strictEqual(await readHeld(credentialsPath(env)), null);
+  });
+});
+
+describe("signing out", () => {
+  it("ends the sign-in on the site and forgets it here", async () => {
+    const ended: (string | null)[] = [];
+
+    const { call, env, said, signedIn } = await harness({
+      "POST /api/auth/sign-out": (request) => {
+        ended.push(request.headers.get("authorization"));
+
+        return Response.json({ success: true });
+      },
+    });
+
+    await signedIn();
+    assert.strictEqual(await call("sign-out"), 0);
+    assert.deepStrictEqual(ended, [`Bearer ${BEARER}`]);
+    assert.ok(!said.join("\n").includes("only this computer"));
+    assert.strictEqual(await readHeld(credentialsPath(env)), null);
+  });
+
+  it("says only this computer forgets when the site refuses to end it", async () => {
+    const { call, env, said, signedIn } = await harness({
+      "POST /api/auth/sign-out": () => new Response(null, { status: 500 }),
+    });
+
+    await signedIn();
+    assert.strictEqual(await call("sign-out"), 0);
+    assert.ok(said.join("\n").includes("only this computer"));
+    assert.strictEqual(await readHeld(credentialsPath(env)), null);
+  });
 });
 
 describe("the contract's procedures as commands", () => {

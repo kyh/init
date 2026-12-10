@@ -233,6 +233,7 @@ const createAuth = () =>
       nextCookies(),
     ],
     rateLimit: {
+      customRules: { "/device/token": { max: 20, window: 60 } },
       enabled: true,
       max: 10,
       storage: "database",
