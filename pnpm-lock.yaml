@@ -252,9 +252,15 @@ catalogs:
     better-auth:
       specifier: ^1.7.30
       version: 1.7.30
+    citty:
+      specifier: ^0.2.2
+      version: 0.2.2
     cn:
       specifier: ^0.5.2
       version: 0.5.2
+    consola:
+      specifier: ^3.4.2
+      version: 3.4.2
     drizzle-orm:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
@@ -354,6 +360,45 @@ importers:
       ultracite:
         specifier: ^8.3.2
         version: 8.3.2(oxfmt@0.82.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+
+  apps/cli:
+    devDependencies:
+      '@kyh/tsconfig':
+        specifier: 'catalog:'
+        version: 1.4.0(typescript@7.0.2)
+      '@orpc/client':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.55
+      '@orpc/contract':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.55
+      '@orpc/openapi':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.55
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.55
+      '@repo/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      citty:
+        specifier: 'catalog:'
+        version: 0.2.2
+      consola:
+        specifier: 'catalog:'
+        version: 3.4.2
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
       zod:
         specifier: 'catalog:'
         version: 4.6.7

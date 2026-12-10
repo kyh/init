@@ -1,7 +1,7 @@
 ---
 title: "Folder Structure"
 description: "The Turborepo layout: four apps, shared packages, and the rule that packages never depend on apps"
-modified: 2026-11-26
+modified: 2026-12-10
 ---
 
 Init is a Turborepo monorepo with clear separation between applications and shared packages. Apps consume packages; packages never depend on apps.
@@ -14,7 +14,8 @@ init/
 │   ├── web/               # Next.js 16 web app
 │   ├── mobile/            # Expo mobile app
 │   ├── extension/         # Chrome extension (WXT)
-│   └── desktop/           # Electron desktop app
+│   ├── desktop/           # Electron desktop app
+│   └── cli/               # The command: the contract's procedures from a shell
 ├── packages/
 │   ├── permissions/       # Client-safe auth helpers: role permissions, slugify
 │   ├── contract/          # oRPC contract: procedure inputs, outputs, errors
@@ -112,6 +113,25 @@ apps/desktop/
 ├── electron.vite.config.ts  # main and preload bundles, and the packaged web app URL
 └── electron-builder.yml     # identifier, targets, the update feed
 ```
+
+### Command (`apps/cli/`)
+
+Another client of the contract, like the web and mobile apps: every procedure with an OpenAPI `summary` is a command named by its path (`todo.list` is `init-cli todo-list --slug acme`), its flags read from the procedure's input schema, its answer printed as JSON or one value by `--field`. It signs in with better-auth's device authorization: `init-cli sign-in` shows a code and opens `/auth/device`, where a signed-in person allows it, and keeps the session token it gets in `~/.config/init-cli/credentials.json` (0600), sent as `Authorization: Bearer` to `/api/orpc`. A fork renames the command in `src/product.ts`, `bin` and `vite.config.ts`, and the client ID in `@repo/contract/command/command-sign-in`.
+
+```
+apps/cli/src/
+├── main.ts            # process arguments in, an exit code out
+├── commands.ts        # sign-in, sign-out, whoami, tools, a procedure's command, the exit codes
+├── command-tools.ts   # the contract's procedures that have a summary, with their inputs
+├── tool-args.ts       # a procedure's flags, and the flags given into its input
+├── device-sign-in.ts  # asking for a code and waiting until it is allowed
+├── api-link.ts        # the oRPC link to /api/orpc, with the bearer
+├── credentials.ts     # the one file the sign-in is kept in
+├── output.ts          # an answer printed whole or by --field
+└── product.ts         # the command's name, version, default site and user agent
+```
+
+The desktop app and the command never talk to each other: both are clients of the deployed site. An app whose work must run on the person's machine (an agent's runs, a relay to a local database) moves that work into its own package with a JSON-RPC method table and runs it outside Electron's main process: in a `utilityProcess` when only the app ships it, or as the command's `serve` spawned over stdio when the command ships it too (kyh/idlebiz).
 
 ## Shared Packages (`packages/`)
 

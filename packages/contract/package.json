@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./base": "./src/base.ts",
     "./client/query-retry": "./src/client/query-retry.ts",
+    "./command/command-sign-in": "./src/command/command-sign-in.ts",
     "./organization/organization-schema": "./src/organization/organization-schema.ts",
     "./todo/todo-schema": "./src/todo/todo-schema.ts",
     "./waitlist/waitlist-schema": "./src/waitlist/waitlist-schema.ts"

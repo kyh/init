@@ -26,7 +26,9 @@ catalog:
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.3.1
   better-auth: ^1.7.30
+  citty: ^0.2.2
   cn: ^0.5.2
+  consola: ^3.4.2
   drizzle-orm: 1.0.0-rc.6
   lucide-react: ^1.88.0
   motion: ^15.0.1

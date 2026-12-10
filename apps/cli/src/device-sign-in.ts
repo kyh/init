@@ -1,0 +1,168 @@
+import { COMMAND_CLIENT_ID } from "@repo/contract/command/command-sign-in";
+import { z } from "zod";
+
+import { COMMAND } from "./product.ts";
+
+const DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";
+
+const SLOW_DOWN_SECONDS = 5;
+
+export class SignInError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SignInError";
+  }
+}
+
+export interface Network {
+  readonly fetch: typeof fetch;
+  readonly userAgent: string;
+  readonly wait: (ms: number) => Promise<void>;
+}
+
+const askedSchema = z.object({
+  device_code: z.string().min(1),
+  expires_in: z.number().positive(),
+  interval: z.number().positive().catch(SLOW_DOWN_SECONDS),
+  user_code: z.string().min(1),
+  verification_uri: z.url(),
+  verification_uri_complete: z.url(),
+});
+
+export type DeviceAsk = z.infer<typeof askedSchema>;
+
+const grantedSchema = z.object({ access_token: z.string().min(1) });
+
+const refusedSchema = z.object({ error: z.string(), error_description: z.string().optional() });
+
+const sessionSchema = z.object({ user: z.object({ email: z.string() }) }).nullable();
+
+const authUrl = (site: string, route: string) => new URL(`/api/auth${route}`, site);
+
+const bodyOf = async (response: Response) => {
+  try {
+    const body: unknown = await response.json();
+
+    return body;
+  } catch {
+    return null;
+  }
+};
+
+export const askDeviceCode = async (network: Network, site: string) => {
+  const response = await network.fetch(authUrl(site, "/device/code"), {
+    body: new URLSearchParams({ client_id: COMMAND_CLIENT_ID }),
+    headers: { "user-agent": network.userAgent },
+    method: "POST",
+  });
+
+  const asked = askedSchema.safeParse(await bodyOf(response));
+
+  if (!response.ok || !asked.success) {
+    throw new SignInError(`${site} didn't offer a sign-in code. Check the address and try again.`);
+  }
+
+  return asked.data;
+};
+
+type Polled =
+  | { readonly kind: "granted"; readonly bearer: string }
+  | { readonly kind: "pending" | "slow-down" | "denied" | "expired" }
+  | { readonly kind: "refused"; readonly code: string };
+
+const BY_CODE = {
+  access_denied: { kind: "denied" },
+  authorization_pending: { kind: "pending" },
+  expired_token: { kind: "expired" },
+  server_error: { kind: "pending" },
+  slow_down: { kind: "slow-down" },
+} satisfies Record<string, Polled>;
+
+const isKnownCode = (code: string): code is keyof typeof BY_CODE => Object.hasOwn(BY_CODE, code);
+
+const polledOfCode = (code: string) =>
+  isKnownCode(code) ? BY_CODE[code] : ({ code, kind: "refused" } satisfies Polled);
+
+const pollOnce = async (network: Network, site: string, deviceCode: string) => {
+  const response = await network.fetch(authUrl(site, "/device/token"), {
+    body: JSON.stringify({
+      client_id: COMMAND_CLIENT_ID,
+      device_code: deviceCode,
+      grant_type: DEVICE_GRANT,
+    }),
+    headers: { "content-type": "application/json", "user-agent": network.userAgent },
+    method: "POST",
+  });
+
+  const body = await bodyOf(response);
+  const granted = grantedSchema.safeParse(body);
+
+  if (response.ok && granted.success) {
+    return { bearer: granted.data.access_token, kind: "granted" } satisfies Polled;
+  }
+
+  const refused = refusedSchema.safeParse(body);
+
+  return refused.success
+    ? polledOfCode(refused.data.error)
+    : ({ kind: "pending" } satisfies Polled);
+};
+
+const RAN_OUT = `That sign-in code ran out. Run \`${COMMAND} sign-in\` again.`;
+
+export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk) => {
+  let { expires_in: left, interval } = ask;
+
+  while (left > 0) {
+    // oxlint-disable-next-line no-await-in-loop -- a poll waits its interval before each ask
+    await network.wait(interval * 1000);
+    left -= interval;
+    // oxlint-disable-next-line no-await-in-loop -- each ask decides whether to ask again
+    const polled = await pollOnce(network, site, ask.device_code);
+
+    switch (polled.kind) {
+      case "granted": {
+        return polled.bearer;
+      }
+
+      case "pending": {
+        break;
+      }
+
+      case "slow-down": {
+        interval += SLOW_DOWN_SECONDS;
+        break;
+      }
+
+      case "denied": {
+        throw new SignInError("Signing in was turned down on the site.");
+      }
+
+      case "expired": {
+        throw new SignInError(RAN_OUT);
+      }
+
+      case "refused": {
+        throw new SignInError(
+          `The site refused that sign-in code (${polled.code}). Run \`${COMMAND} sign-in\` again.`,
+        );
+      }
+
+      default: {
+        throw new Error(`unexpected ${String(polled satisfies never)}`);
+      }
+    }
+  }
+
+  throw new SignInError(RAN_OUT);
+};
+
+export const signedInEmail = async (network: Network, site: string, bearer: string) => {
+  const response = await network.fetch(authUrl(site, "/get-session"), {
+    headers: { authorization: `Bearer ${bearer}`, "user-agent": network.userAgent },
+  });
+
+  const session = sessionSchema.safeParse(await bodyOf(response));
+
+  return response.ok && session.success && session.data !== null ? session.data.user.email : null;
+};
