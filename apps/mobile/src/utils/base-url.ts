@@ -1,11 +1,11 @@
 import Constants from "expo-constants";
 
+import { apiUrl } from "./env";
+
 /** Use Metro’s host in development; standalone builds require EXPO_PUBLIC_API_URL. */
 export const getBaseUrl = () => {
-  const productionUrl = process.env.EXPO_PUBLIC_API_URL;
-
-  if (productionUrl !== undefined && productionUrl !== "") {
-    return productionUrl;
+  if (apiUrl !== undefined) {
+    return apiUrl;
   }
 
   const debuggerHost = Constants.expoConfig?.hostUri;

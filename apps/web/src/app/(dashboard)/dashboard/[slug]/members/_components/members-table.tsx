@@ -20,7 +20,7 @@ import { useTable } from "@tanstack/react-table";
 import type { RouterOutputs } from "@repo/contract";
 import type { AutoTableFeatures } from "@repo/ui/components/table";
 import type { ColumnDef } from "@tanstack/react-table";
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 import { hasPermission, ROLES, roleSchema } from "@repo/permissions";
 import { TableRowActions } from "#/app/(dashboard)/dashboard/[slug]/_components/table-row-actions.tsx";
@@ -40,11 +40,10 @@ const useUpdateMemberRole = (slug: string, memberId: string) => {
   return useMutation({
     mutationFn: async (newRole: string) =>
       await authClient.organization.updateMemberRole({
-        fetchOptions: { throw: true },
         memberId,
         role: roleSchema.parse(newRole),
       }),
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(authFailureOf(error).message),
     onSuccess: async () => {
       toast.success("Member role updated successfully");
 
@@ -59,10 +58,9 @@ const useRemoveMember = (slug: string, memberId: string) => {
   return useMutation({
     mutationFn: async () =>
       await authClient.organization.removeMember({
-        fetchOptions: { throw: true },
         memberIdOrEmail: memberId,
       }),
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(authFailureOf(error).message),
     onSuccess: async () => {
       toast.success("Member removed successfully");
 

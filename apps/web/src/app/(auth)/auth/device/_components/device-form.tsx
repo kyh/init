@@ -8,27 +8,29 @@ import { Input } from "@repo/ui/components/input";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation } from "@tanstack/react-query";
 
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 const NOT_A_CODE = "That code isn't waiting to sign in. Run the command's sign-in again.";
 
 type Decision = "allow" | "deny";
 
-const decide = async ({ code, decision }: { code: string; decision: Decision }) => {
-  const userCode = typedCode(code);
-  const { data, error: unread } = await authClient.device({ query: { user_code: userCode } });
+const settle = async (userCode: string, decision: Decision) => {
+  const waiting = await authClient.device({ query: { user_code: userCode } });
 
-  if (unread !== null || data.status !== "pending") {
+  if (waiting.status !== "pending") {
     throw new Error(NOT_A_CODE);
   }
 
-  const { error } =
-    decision === "allow"
-      ? await authClient.device.approve({ userCode })
-      : await authClient.device.deny({ userCode });
+  await (decision === "allow"
+    ? authClient.device.approve({ userCode })
+    : authClient.device.deny({ userCode }));
+};
 
-  if (error !== null) {
-    throw new Error(NOT_A_CODE);
+const decide = async ({ code, decision }: { code: string; decision: Decision }) => {
+  try {
+    await settle(typedCode(code), decision);
+  } catch (error) {
+    throw new Error(NOT_A_CODE, { cause: error });
   }
 
   return decision;
@@ -40,7 +42,7 @@ export const DeviceForm = ({ code: initialCode }: { code: string }) => {
   const mutation = useMutation({
     mutationFn: decide,
     onError: (error) => {
-      toast.error(error.message);
+      toast.error(authFailureOf(error).message);
     },
   });
 

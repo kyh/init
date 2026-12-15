@@ -8,7 +8,7 @@ import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
 import {
   invalidateOrganization,
@@ -35,11 +35,10 @@ const useUpdateOrganization = (slug: string, organizationId: string) => {
           name: data.name,
           slug: slugify(data.slug),
         },
-        fetchOptions: { throw: true },
         organizationId,
       }),
     onError: (error) => {
-      toast.error(error.message);
+      toast.error(authFailureOf(error).message);
     },
     onSuccess: async (updatedOrganization) => {
       toast.success("Organization successfully updated");

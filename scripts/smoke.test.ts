@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { before, describe, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createORPCClient } from "@orpc/client";
@@ -7,13 +6,11 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { ContractClient } from "@repo/contract";
 import { z } from "zod";
 
+import { describeResponse, firstOrganizationSlug, signIn } from "./app-session.ts";
+import { appUrl } from "./env.ts";
 import { mcpConformance } from "./mcp-conformance.ts";
 
-const BASE_URL = (
-  process.env.SMOKE_URL ?? `http://localhost:${process.env.PORT ?? "3000"}`
-).replace(/\/$/u, "");
-
-const EMAIL = "dev@init.local";
+const BASE_URL = appUrl().replace(/\/$/u, "");
 
 const deadline = () => AbortSignal.timeout(15_000);
 
@@ -35,97 +32,39 @@ const link = new RPCLink({
 
 const client: ContractClient = createORPCClient(link);
 
-const describeResponse = async (response: Response) => {
-  const body = await response.text().catch(() => "<unreadable body>");
-  const trimmed = body.replaceAll(/\s+/gu, " ").trim();
+const probeHealth = async () => {
+  try {
+    const response = await fetch(url("/api/health"), { signal: deadline() });
 
-  return `HTTP ${response.status} — ${trimmed.slice(0, 400) || "<empty body>"}`;
+    const body = z
+      .object({ status: z.string().optional() })
+      .catch({})
+      .parse(await response.json());
+
+    return response.ok && body.status === "ok"
+      ? null
+      : `HTTP ${response.status} ${JSON.stringify(body)}`;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
 };
 
-const waitForServer = async () => {
-  const startedAt = performance.now();
-  let lastSeen = "no response at all";
-  let attempts = 0;
+const waitForServer = async (startedAt = performance.now(), attempts = 1) => {
+  const lastSeen = await probeHealth();
 
-  while (performance.now() - startedAt < BOOT_BUDGET_MS) {
-    attempts += 1;
-
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- polls until the server answers
-      const response = await fetch(url("/api/health"), { signal: deadline() });
-
-      const body = z
-        .object({ status: z.string().optional() })
-        .catch({})
-        // oxlint-disable-next-line no-await-in-loop -- polls until the server answers
-        .parse(await response.json());
-
-      if (response.ok && body.status === "ok") {
-        return;
-      }
-
-      lastSeen = `HTTP ${response.status} ${JSON.stringify(body)}`;
-    } catch (error) {
-      lastSeen = error instanceof Error ? error.message : String(error);
-    }
-
-    // oxlint-disable-next-line no-await-in-loop -- polls until the server answers
-    await sleep(250);
+  if (lastSeen === null) {
+    return;
   }
 
-  assert.fail(
-    `server never became healthy at ${BASE_URL} within ${BOOT_BUDGET_MS / 1000}s ` +
-      `(${attempts} attempts) — last saw: ${lastSeen}`,
-  );
-};
-
-const mintSignInCode = () =>
-  execFileSync("pnpm", ["sign-in-code", EMAIL], { encoding: "utf-8" }).trim();
-
-const signIn = async () => {
-  const response = await fetch(url("/api/auth/sign-in/email-otp"), {
-    body: JSON.stringify({ email: EMAIL, otp: mintSignInCode() }),
-    headers: { ...BROWSER_HEADERS, "content-type": "application/json" },
-    method: "POST",
-    signal: deadline(),
-  });
-
-  if (!response.ok) {
+  if (performance.now() - startedAt >= BOOT_BUDGET_MS) {
     assert.fail(
-      `sign-in as ${EMAIL} failed: ${await describeResponse(response)}. ` +
-        "Is the database seeded? (pnpm db:seed)",
+      `server never became healthy at ${BASE_URL} within ${BOOT_BUDGET_MS / 1000}s ` +
+        `(${attempts} attempts) — last saw: ${lastSeen}`,
     );
   }
 
-  const cookies = response.headers.getSetCookie();
-
-  assert.notEqual(cookies.length, 0, "sign-in succeeded but set no session cookie");
-
-  return cookies.map((value) => value.split(";")[0]).join("; ");
-};
-
-const firstOrganizationSlug = async () => {
-  const response = await fetch(url("/api/auth/organization/list"), {
-    headers: { ...BROWSER_HEADERS, cookie },
-    signal: deadline(),
-  });
-
-  if (!response.ok) {
-    assert.fail(`organization list failed: ${await describeResponse(response)}`);
-  }
-
-  const organizations = z
-    .array(z.object({ slug: z.string().optional() }))
-    .parse(await response.json());
-
-  const first = organizations[0]?.slug;
-
-  assert.ok(
-    first !== undefined,
-    "signed-in user has no organization — the seed did not run correctly",
-  );
-
-  return first;
+  await sleep(250);
+  await waitForServer(startedAt, attempts + 1);
 };
 
 const HTML_ENTITIES = new Map([
@@ -147,8 +86,8 @@ describe(`smoke → ${BASE_URL}`, () => {
   before(
     async () => {
       await waitForServer();
-      cookie = await signIn();
-      slug = await firstOrganizationSlug();
+      cookie = await signIn(BASE_URL);
+      slug = await firstOrganizationSlug(BASE_URL, cookie);
     },
     { timeout: BOOT_BUDGET_MS + 30_000 },
   );

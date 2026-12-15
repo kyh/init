@@ -1,9 +1,11 @@
 import type { Config } from "drizzle-kit";
 
-// WARNING: drizzle-kit stalls behind a transaction-mode pooler, so it needs the direct (non-pooling) URL.
-const url = process.env.POSTGRES_URL_NON_POOLING ?? process.env.POSTGRES_URL;
+import { directPostgresUrl } from "./src/env.ts";
 
-if (url === undefined || url === "") {
+// WARNING: drizzle-kit stalls behind a transaction-mode pooler, so it needs the direct (non-pooling) URL.
+const url = directPostgresUrl();
+
+if (url === undefined) {
   throw new Error("Missing POSTGRES_URL");
 }
 

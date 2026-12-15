@@ -264,6 +264,9 @@ catalogs:
     drizzle-orm:
       specifier: 1.0.0-rc.6
       version: 1.0.0-rc.6
+    fast-check:
+      specifier: ^4.11.0
+      version: 4.11.0
     lucide-react:
       specifier: ^1.88.0
       version: 1.88.0
@@ -276,6 +279,9 @@ catalogs:
     next-themes:
       specifier: ^0.4.6
       version: 0.4.6
+    playwright-core:
+      specifier: 1.65.2
+      version: 1.65.2
     react:
       specifier: ^19.3.1
       version: 19.3.1
@@ -327,6 +333,9 @@ importers:
       '@orpc/client':
         specifier: 'catalog:'
         version: 2.0.0-beta.55
+      '@oxlint/plugins':
+        specifier: ^1.81.0
+        version: 1.81.0
       '@repo/contract':
         specifier: workspace:*
         version: link:packages/contract
@@ -351,6 +360,9 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.0.2009
         version: 7.0.2009
+      playwright-core:
+        specifier: 'catalog:'
+        version: 1.65.2
       turbo:
         specifier: ^2.11.14
         version: 2.11.14
@@ -393,6 +405,9 @@ importers:
       consola:
         specifier: 'catalog:'
         version: 3.4.2
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -697,7 +712,7 @@ importers:
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
       playwright-core:
-        specifier: 1.65.2
+        specifier: 'catalog:'
         version: 1.65.2
       postcss:
         specifier: ^8.5.34
@@ -771,12 +786,18 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
+      '@better-fetch/fetch':
+        specifier: ^1.3.3
+        version: 1.3.3
       '@kyh/tsconfig':
         specifier: 'catalog:'
         version: 1.4.0(typescript@7.0.2)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -6083,6 +6104,10 @@ packages:
   extend@3.0.2:
     resolution: {integrity: sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==}
 
+  fast-check@4.11.0:
+    resolution: {integrity: sha512-V4Uc238rhQOdQlc+Gz7JG6SGBtrWnWL8d/6RyiBeCMcNKMhF6DZ0KkAVHJSyNV5r4lA0PmIpZ6iRpTVoz4qjoA==}
+    engines: {node: '>=12.17.0'}
+
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
 
@@ -8175,6 +8200,9 @@ packages:
 
   pure-rand@6.1.0:
     resolution: {integrity: sha512-bVWawvoZoBYpp6yIoQtQXHZjmz35RSVHnUOTefl8Vcjr8snTPY1wnpSPMWekcFwbxI6gtmT7rSYPFvz71ldiOA==}
+
+  pure-rand@8.4.2:
+    resolution: {integrity: sha512-vvuOGgcuPJAirlHvuQw1TrOiw7ptaIXXmIbNuiNOY6lNGJJH49PQ1Kj4nd783nPdQhQdicgOjVI2yI/9BD6/Ng==}
 
   pvtsutils@1.3.6:
     resolution: {integrity: sha512-PLgQXQ6H2FWCaeRak8vvk1GW462lMxB5s3Jm673N82zI4vqtVUPuZdffdZbPDFRoU8kAhItWFtPCWiPpp4/EDg==}
@@ -15548,6 +15576,10 @@ snapshots:
 
   extend@3.0.2: {}
 
+  fast-check@4.11.0:
+    dependencies:
+      pure-rand: 8.4.2
+
   fast-deep-equal@3.1.3: {}
 
   fast-glob@3.3.3:
@@ -17974,6 +18006,8 @@ snapshots:
       once: 1.4.0
 
   pure-rand@6.1.0: {}
+
+  pure-rand@8.4.2: {}
 
   pvtsutils@1.3.6:
     dependencies:

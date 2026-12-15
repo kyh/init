@@ -5,7 +5,7 @@ import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 
 interface BillingPlanProps {
@@ -16,17 +16,8 @@ interface BillingPlanProps {
 
 const useSubscriptions = (organizationId: string) =>
   useQuery({
-    queryFn: async () => {
-      const { data, error } = await authClient.subscription.list({
-        query: { referenceId: organizationId },
-      });
-
-      if (error) {
-        throw new Error(error.message);
-      }
-
-      return data;
-    },
+    queryFn: async () =>
+      await authClient.subscription.list({ query: { referenceId: organizationId } }),
     queryKey: ["subscriptions", organizationId],
   });
 
@@ -40,18 +31,16 @@ const useStripeRedirect = (organizationId: string, slug: string) => {
       destination === "checkout"
         ? await authClient.subscription.upgrade({
             cancelUrl: returnUrl,
-            fetchOptions: { throw: true },
             plan: "pro",
             referenceId: organizationId,
             successUrl: returnUrl,
           })
         : await authClient.subscription.billingPortal({
-            fetchOptions: { throw: true },
             referenceId: organizationId,
             returnUrl,
           }),
     onError: (error) => {
-      toast.error(error.message);
+      toast.error(authFailureOf(error).message);
     },
   });
 

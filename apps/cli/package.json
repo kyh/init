@@ -27,6 +27,7 @@
     "@types/node": "catalog:",
     "citty": "catalog:",
     "consola": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "zod": "catalog:"

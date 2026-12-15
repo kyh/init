@@ -1,12 +1,14 @@
-import { createORPCClient, onError } from "@orpc/client";
+import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient } from "@tanstack/react-query";
 
 import type { ContractClient } from "@repo/contract";
+import { logErrorsWhen } from "@repo/contract/client/log-errors";
 import { shouldRetryQuery } from "@repo/contract/client/query-retry";
 import { authClient } from "./auth";
 import { getBaseUrl } from "./base-url";
+import { isDevelopment } from "./env";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,14 +24,7 @@ const link = new RPCLink({
     Cookie: (await authClient.getCookie()) || undefined,
     "x-orpc-source": "expo-react",
   }),
-  interceptors: [
-    // oxlint-disable-next-line promise/prefer-await-to-callbacks -- oRPC's interceptor hook takes the error as its argument
-    onError((error) => {
-      if (process.env.NODE_ENV === "development") {
-        console.error(error);
-      }
-    }),
-  ],
+  interceptors: [logErrorsWhen(isDevelopment)],
   origin: getBaseUrl(),
   url: "/api/orpc",
 });

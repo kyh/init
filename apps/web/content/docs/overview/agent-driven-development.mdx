@@ -1,7 +1,7 @@
 ---
 title: "Agent-Driven Development"
 description: "How a coding agent provisions, drives and verifies Init end to end, from a cold clone to a proven change"
-modified: 2026-11-30
+modified: 2026-12-15
 ---
 
 Init is built to be driven end-to-end by a coding agent — from a cold clone to a verified, running feature — without a human babysitting each step. This page is that workflow; [`AGENTS.md`](https://github.com/kyh/init/blob/main/AGENTS.md) at the repo root is the same guide your agent reads in-context.
@@ -54,17 +54,15 @@ pnpm smoke
 
 It calls oRPC through the same `RPCLink` the apps use, typed against the shared contract, so a changed procedure shape breaks it at typecheck. CI runs it on every pull request against a real Postgres; `SMOKE_URL=https://my-app-git-branch.vercel.app pnpm smoke` points it at a preview deployment instead.
 
-**Interactive** — the part most templates skip. Passing types isn't proof the feature works. Init ships [agent-browser](https://github.com/vercel-labs/agent-browser) so an agent can drive the real web app:
+**Evidence** — the part most templates skip. Passing types isn't proof the feature works. `pnpm prove` drives a feature in headless Chromium as the seeded user and keeps what it saw:
 
 ```bash
-npm i -g agent-browser && agent-browser install
-agent-browser open http://localhost:3000
-agent-browser snapshot           # accessibility tree with @eN refs
-agent-browser fill @e1 dev@init.local
-agent-browser click @e3          # sign in, then 'get text' / screenshot to assert
+pnpm prove --list        # each flow, its route and the files behind it
+pnpm prove members-invite
+  ✓ members-invite (4151 ms) → .evidence/members-invite/
 ```
 
-The web app is the one surface an agent can drive headlessly. Mobile, desktop, and extension build and typecheck, but a runtime check on those needs a human — see the matrix below.
+Each run writes before and after screenshots, the page's accessibility tree, any console errors and the words it waited for, so a PR can cite what the change did on screen. It is evidence, not a test suite: CI does not run it. Desktop and the extension are drivable by Playwright too, but have no flows yet; mobile needs a simulator — see the matrix below.
 
 ## OAuth without the internet
 
@@ -83,10 +81,11 @@ One gap: avatar uploads go to Vercel Blob, which has no local emulator. Without 
 
 | Platform           | Dev command          | Runtime-verifiable by an agent       |
 | ------------------ | -------------------- | ------------------------------------ |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — headless via agent-browser |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke` |
+| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`     |
+| Desktop (Electron) | `pnpm dev:desktop`   | Possible, no harness yet             |
+| Extension (WXT)    | `pnpm dev:extension` | Possible, no harness yet             |
 | Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device        |
-| Extension (WXT)    | `pnpm dev:extension` | No — real Chrome                     |
-| Desktop (Electron) | `pnpm dev:desktop`   | No — GUI window                      |
 
 ## The rest of the surface
 
@@ -97,6 +96,5 @@ Setup and verification are the runnable half of Init's agent story. The rest is 
 - **`/.well-known/api-catalog`** — endpoint discovery, including the `/api/health` probe
 - **`/openapi.json`** — the API as an OpenAPI 3.1 document, callable over REST at `/api/v1`
 - **`/mcp`** — an MCP server whose tools search and read the docs ([Markdown for Agents](/docs/build/markdown#markdown-for-agents))
-- **[Agent wiki](/docs/build/agent-wiki)** — an optional OpenWiki job that keeps a generated map current
 
 See [Local Development](/docs/overview/local-development) for the human day-to-day workflow.

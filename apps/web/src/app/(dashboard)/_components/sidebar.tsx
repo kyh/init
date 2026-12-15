@@ -26,9 +26,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
+import { Button } from "@repo/ui/components/button";
 import { FieldGroup } from "@repo/ui/components/field";
 import { Logo } from "@repo/ui/components/logo";
 import { toast } from "@repo/ui/components/sonner";
+import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   CheckIcon,
@@ -44,7 +46,7 @@ import { z } from "zod";
 
 import type { Session } from "@repo/service/auth/auth";
 import { NavLink } from "#/components/nav.tsx";
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 interface UserDropdownProps {
   slug?: string;
@@ -52,32 +54,70 @@ interface UserDropdownProps {
   organizations: Organization[];
 }
 
+const useCreateOrganization = (onCreated: () => void) => {
+  const router = useRouter();
+
+  return useMutation({
+    mutationFn: async (name: string) =>
+      await authClient.organization.create({
+        keepCurrentActiveOrganization: false,
+        name,
+        slug: slugify(name) || FALLBACK_ORGANIZATION_SLUG,
+      }),
+    onError: (error) => {
+      toast.error(authFailureOf(error).message);
+    },
+    onSuccess: (created) => {
+      onCreated();
+      router.push(`/dashboard/${created.slug}`);
+      toast.success("Organization created successfully");
+    },
+  });
+};
+
+const useSignOut = () => {
+  const router = useRouter();
+
+  return useMutation({
+    mutationFn: async () => await authClient.signOut(),
+    onError: (error) => {
+      toast.error(authFailureOf(error).message);
+    },
+    onSuccess: () => {
+      router.replace("/");
+    },
+  });
+};
+
+const useSetActiveOrganization = () =>
+  useMutation({
+    mutationFn: async (organizationId: string) =>
+      await authClient.organization.setActive({ organizationId }),
+    onError: (error) => {
+      toast.error(authFailureOf(error).message);
+    },
+  });
+
 const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
   const [isOrganizationsDialogOpen, setIsOrganizationsDialogOpen] = useState(false);
-  const router = useRouter();
+
+  const createOrganization = useCreateOrganization(() => {
+    setIsOrganizationsDialogOpen(false);
+  });
+
+  const signOut = useSignOut();
+  const setActiveOrganization = useSetActiveOrganization();
 
   const form = useAppForm({
     defaultValues: {
       name: "",
     },
-    onSubmit: async ({ value, formApi }) => {
-      await authClient.organization.create({
-        fetchOptions: {
-          onError: (ctx) => {
-            toast.error(ctx.error.message);
-          },
-          onSuccess: (ctx) => {
-            setIsOrganizationsDialogOpen(false);
-            router.push(`/dashboard/${z.object({ slug: z.string() }).parse(ctx.data).slug}`);
-            toast.success("Organization created successfully");
-          },
+    onSubmit: ({ value, formApi }) => {
+      createOrganization.mutate(value.name, {
+        onSuccess: () => {
+          formApi.reset({ name: "" });
         },
-        keepCurrentActiveOrganization: false,
-        name: value.name,
-        slug: slugify(value.name) || FALLBACK_ORGANIZATION_SLUG,
       });
-
-      formApi.reset({ name: "" });
     },
     validators: {
       onSubmit: z.object({
@@ -88,19 +128,6 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
       }),
     },
   });
-
-  const handleSignOut = async () => {
-    await authClient.signOut({
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-        },
-        onSuccess: () => {
-          router.replace("/");
-        },
-      },
-    });
-  };
 
   return (
     <Dialog open={isOrganizationsDialogOpen} onOpenChange={setIsOrganizationsDialogOpen}>
@@ -139,9 +166,7 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
                         href={`/dashboard/${org.slug}`}
                         className="inline-flex w-full items-center font-normal"
                         onClick={() => {
-                          void authClient.organization.setActive({
-                            organizationId: org.id,
-                          });
+                          setActiveOrganization.mutate(org.id);
                         }}
                       />
                     }
@@ -176,7 +201,7 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
           <DropdownMenuItem
             className="flex w-full gap-2"
             onClick={() => {
-              void handleSignOut();
+              signOut.mutate();
             }}
           >
             <LogOutIcon className="size-4" />
@@ -211,7 +236,9 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
                 {(field) => <field.TextField label="Organization Name" />}
               </form.AppField>
               <div className="flex justify-end gap-2">
-                <form.SubmitButton>Create Organization</form.SubmitButton>
+                <Button type="submit" loading={createOrganization.isPending}>
+                  Create Organization
+                </Button>
               </div>
             </FieldGroup>
           </form.AppForm>

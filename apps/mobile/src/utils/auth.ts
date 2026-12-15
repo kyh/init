@@ -9,6 +9,7 @@ import { getBaseUrl } from "./base-url";
 
 export const authClient = createAuthClient({
   baseURL: getBaseUrl(),
+  fetchOptions: { throw: true },
   plugins: [
     expoClient({
       scheme: "expo",

@@ -5,7 +5,7 @@ import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation } from "@tanstack/react-query";
 
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 interface InvitationActionsProps {
   invitationId: string;
@@ -21,15 +21,13 @@ const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationAc
     mutationFn: async (response: InvitationResponse) =>
       response === "accept"
         ? await authClient.organization.acceptInvitation({
-            fetchOptions: { throw: true },
             invitationId,
           })
         : await authClient.organization.rejectInvitation({
-            fetchOptions: { throw: true },
             invitationId,
           }),
     onError: (error) => {
-      toast.error(error.message);
+      toast.error(authFailureOf(error).message);
     },
     onSuccess: (_data, response) => {
       if (response === "decline") {

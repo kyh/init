@@ -1,7 +1,8 @@
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import { authFailureOf } from "@repo/permissions/auth-failure";
 
 import { authClient } from "#/utils/auth.ts";
 import { orpc } from "#/utils/api.ts";
@@ -37,8 +38,17 @@ const Todos = () => {
   );
 };
 
+const useAuthToggle = (signedIn: boolean) =>
+  useMutation({
+    mutationFn: async () =>
+      signedIn
+        ? await authClient.signOut()
+        : await authClient.signIn.social({ callbackURL: "/", provider: "github" }),
+  });
+
 const MobileAuth = () => {
   const { data: session } = authClient.useSession();
+  const toggle = useAuthToggle(session !== null);
 
   return (
     <>
@@ -48,15 +58,19 @@ const MobileAuth = () => {
           : `Hello, ${session.user.name}`}
       </Text>
       <Pressable
-        onPress={async () =>
-          session
-            ? await authClient.signOut()
-            : await authClient.signIn.social({ callbackURL: "/", provider: "github" })
-        }
+        onPress={() => {
+          toggle.mutate();
+        }}
+        disabled={toggle.isPending}
         className="bg-primary flex items-center rounded-sm p-2"
       >
         <Text>{session ? "Sign Out" : "Sign In With Github"}</Text>
       </Pressable>
+      {toggle.isError ? (
+        <Text className="text-destructive pt-2 text-center">
+          {authFailureOf(toggle.error).message}
+        </Text>
+      ) : null}
 
       {session ? <Todos /> : null}
     </>
