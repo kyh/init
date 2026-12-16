@@ -29,6 +29,9 @@ const configSchema = z.object({
   BETTER_AUTH_SECRET: optionalText,
   BETTER_AUTH_URL: origin,
 
+  CLAUDE_CLIENT_ID: optionalText,
+  CLAUDE_CLIENT_SECRET: optionalText,
+
   EMAIL_FROM: textOr("onboarding@resend.dev"),
 
   GITHUB_CLIENT_ID: textOr(""),
