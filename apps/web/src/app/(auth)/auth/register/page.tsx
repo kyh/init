@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AuthForm } from "#/app/(auth)/_components/auth-form.tsx";
 import { AuthFormSkeleton } from "#/app/(auth)/_components/auth-form-skeleton.tsx";
 import { safeNextPath } from "#/app/(auth)/_components/next-path.ts";
+import { CLAUDE_SIGN_IN } from "@repo/service/auth/auth";
 
 export const metadata: Metadata = {
   title: "Register",
@@ -15,7 +16,7 @@ const RegisterForm = async ({
 }: Pick<PageProps<"/auth/register">, "searchParams">) => {
   const { nextPath } = await searchParams;
 
-  return <AuthForm nextPath={safeNextPath(nextPath)} />;
+  return <AuthForm claude={CLAUDE_SIGN_IN} nextPath={safeNextPath(nextPath)} />;
 };
 
 const Page = ({ searchParams }: PageProps<"/auth/register">) => (
