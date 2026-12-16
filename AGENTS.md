@@ -194,13 +194,14 @@ pnpm sign-in-code     # Print a fresh sign-in code for dev@init.local (or the em
 pnpm -F @repo/db push:check   # Fail unless a second push would change nothing
 
 pnpm emulate          # Local GitHub OAuth emulator (offline auth tests)
+pnpm cli sign-in      # The command against pnpm dev:web (apps/cli; `pnpm cli --help` lists every procedure)
 pnpm -F @repo/desktop package  # Package and sign the desktop app locally (releases never run in CI)
 cd packages/ui && pnpm dlx shadcn@latest add <component>
 ```
 
 ## Map
 
-- `apps/{web,mobile,extension,desktop}` · `packages/{contract,service,permissions,db,ui}`
+- `apps/{web,mobile,extension,desktop,cli}` · `packages/{contract,service,permissions,db,ui}`
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
 - `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace
 - `apps/web/content/docs` — full docs (served at `/docs`, and as raw markdown per page)

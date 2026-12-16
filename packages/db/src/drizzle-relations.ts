@@ -8,6 +8,9 @@ export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
   account: {
     user: r.one.user({ from: r.account.userId, to: r.user.id }),
   },
+  deviceCode: {
+    user: r.one.user({ from: r.deviceCode.userId, to: r.user.id }),
+  },
   invitation: {
     organization: r.one.organization({ from: r.invitation.organizationId, to: r.organization.id }),
     user: r.one.user({ from: r.invitation.inviterId, to: r.user.id }),
@@ -28,6 +31,7 @@ export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
   },
   user: {
     accounts: r.many.account({ from: r.user.id, to: r.account.userId }),
+    deviceCodes: r.many.deviceCode({ from: r.user.id, to: r.deviceCode.userId }),
     invitations: r.many.invitation({ from: r.user.id, to: r.invitation.inviterId }),
     members: r.many.member({ from: r.user.id, to: r.member.userId }),
     sessions: r.many.session({ from: r.user.id, to: r.session.userId }),

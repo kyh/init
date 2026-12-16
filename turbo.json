@@ -8,7 +8,7 @@
     },
     "build": {
       "dependsOn": ["^topo"],
-      "outputs": [".next/**", "!.next/cache/**", ".output/**"]
+      "outputs": [".next/**", "!.next/cache/**", ".output/**", "dist/**"]
     },
     "dev": {
       "dependsOn": ["^dev"],
@@ -46,6 +46,8 @@
     "STRIPE_PRO_PRICE_ID",
     "PORT",
     "SITE_URL",
+    "CLAUDE_CLIENT_ID",
+    "CLAUDE_CLIENT_SECRET",
     "GITHUB_CLIENT_ID",
     "GITHUB_CLIENT_SECRET",
     "NEXT_PUBLIC_GITHUB_EMULATOR_URL",

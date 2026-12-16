@@ -175,6 +175,23 @@ export const subscription = pgTable.withRLS(
   ],
 );
 
+export const deviceCode = pgTable.withRLS(
+  "device_code",
+  {
+    clientId: text("client_id"),
+    deviceCode: text("device_code").notNull().unique(),
+    expiresAt: timestamp("expires_at").notNull(),
+    id: text("id").primaryKey(),
+    lastPolledAt: timestamp("last_polled_at"),
+    pollingInterval: integer("polling_interval"),
+    scope: text("scope"),
+    status: text("status").notNull(),
+    userCode: text("user_code").notNull().unique(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("device_code_userId_idx").on(table.userId)],
+);
+
 export const rateLimit = pgTable.withRLS("rate_limit", {
   count: integer("count").notNull(),
   id: text("id").primaryKey(),

@@ -73,9 +73,9 @@ const components = {
   ),
 } satisfies MDXComponents;
 
-export const SitePageView = ({ path }: { path: string }) => {
+export const SitePageView = async ({ path }: { path: string }) => {
   const { data } = requireSitePage(path);
-  const Body = data.body;
+  const { body: Body } = await data.load();
 
   return (
     <section>

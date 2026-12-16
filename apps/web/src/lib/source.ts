@@ -1,11 +1,29 @@
 import type { InferPageType } from "fumadocs-core/source";
 import { loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
-import { toFumadocsSource } from "fumadocs-mdx/runtime/server";
+import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
+import { defineCollections, defineDocs } from "fumadocs-mdx/macro";
+import { z } from "zod";
 
 import { renderSitePageMarkdown } from "#/lib/agent/markdown.ts";
 
-import { docs, pages } from "../../.source/server.ts";
+const docs = defineDocs({
+  dir: "content/docs",
+  docs: {
+    schema: pageSchema.extend({
+      modified: z.union([z.date(), z.iso.date().transform((day) => new Date(day))]),
+    }),
+  },
+  meta: {
+    schema: metaSchema,
+  },
+});
+
+const pages = defineCollections({
+  dir: "content/pages",
+  schema: pageSchema.extend({ description: z.string() }),
+  type: "doc",
+});
 
 export const source = loader({
   baseUrl: "/docs",
@@ -28,7 +46,7 @@ export const getLLMText = async (page: InferPageType<typeof source>) => {
 ${processed}`;
 };
 
-const sitePageSource = loader({ baseUrl: "/", source: toFumadocsSource(pages, []) });
+const sitePageSource = loader({ baseUrl: "/", source: pages.toFumadocsSource() });
 
 export const findSitePage = (path: string) =>
   sitePageSource.getPage(path.split("/").filter(Boolean));

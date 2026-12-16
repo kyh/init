@@ -1,7 +1,7 @@
 ---
 title: "Markdown"
 description: "The fumadocs-powered docs site that ships with Init, and the Markdown every page serves to agents"
-modified: 2026-11-30
+modified: 2026-12-09
 ---
 
 The docs site you're reading ships with Init - [fumadocs](https://fumadocs.dev) over MDX, rendered inside the Next.js app. Use it for product docs, changelogs, or internal guides.
@@ -14,14 +14,13 @@ apps/web/
 │   ├── overview/
 │   ├── architecture/
 │   └── ...
-├── source.config.ts         # Collection definition (fumadocs-mdx)
 └── src/
-    ├── lib/source.ts        # Content loader
+    ├── lib/source.ts        # Collections (fumadocs-mdx macro) + content loader
     ├── mdx-components.tsx   # Components available in MDX
     └── app/(docs)/docs/     # Layout + catch-all page
 ```
 
-`source.config.ts` defines the collection; `pnpm dev:web` compiles content into `.source/` and hot-reloads on edit.
+`src/lib/source.ts` defines the collections with `fumadocs-mdx/macro`; Next compiles each page as a module of the app, loads its content when the page renders, and hot-reloads on edit.
 
 ## Adding a Page
 
@@ -40,7 +39,7 @@ Punchy intro sentence.
 
 `content/docs/build/webhooks.mdx` → `/docs/build/webhooks`. It appears in the sidebar, search index, sitemap, and `llms.txt` automatically.
 
-Frontmatter is validated by `frontmatterSchema` in `source.config.ts` - a bad key fails the build, not production.
+Frontmatter is validated by the collection's schema in `src/lib/source.ts`, which runs wherever the collection is imported - a bad key fails the build, not production.
 
 ## Ordering the Sidebar
 
@@ -98,7 +97,7 @@ These docs are written for humans. Agents can get their own - an optional [OpenW
 
 ## SEO
 
-Handled per-page from frontmatter, so give every page a `description`. `generateMetadata` in the docs page emits the title, description, canonical URL and OpenGraph/Twitter cards (`src/lib/page-metadata.ts`); each page gets its own share image from `src/app/og/docs/[...slug]/route.tsx` and TechArticle + BreadcrumbList JSON-LD (`buildDocGraph` in `src/lib/agent/structured-data.ts`). `src/app/sitemap.ts` lists every page with the `modified` date from its frontmatter as `lastmod`, which also feeds the TechArticle's `dateModified`. The field is required by the schema in `source.config.ts`, so a page without one fails the build; bump it when you change the page.
+Handled per-page from frontmatter, so give every page a `description`. `generateMetadata` in the docs page emits the title, description, canonical URL and OpenGraph/Twitter cards (`src/lib/page-metadata.ts`); each page gets its own share image from `src/app/og/docs/[...slug]/route.tsx` and TechArticle + BreadcrumbList JSON-LD (`buildDocGraph` in `src/lib/agent/structured-data.ts`). `src/app/sitemap.ts` lists every page with the `modified` date from its frontmatter as `lastmod`, which also feeds the TechArticle's `dateModified`. The field is required by the schema in `src/lib/source.ts`, so a page without one fails the build; bump it when you change the page.
 
 ## Next Steps
 

@@ -29,6 +29,9 @@ const configSchema = z.object({
   BETTER_AUTH_SECRET: optionalText,
   BETTER_AUTH_URL: origin,
 
+  CLAUDE_CLIENT_ID: optionalText,
+  CLAUDE_CLIENT_SECRET: optionalText,
+
   EMAIL_FROM: textOr("init <noreply@notifications.kyh.io>"),
 
   GITHUB_CLIENT_ID: textOr(""),

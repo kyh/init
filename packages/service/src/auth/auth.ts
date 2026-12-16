@@ -2,6 +2,7 @@ import type { User } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
 import { stripe } from "@better-auth/stripe";
+import { COMMAND_CLIENT_ID, COMMAND_DEVICE_PATH } from "@repo/contract/command/command-sign-in";
 import { ac, roles, hasPermission } from "@repo/permissions";
 import { FALLBACK_ORGANIZATION_SLUG, slugify } from "@repo/permissions/slug";
 import { db } from "@repo/db/drizzle-client";
@@ -9,13 +10,22 @@ import { session as sessionSchema, user as userSchema } from "@repo/db/drizzle-s
 import { betterAuth, logger } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware, formCsrfMiddleware } from "better-auth/api";
-import { admin, emailOTP, genericOAuth, oAuthProxy, organization } from "better-auth/plugins";
+import {
+  admin,
+  bearer,
+  deviceAuthorization,
+  emailOTP,
+  genericOAuth,
+  oAuthProxy,
+  organization,
+} from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
 import { Stripe } from "stripe";
 
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
+import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { isSlugCollision } from "./utils.ts";
 
@@ -28,6 +38,25 @@ if (!sendsEmail) {
 const trustedOrigins = [APP_URL, "expo://"];
 
 const emulatorUrl = env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
+
+const claudeSignIn = claudeSignInOf(env);
+
+/** Whether the login page offers Claude: only once the app has a Claude client. */
+export const CLAUDE_SIGN_IN = claudeSignIn !== null;
+
+const githubEmulator =
+  emulatorUrl === undefined
+    ? null
+    : {
+        authorizationUrl: `${emulatorUrl}/login/oauth/authorize`,
+        clientId: "init-local-github",
+        clientSecret: "init-local-github-secret",
+        providerId: "github",
+        tokenUrl: `${emulatorUrl}/login/oauth/access_token`,
+        userInfoUrl: `${emulatorUrl}/user`,
+      };
+
+const genericProviders = [claudeSignIn, githubEmulator].filter((config) => config !== null);
 
 const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
   const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt}`;
@@ -106,6 +135,8 @@ const setActiveOrganization = async (session: { userId: string }) => {
 
 // WARNING: better-auth checks no origin on a code's sign-in and answers success when its sender throws.
 const guardSignInCodes = createAuthMiddleware(async (ctx) => {
+  await requireClaudeIssuer(ctx);
+
   if (ctx.path === "/sign-in/email-otp") {
     await formCsrfMiddleware(ctx);
   }
@@ -152,6 +183,13 @@ const createAuth = () =>
         productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
       }),
       expo(),
+      bearer(),
+      deviceAuthorization({
+        expiresIn: "10m",
+        interval: "5s",
+        validateClient: (clientId) => clientId === COMMAND_CLIENT_ID,
+        verificationUri: COMMAND_DEVICE_PATH,
+      }),
       emailOTP({
         sendVerificationOTP: async ({ email, otp, type }) => {
           if (type !== "sign-in" || !sendsEmail) {
@@ -198,25 +236,11 @@ const createAuth = () =>
           ],
         },
       }),
-      ...(emulatorUrl === undefined
-        ? []
-        : [
-            genericOAuth({
-              config: [
-                {
-                  authorizationUrl: `${emulatorUrl}/login/oauth/authorize`,
-                  clientId: "init-local-github",
-                  clientSecret: "init-local-github-secret",
-                  providerId: "github",
-                  tokenUrl: `${emulatorUrl}/login/oauth/access_token`,
-                  userInfoUrl: `${emulatorUrl}/user`,
-                },
-              ],
-            }),
-          ]),
+      ...(genericProviders.length === 0 ? [] : [genericOAuth({ config: genericProviders })]),
       nextCookies(),
     ],
     rateLimit: {
+      customRules: { "/device/token": { max: 20, window: 60 } },
       enabled: true,
       max: 10,
       storage: "database",
