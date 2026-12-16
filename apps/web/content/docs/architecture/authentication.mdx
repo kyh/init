@@ -12,6 +12,7 @@ better-auth handles:
 
 - **Email code** sign-in (`emailOTP`): one form signs in and signs up, no passwords
 - **GitHub OAuth** social login
+- **Sign in with Claude**, once the app has a Claude client
 - **Session management** via cookies (web) and SecureStore (mobile)
 - **Organizations** - every user gets a personal org, invites and roles included
 - **Admin** - user banning, impersonation, role management
@@ -293,7 +294,24 @@ BETTER_AUTH_SECRET=your-secret
 # GitHub OAuth app (https://github.com/settings/developers)
 GITHUB_CLIENT_ID=your-client-id
 GITHUB_CLIENT_SECRET=your-client-secret
+
+# Claude OAuth app (https://platform.claude.com/customers/oauth-apps)
+CLAUDE_CLIENT_ID=clid_...
+CLAUDE_CLIENT_SECRET=your-client-secret
 ```
+
+## Sign in with Claude
+
+[Sign in with Claude](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude) lets a person sign up or sign in with their Claude account. Anthropic is the OpenID provider; the app receives the name and email address the person approves, never their Claude credentials. The login page shows Claude's own button only when both keys are set.
+
+To turn it on:
+
+1. In the [Claude Console](https://platform.claude.com/customers/oauth-apps), create an OAuth app as a **confidential client** that does only **Sign in with Claude for individuals**. Its redirect URI is `https://your-domain.com/api/auth/callback/claude` (and `http://localhost:3000/api/auth/callback/claude` on a separate test app).
+2. Create a client secret on its **Client authentication** tab, and set `CLAUDE_CLIENT_ID` and `CLAUDE_CLIENT_SECRET`.
+3. Add your homepage and logo on its **Appearance** tab, add test users, and sign in as one.
+4. **Submit for review** to open it to every Claude user; that asks for a DNS TXT record proving your domain.
+
+`packages/service/src/auth/claude-sign-in.ts` registers Claude through better-auth's `genericOAuth` with Anthropic's discovery document, so the ID token is checked against Anthropic's keys and the sign-in's nonce. It refuses a callback without Claude's `iss`, and counts a Claude address as verified only when Claude says so: a sign-in links to an existing account by email only then, otherwise the person signs in another way first.
 
 ## Customization
 

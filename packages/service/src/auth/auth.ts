@@ -26,6 +26,7 @@ import { Stripe } from "stripe";
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
+import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { isSlugCollision } from "./utils.ts";
 
@@ -38,6 +39,25 @@ if (!sendsEmail) {
 const trustedOrigins = [APP_URL, "expo://"];
 
 const emulatorUrl = env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
+
+const claudeSignIn = claudeSignInOf(env);
+
+/** Whether the login page offers Claude: only once the app has a Claude client. */
+export const CLAUDE_SIGN_IN = claudeSignIn !== null;
+
+const githubEmulator =
+  emulatorUrl === undefined
+    ? null
+    : {
+        authorizationUrl: `${emulatorUrl}/login/oauth/authorize`,
+        clientId: "init-local-github",
+        clientSecret: "init-local-github-secret",
+        providerId: "github",
+        tokenUrl: `${emulatorUrl}/login/oauth/access_token`,
+        userInfoUrl: `${emulatorUrl}/user`,
+      };
+
+const genericProviders = [claudeSignIn, githubEmulator].filter((config) => config !== null);
 
 const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
   const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt}`;
@@ -113,6 +133,8 @@ const setActiveOrganization = async (session: { userId: string }) => {
 
 // WARNING: better-auth checks no origin on a code's sign-in and answers success when its sender throws.
 const guardSignInCodes = createAuthMiddleware(async (ctx) => {
+  await requireClaudeIssuer(ctx);
+
   if (ctx.path === "/sign-in/email-otp") {
     await formCsrfMiddleware(ctx);
   }
@@ -212,22 +234,7 @@ const createAuth = () =>
           ],
         },
       }),
-      ...(emulatorUrl === undefined
-        ? []
-        : [
-            genericOAuth({
-              config: [
-                {
-                  authorizationUrl: `${emulatorUrl}/login/oauth/authorize`,
-                  clientId: "init-local-github",
-                  clientSecret: "init-local-github-secret",
-                  providerId: "github",
-                  tokenUrl: `${emulatorUrl}/login/oauth/access_token`,
-                  userInfoUrl: `${emulatorUrl}/user`,
-                },
-              ],
-            }),
-          ]),
+      ...(genericProviders.length === 0 ? [] : [genericOAuth({ config: genericProviders })]),
       nextCookies(),
     ],
     rateLimit: {

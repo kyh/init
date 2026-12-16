@@ -1,6 +1,7 @@
 "use client";
 
 import { useReducer } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
@@ -11,6 +12,7 @@ import { cn } from "cn";
 import { z } from "zod";
 
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+import { ClaudeButton } from "#/app/(auth)/_components/claude-button.tsx";
 import { useAppForm } from "#/lib/form.ts";
 
 const CODE_LENGTH = 6;
@@ -184,15 +186,16 @@ const CodeStep = ({
 };
 
 type AuthFormProps = {
+  claude: boolean;
   nextPath: string;
 } & React.HTMLAttributes<HTMLDivElement>;
 
-const useGithubSignIn = (callbackURL: string) => {
+const useSocialSignIn = (provider: "claude" | "github", callbackURL: string) => {
   const mutation = useMutation({
     mutationFn: async () =>
       await authClient.signIn.social({
         callbackURL,
-        provider: "github",
+        provider,
       }),
     onError: (error) => {
       toast.error(authFailureOf(error).message);
@@ -202,9 +205,10 @@ const useGithubSignIn = (callbackURL: string) => {
   return { redirecting: mutation.isPending || mutation.isSuccess, signIn: mutation.mutate };
 };
 
-export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
+export const AuthForm = ({ claude, className, nextPath, ...props }: AuthFormProps) => {
   const [step, dispatch] = useReducer(authStepReducer, { step: "email" });
-  const github = useGithubSignIn(nextPath);
+  const github = useSocialSignIn("github", nextPath);
+  const claudeSignIn = useSocialSignIn("claude", nextPath);
 
   if (step.step === "code") {
     return (
@@ -222,16 +226,27 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
 
   return (
     <div className={cn("grid gap-6", className)} {...props}>
-      <Button
-        variant="outline"
-        type="button"
-        loading={github.redirecting}
-        onClick={() => {
-          github.signIn();
-        }}
-      >
-        Continue with Github
-      </Button>
+      <div className="grid gap-2">
+        {claude ? (
+          <ClaudeButton
+            className="w-full"
+            redirecting={claudeSignIn.redirecting}
+            onClick={() => {
+              claudeSignIn.signIn();
+            }}
+          />
+        ) : null}
+        <Button
+          variant="outline"
+          type="button"
+          loading={github.redirecting}
+          onClick={() => {
+            github.signIn();
+          }}
+        >
+          Continue with Github
+        </Button>
+      </div>
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t" />
@@ -245,6 +260,17 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
           dispatch({ email, type: "codeSent" });
         }}
       />
+      <p className="text-muted-foreground text-center text-xs text-balance">
+        By continuing, you agree to the{" "}
+        <Link href="/terms" className="underline">
+          Terms
+        </Link>{" "}
+        and the{" "}
+        <Link href="/privacy" className="underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </div>
   );
 };
