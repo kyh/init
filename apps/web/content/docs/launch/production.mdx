@@ -61,7 +61,7 @@ Green CI is the merge bar. Note `apps/web/next.config.ts` sets `typescript.ignor
 - [ ] `site-config.ts` (name, description, Twitter), `githubUrl`, `og.jpg` and `og/og.mp4` updated
 - [ ] Unique `BETTER_AUTH_SECRET`; separate GitHub OAuth apps
 - [ ] Production schema pushed; Vercel Blob store created and `BLOB_READ_WRITE_TOKEN` set
-- [ ] `RESEND_API_KEY` + `EMAIL_FROM` set (sign-in codes, invite emails)
+- [ ] `RESEND_API_KEY` + `EMAIL_FROM` set (sign-in codes, invite emails), the sender on `notifications.<domain>` verified in Resend, with a `_dmarc` record on the root domain
 - [ ] Stripe keys set + webhook pointed at `/api/auth/stripe/webhook`
 - [ ] Uptime monitor on `/api/health`
 - [ ] Error tracking installed ([Monitoring](/docs/launch/monitoring))

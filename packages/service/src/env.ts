@@ -32,7 +32,7 @@ const configSchema = z.object({
   CLAUDE_CLIENT_ID: optionalText,
   CLAUDE_CLIENT_SECRET: optionalText,
 
-  EMAIL_FROM: textOr("onboarding@resend.dev"),
+  EMAIL_FROM: textOr("init <noreply@notifications.kyh.io>"),
 
   GITHUB_CLIENT_ID: textOr(""),
   GITHUB_CLIENT_SECRET: textOr(""),
