@@ -11,7 +11,7 @@
     },
     "apps/mobile": {
       "entry": ["postcss.config.cjs"],
-      "ignoreDependencies": ["expo-updates", "metro-cache"],
+      "ignoreDependencies": ["metro-cache"],
       "includeEntryExports": false
     },
     "apps/web": {

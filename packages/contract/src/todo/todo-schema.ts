@@ -25,7 +25,7 @@ export const updateTodoInput = organizationInput
     title: todoTitleSchema.optional(),
   })
   .refine((data) => data.title !== undefined || data.completed !== undefined, {
-    message: "Nothing to update",
+    error: "Nothing to update",
     path: ["title"],
   });
 
