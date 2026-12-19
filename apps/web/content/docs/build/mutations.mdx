@@ -1,7 +1,7 @@
 ---
 title: "Data Mutations"
 description: "Write through oRPC procedures with Zod validation, organization checks and targeted TanStack Query invalidation"
-modified: 2026-10-27
+modified: 2026-12-15
 ---
 
 Writes go through oRPC procedures: Zod validates, `requireOrganization` proves org membership, TanStack Query refreshes the cache. The todo list and waitlist form are the two reference implementations.
@@ -81,19 +81,20 @@ type CreateTodoInput = RouterInputs["todo"]["create"];
 
 ## Better Auth Mutations
 
-Better-auth returns `{ data, error }` by default. TanStack Query treats a resolved promise as success, so its mutation functions must request throwing errors:
+The better-auth client is created with `fetchOptions: { throw: true }` (`apps/web/src/lib/auth-client.ts`, `apps/mobile/src/utils/auth.ts`), so every call returns its data or throws. TanStack Query then sees every failure, and a failed call can never reach `onSuccess`. A thrown error's own `message` is only the status code (`UNAUTHORIZED`), so read the server's words with `authFailureOf`:
 
 ```tsx
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+
 const removeMember = useMutation({
-  mutationFn: (memberId: string) =>
-    authClient.organization.removeMember({
-      memberIdOrEmail: memberId,
-      fetchOptions: { throw: true },
-    }),
+  mutationFn: async (memberId: string) =>
+    await authClient.organization.removeMember({ memberIdOrEmail: memberId, organizationId }),
   onSuccess: () => invalidateOrganization(queryClient, slug),
-  onError: (error) => toast.error(error.message),
+  onError: (error) => toast.error(authFailureOf(error).message),
 });
 ```
+
+Lint enforces the one style: `init/no-auth-fetch-options` rejects `fetchOptions` on an `authClient` call, so neither per-call `throw` nor `onSuccess`/`onError` callbacks come back.
 
 Use `mutate` for event handlers. Use `mutateAsync` only when a caller awaits completion and handles rejection. The shared confirmation dialog awaits actions, keeps failures open for retry, and leaves error reporting to each mutation.
 

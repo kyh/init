@@ -1,19 +1,22 @@
 import { after, beforeEach } from "node:test";
 import { db } from "@repo/db/drizzle-client";
+import { postgresUrl, testPostgresUrl as readTestPostgresUrl } from "@repo/db/env";
 import * as schema from "@repo/db/drizzle-schema";
 import * as schemaAuth from "@repo/db/drizzle-schema-auth";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { reset } from "drizzle-seed";
 
-const testPostgresUrl = process.env.TEST_POSTGRES_URL;
-const isUnset = testPostgresUrl === undefined || testPostgresUrl === "";
+import { runsInCi } from "./env.ts";
 
-if (isUnset && process.env.CI !== undefined && process.env.CI !== "") {
+const testPostgresUrl = readTestPostgresUrl();
+const isUnset = testPostgresUrl === undefined;
+
+if (isUnset && runsInCi()) {
   throw new Error("CI must run the database suites: set TEST_POSTGRES_URL.");
 }
 
 // WARNING: fixtures and better-auth write through the app's connection, so under test it must be the test database.
-if (!isUnset && process.env.POSTGRES_URL !== testPostgresUrl) {
+if (!isUnset && postgresUrl() !== testPostgresUrl) {
   throw new Error("POSTGRES_URL must equal TEST_POSTGRES_URL under test: run `pnpm test`.");
 }
 

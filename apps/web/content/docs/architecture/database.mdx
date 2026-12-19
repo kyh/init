@@ -1,7 +1,7 @@
 ---
 title: "Database"
 description: "Postgres with Drizzle ORM: local Supabase in development, schema push, and authorization in oRPC"
-modified: 2026-10-27
+modified: 2026-12-15
 ---
 
 Init uses Postgres with Drizzle ORM for type-safe queries - local Supabase in development (Postgres as a native process), a Supabase project in production by default. This guide covers the setup, schema, and development workflow.
@@ -37,11 +37,12 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import { relations } from "./drizzle-relations.ts";
+import { postgresUrl } from "./env.ts";
 
 const client = postgres(
   // Locally `pnpm db:start` writes POSTGRES_URL; the fallback only lets code that
   // never queries (a build, a unit test) import this
-  process.env.POSTGRES_URL ?? "postgresql://postgres:postgres@127.0.0.1:1/postgres",
+  postgresUrl() ?? "postgresql://postgres:postgres@127.0.0.1:1/postgres",
   {
     // A serverless instance releases its pooler slots once idle
     idle_timeout: 10,

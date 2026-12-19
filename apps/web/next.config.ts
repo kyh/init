@@ -1,11 +1,11 @@
 import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
 
+import { isProduction } from "./src/lib/env.ts";
+
 type ImageConfig = NonNullable<NextConfig["images"]>;
 
 type RemotePatterns = NonNullable<ImageConfig["remotePatterns"]>;
-
-const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 const getRemotePatterns = () => {
   const remotePatterns: RemotePatterns = [
@@ -15,7 +15,7 @@ const getRemotePatterns = () => {
     },
   ];
 
-  if (!IS_PRODUCTION) {
+  if (!isProduction) {
     remotePatterns.push(
       {
         hostname: "127.0.0.1",

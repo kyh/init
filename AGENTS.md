@@ -63,22 +63,14 @@ pnpm smoke            # SMOKE_URL=https://<preview>.vercel.app pnpm smoke for a 
 
 When calling better-auth from your own Node `fetch`, send an `Origin` header matching the app: Node sends `Sec-Fetch-Mode: cors`, which makes better-auth reject an Origin-less request with a 403 it doesn't log. `curl` sends neither, so it needs no such header.
 
-Interactive — drive the **real** web UI (the only headless-driveable surface) with [agent-browser](https://github.com/vercel-labs/agent-browser):
+Evidence — drive the **real** UI in headless Chromium and keep what it showed:
 
 ```sh
-npm i -g agent-browser && agent-browser install   # once, if missing
-agent-browser open http://localhost:3000
-agent-browser snapshot            # accessibility tree with @eN refs
-agent-browser fill @e1 dev@init.local
-agent-browser click @e2           # continue with email: the code lands in pnpm dev:web's log
-agent-browser snapshot
-agent-browser fill @e1 <code>     # from the log, or a fresh one: pnpm sign-in-code
-agent-browser click @e2           # sign in
-agent-browser get text            # assert the seeded todos render
-agent-browser screenshot /tmp/after.png
+pnpm prove --list         # the feature map: each flow, its route and the files behind it
+pnpm prove todos          # or several names, or --all
 ```
 
-Agents working in parallel each pass their own `--session <name>` to `agent-browser`, or they share one browser. Locate by `snapshot -i` refs or `find role … --name`, never `find text`, which can match a hidden duplicate label. A background tab gets no animation frames, so menus won't open: `agent-browser tab keep live` fixes it.
+Each flow signs in as the seeded user, runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/prove/flows.ts`. Where playwright-core's own Chromium is missing, set `PROVE_CHROMIUM` to a Chromium binary. Sign-in is rate-limited to 10 a minute: a burst of runs gets a 429, so wait a minute. For poking around by hand, [agent-browser](https://github.com/vercel-labs/agent-browser) works too: locate by `snapshot -i` refs, never `find text`.
 
 Don't stop at typecheck/tests — exercise the actual flow and observe the result.
 
@@ -97,14 +89,15 @@ With the var set, the shipped "Continue with GitHub" button routes through a dev
 
 ## Platform matrix
 
-| Platform           | Dev command          | Agent-verifiable at runtime?         |
-| ------------------ | -------------------- | ------------------------------------ |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — headless via agent-browser |
-| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device        |
-| Extension (WXT)    | `pnpm dev:extension` | No — load-unpacked in real Chrome    |
-| Desktop (Electron) | `pnpm dev:desktop`   | No — GUI window                      |
+| Platform           | Dev command          | Agent-verifiable at runtime?                                          |
+| ------------------ | -------------------- | --------------------------------------------------------------------- |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`                                  |
+| Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web`                               |
+| Desktop (Electron) | `pnpm dev:desktop`   | Possible (Playwright's Electron driver); no harness yet               |
+| Extension (WXT)    | `pnpm dev:extension` | Possible (Playwright with `--load-extension`, headed); no harness yet |
+| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device                                         |
 
-For the three non-web targets, verify with `pnpm typecheck` and `pnpm build`; a runtime check needs a human.
+Without a harness, verify with `pnpm typecheck` and `pnpm build`, and say in the PR that the runtime went unchecked.
 
 ## Stack
 
@@ -119,6 +112,7 @@ For the three non-web targets, verify with `pnpm typecheck` and `pnpm build`; a 
 ```
 apps/
   web/         # Next.js 16 web app (fumadocs for docs)
+  cli/         # The `init` command: device sign-in + every procedure (citty)
   mobile/      # Expo (nativewind) — has its own AGENTS.md
   extension/   # Chrome extension (WXT)
   desktop/     # Electron shell around the web app — has its own AGENTS.md
@@ -141,11 +135,11 @@ Clients type against `ContractClient` / `RouterInputs` / `RouterOutputs` from `@
 
 ### Mutation path
 
-Mutations go through oRPC or the better-auth client — never Next Server Actions — so all four platforms share one typed surface. Each mutation invalidates the specific queries it affects in its `onSuccess` (e.g. `queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) })`); there is no global invalidate-everything cache. When wrapping better-auth in a TanStack mutation, set `fetchOptions: { throw: true }` so returned errors cannot trigger `onSuccess`. Queries retry through `shouldRetryQuery` (`@repo/contract/client/query-retry`), which never retries an answer the server would repeat.
+Mutations go through oRPC or the better-auth client — never Next Server Actions — so all four platforms share one typed surface. Each mutation invalidates the specific queries it affects in its `onSuccess` (e.g. `queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) })`); there is no global invalidate-everything cache. The better-auth client throws on failure (set once, where it is created), so wrap a call in a TanStack mutation and show `authFailureOf(error).message`. Queries retry through `shouldRetryQuery` (`@repo/contract/client/query-retry`), which never retries an answer the server would repeat.
 
 ### Rendering
 
-`apps/web` runs Next 16.4 with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). Request data (`getSession()`, `params`, `searchParams`) is read under `<Suspense>` so the rest of each route prerenders into the App Shell that `<Link>` prefetches; a page stays synchronous and hands the `params` promise to an async child (`dashboard/[slug]/_components/organization-page.ts` resolves slug + session). Reading request data outside a boundary fails `pnpm build` (not `verify`), so build after touching a page or layout. Route segment config (`dynamic`, `revalidate`, …) is gone: use `connection()` or `"use cache"`. Never plain-`"use cache"` per-user data.
+`apps/web` runs Next 16.5 with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). Request data (`getSession()`, `params`, `searchParams`) is read under `<Suspense>` so the rest of each route prerenders into the App Shell that `<Link>` prefetches; a page stays synchronous and hands the `params` promise to an async child (`dashboard/[slug]/_components/organization-page.ts` resolves slug + session). Reading request data outside a boundary fails `pnpm build` (not `verify`), so build after touching a page or layout. Route segment config (`dynamic`, `revalidate`, …) is gone: use `connection()` or `"use cache"`. Never plain-`"use cache"` per-user data.
 
 Page, layout and route props are Next's generated globals (`PageProps<"/route">`, `LayoutProps<"/route">`, `RouteContext<"/route">`), written by `next typegen`; turbo runs it as `generate` before `typecheck`. A query a client component reads with `useSuspenseQuery` is `prefetch`ed in its page (`#/orpc/server.tsx`): the browser oRPC link throws on the server rather than fetching the app over HTTP.
 
@@ -154,18 +148,17 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 ## Rules that matter
 
 - **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
-- **No `any`, no non-null `!`, no `as`.** Lint bans type assertions outright (`as const` and `satisfies` remain). Kebab-case filenames. Make illegal states unrepresentable.
-- **Lint is a clean gate.** `oxlint.config.ts` extends the ultracite presets (core, react, anti-slop, landmines; next for `apps/web`) and every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. Landmines bans prose comments (allowed: lint and TypeScript directives, a single-line `// WARNING:` for a dangerous recurring footgun, TSDoc on exported API), so a decision goes in these docs, not beside the code. It also bans annotated return types on functions with a body: pin a contract with `satisfies` or a typed variable. A sequential await in a loop (a retry, a poll, ordered frames) carries a per-line disable that says why. Check env strings with `=== undefined || === ""` so an empty value counts as unset, and end a switch that names every case with `default: return unreachable(x)` (`#/lib/unreachable.ts`). A file no tsconfig includes lints with `error` types, so every TypeScript file belongs to one (dot folders such as `.well-known` need an explicit include). What the config adds to the presets, and why, is in the `practices-tooling` skill.
-- **Package walls are lint-enforced.** Only `@repo/service` imports `@repo/db`. Mobile, extension, desktop and `packages/ui` import neither `@repo/service` nor `@repo/db`. `@repo/contract` imports neither, nor a Node built-in outside its tests.
-- **Server env is read in one place.** `packages/service/src/env.ts` parses it; nothing else in service touches `process.env`. A new key goes in the schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A blank value reads as unset. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, leaving GitHub (`packages/service/src/email/send-email.ts`).
+- **Lint is the rulebook.** `oxlint.config.ts` (ultracite presets plus `init/*` rules in `scripts/lint/init-plugin.ts`) enforces the type bans (`any`, `!`, `as`), the package walls, comments, test doubles and sleeps, env reads and the one auth call style; every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule there, not a sentence here. Make illegal states unrepresentable; a switch that names every case ends `default: return x satisfies never`. Every TypeScript file belongs to a tsconfig, or it lints with `error` types. What the config adds to the presets, and why, is in the `practices-tooling` skill.
+
+- **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, leaving GitHub (`packages/service/src/email/send-email.ts`).
 - **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it; there are no migration files. `pnpm db:push-remote` prints the plan and waits for a typed `yes`, and agents are denied it. CI proves a second push is a no-op (`push:check`).
-- **Tests use real implementations.** No module mocks, stubbed globals or fixed sleeps; a test sits beside its subject as `*.test.ts`, and shared helpers live in `src/test-support/<name>.test-utils.ts` (static data in `<name>.fixture.ts`). A test that touches the database runs against a real, schema-pushed Postgres: gate its suite with `{ skip: dbSuiteSkip }`, call `resetDatabaseBeforeEach()` in it, insert its rows through Drizzle (`test-support/organization.test-utils.ts`) and assert on what comes back and what is stored, never on SQL text or query order. A test that needs no database goes in an ungated suite, so it runs everywhere. See the `practices-testing` skill.
-- **Node runs the TypeScript.** Every script and test runs on plain `node` (`node file.ts`, `node --test`): no tsx, no loader, no build step. Type stripping resolves nothing for you, so an import names the file: relative and `#/` imports carry `.ts`/`.tsx` (`import/extensions` and `tsc` enforce it in every workspace but `apps/mobile`, whose Metro platform suffixes need extensionless relative imports), and syntax must be erasable (no enums, no parameter properties). A package with no `exports` map needs its file path where Node loads it: `next/server.js` in `apps/web/src/proxy.ts` and the route tests.
-- **`#/` subpath imports, never tsconfig `paths`.** An alias is `"#/*": "./src/*"` in the workspace's `package.json` `imports` (`apps/{web,extension,mobile}`, `packages/ui`); code imports `#/lib/foo.ts`, `#/components/x.tsx`. Node, TypeScript, Turbopack, Vite, Metro, knip and the shadcn CLI all read that one map. Code in another workspace goes through that package's `exports` (`@repo/ui/components/button`). `#/` needs Node 24.14 / 25.4+ and TypeScript 6.0+ ([Node: subpath imports](https://nodejs.org/api/packages.html#subpath-imports), [shadcn: package imports](https://ui.shadcn.com/docs/package-imports)).
-- **JSX stays out of Node-run paths.** Node runs no `.tsx`. A test imports only `.ts` modules, so logic a component needs lives in a `.ts` beside it (`apps/web/src/orpc/browser.ts` holds the RPC link; `react.tsx` only the provider). A script that renders React builds elements with `createElement` (`apps/web/scripts/og-video/scene.ts`). Nothing renders a component under test, so there is no vitest; add it, beside `node:test`, only for a test that must.
-- **knip is a gate.** `pnpm knip` (in `verify` and CI) fails on an unused file, export or dependency. Entry-file exports are checked too (`includeEntryExports`), so an export meant for code a project has yet to write, like `caller` or `RouterInputs`, carries `@public` in its TSDoc; the shadcn components in `packages/ui` and the framework entry files in `apps/extension` and `apps/mobile` opt out; the rest of `knip.json` names entries knip cannot find (wxt entrypoints) and dependencies it cannot see (Tailwind's CSS import, Metro's cache).
-- **New releases wait a day.** pnpm refuses a version published under 24 hours ago (`minimumReleaseAge`). To take one sooner, list its exact version under `minimumReleaseAgeExclude`; the entry prunes itself.
-- **Actions are locked.** Workflows reference actions by full semver tag; `.github/workflows/actions.lock` pins each to its commit. After changing a `uses:`, run `gh actions-lock` (`gh extension install github/gh-actions-lock`) and commit the lockfile; CI's `lockfile` job fails when it is out of step. Bumps are by hand; there is no Dependabot.
+- **Tests use real implementations.** A test sits beside its subject as `*.test.ts`; shared helpers live in `src/test-support/<name>.test-utils.ts`. A database test runs against a real, schema-pushed Postgres: gate its suite with `{ skip: dbSuiteSkip }`, call `resetDatabaseBeforeEach()`, insert rows through Drizzle and assert on what comes back and what is stored. Logic with many paths (a protocol client, a permission table) gets a `fast-check` property test against a model. See the `practices-testing` skill.
+- **Node runs the TypeScript.** Every script and test runs on plain `node` (`node file.ts`, `node --test`): no tsx, no loader, no build step. Syntax must be erasable (no enums, no parameter properties), and imports name the file (`.ts`/`.tsx`; lint enforces it everywhere but `apps/mobile`, whose Metro platform suffixes need extensionless imports).
+- **`#/` subpath imports, never tsconfig `paths`.** `"#/*": "./src/*"` in the workspace's `package.json` `imports`; code in another workspace goes through that package's `exports` (`@repo/ui/components/button`).
+- **JSX stays out of Node-run paths.** A test imports only `.ts` modules, so logic a component needs lives in a `.ts` beside it. There are no component tests (no vitest).
+- **knip is a gate.** An export meant for code yet to be written carries `@public` in its TSDoc.
+- **New releases wait a day** (`minimumReleaseAge`). To take one sooner, list its exact version under `minimumReleaseAgeExclude`.
+- **Actions are locked.** After changing a `uses:`, run `gh actions-lock` and commit `.github/workflows/actions.lock`; CI fails when it is out of step.
 - **Native apps release from the owner's machine.** CI checks and tests only. Desktop: `pnpm -F @repo/desktop package` signs with the local Developer ID. Mobile: `eas build` from `apps/mobile` (the EAS CLI is global, not a dependency) (`apps/web/content/docs/launch/deployment.mdx`).
 - **The trust pages describe what the code does.** `apps/web/content/pages/privacy.mdx` and `terms.mdx` adapt General Legal's templates (about and contact live beside them, as MDX with `title` and `description` frontmatter); change them in the same commit as a product change that makes them untrue (their git history is the policy's version history), and keep the terms' section numbers so cross-references hold.
 
@@ -177,6 +170,7 @@ pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
 pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
+pnpm prove <flow>     # Drive a feature in Chromium, save evidence to .evidence/ (--list, --all)
 pnpm build            # Build all packages
 pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
 pnpm lint             # oxlint (lint:fix to autofix)

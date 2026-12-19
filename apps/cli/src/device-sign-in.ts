@@ -72,7 +72,8 @@ type Polled =
   | { readonly kind: "pending" | "slow-down" | "denied" | "expired" }
   | { readonly kind: "refused"; readonly code: string };
 
-const BY_CODE = {
+/** Each error code the device-token endpoint answers with, and what the command does next. */
+export const BY_CODE = {
   access_denied: { kind: "denied" },
   authorization_pending: { kind: "pending" },
   expired_token: { kind: "expired" },
@@ -116,52 +117,65 @@ const pollOnce = async (network: Network, site: string, deviceCode: string) => {
 
 const RAN_OUT = `That sign-in code ran out. Run \`${COMMAND} sign-in\` again.`;
 
-export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk) => {
-  let { expires_in: left, interval } = ask;
-
-  while (left > 0) {
-    // oxlint-disable-next-line no-await-in-loop -- a poll waits its interval before each ask
-    await network.wait(interval * 1000);
-    left -= interval;
-    // oxlint-disable-next-line no-await-in-loop -- each ask decides whether to ask again
-    const polled = await pollOnce(network, site, ask.device_code);
-
-    switch (polled.kind) {
-      case "granted": {
-        return polled.bearer;
-      }
-
-      case "pending": {
-        break;
-      }
-
-      case "slow-down": {
-        interval += SLOW_DOWN_SECONDS;
-        break;
-      }
-
-      case "denied": {
-        throw new SignInError("Signing in was turned down on the site.");
-      }
-
-      case "expired": {
-        throw new SignInError(RAN_OUT);
-      }
-
-      case "refused": {
-        throw new SignInError(
-          `The site refused that sign-in code (${polled.code}). Run \`${COMMAND} sign-in\` again.`,
-        );
-      }
-
-      default: {
-        throw new Error(`unexpected ${String(polled satisfies never)}`);
-      }
-    }
+const pollUntilSettled = async (
+  network: Network,
+  site: string,
+  deviceCode: string,
+  wait: { readonly interval: number; readonly left: number },
+) => {
+  if (wait.interval > wait.left) {
+    throw new SignInError(RAN_OUT);
   }
 
-  throw new SignInError(RAN_OUT);
+  await network.wait(wait.interval * 1000);
+  const polled = await pollOnce(network, site, deviceCode);
+  const left = wait.left - wait.interval;
+
+  switch (polled.kind) {
+    case "granted": {
+      return polled.bearer;
+    }
+
+    case "pending": {
+      return await pollUntilSettled(network, site, deviceCode, { interval: wait.interval, left });
+    }
+
+    case "slow-down": {
+      return await pollUntilSettled(network, site, deviceCode, {
+        interval: wait.interval + SLOW_DOWN_SECONDS,
+        left,
+      });
+    }
+
+    case "denied": {
+      throw new SignInError("Signing in was turned down on the site.");
+    }
+
+    case "expired": {
+      throw new SignInError(RAN_OUT);
+    }
+
+    case "refused": {
+      throw new SignInError(
+        `The site refused that sign-in code (${polled.code}). Run \`${COMMAND} sign-in\` again.`,
+      );
+    }
+
+    default: {
+      return polled satisfies never;
+    }
+  }
 };
+
+/**
+ * Polls the device-token endpoint every `interval` seconds until the person decides, slowing down
+ * when asked, and never polls once the code has expired.
+ */
+export const awaitBearer = async (network: Network, site: string, ask: DeviceAsk) =>
+  await pollUntilSettled(network, site, ask.device_code, {
+    interval: ask.interval,
+    left: ask.expires_in,
+  });
 
 const sessionOf = async (response: Response) => {
   try {

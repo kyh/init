@@ -12,7 +12,7 @@ import { useTable } from "@tanstack/react-table";
 import type { RouterOutputs } from "@repo/contract";
 import type { AutoTableFeatures } from "@repo/ui/components/table";
 import type { ColumnDef } from "@tanstack/react-table";
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 import { hasPermission } from "@repo/permissions";
 import { TableRowActions } from "#/app/(dashboard)/dashboard/[slug]/_components/table-row-actions.tsx";
@@ -29,10 +29,9 @@ const useCancelInvitation = (slug: string, invitationId: string) => {
   return useMutation({
     mutationFn: async () =>
       await authClient.organization.cancelInvitation({
-        fetchOptions: { throw: true },
         invitationId,
       }),
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(authFailureOf(error).message),
     onSuccess: async () => {
       toast.success("Invitation cancelled successfully");
 

@@ -18,7 +18,7 @@ import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
 import type { Session } from "@repo/service/auth/auth";
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 const avatarResponseSchema = z.object({ url: z.string() });
 
@@ -54,11 +54,10 @@ const useProfileImage = () => {
   return useMutation({
     mutationFn: async (file: File | null) =>
       await authClient.updateUser({
-        fetchOptions: { throw: true },
         image: await storeProfileImage(file),
       }),
     onError: (error, _file, toastId: ToastId) => {
-      toast.error(error.message, { id: toastId });
+      toast.error(authFailureOf(error).message, { id: toastId });
     },
     onMutate: (file) => (file === null ? undefined : toast.loading("Uploading profile image...")),
     onSuccess: (_data, file, toastId: ToastId) => {
@@ -73,26 +72,28 @@ const useProfileImage = () => {
   });
 };
 
+const useDisplayName = () =>
+  useMutation({
+    mutationFn: async (name: string) => await authClient.updateUser({ name }),
+    onError: (error) => {
+      toast.error(authFailureOf(error).message);
+    },
+    onSuccess: () => {
+      toast.success("Profile successfully updated");
+    },
+  });
+
 export const ProfileForm = ({ user }: ProfileFormProps) => {
   const profileImage = useProfileImage();
   const imageAction = profileImage.isPending ? profileImage.variables : undefined;
+  const displayName = useDisplayName();
 
   const form = useAppForm({
     defaultValues: {
       displayName: user.name,
     },
-    onSubmit: async ({ value }) => {
-      await authClient.updateUser({
-        fetchOptions: {
-          onError: (ctx) => {
-            toast.error(ctx.error.message);
-          },
-          onSuccess: () => {
-            toast.success("Profile successfully updated");
-          },
-        },
-        name: value.displayName,
-      });
+    onSubmit: ({ value }) => {
+      displayName.mutate(value.displayName);
     },
     validators: {
       onSubmit: z.object({
@@ -200,9 +201,9 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
         </Field>
       </FieldGroup>
       <footer className="flex justify-end">
-        <form.AppForm>
-          <form.SubmitButton>Update Profile</form.SubmitButton>
-        </form.AppForm>
+        <Button type="submit" loading={displayName.isPending}>
+          Update Profile
+        </Button>
       </footer>
     </form>
   );

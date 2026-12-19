@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Files } from "files-sdk";
 import { vercelBlob } from "files-sdk/vercel-blob";
 import { getSession } from "#/lib/auth-server.ts";
+import { blobToken } from "#/lib/env.ts";
 
 const MAX_AVATAR_BYTES = 1024 * 1024;
 
@@ -37,13 +38,13 @@ const sniffImageType = (bytes: Uint8Array) => {
 };
 
 const requireBlobToken = () =>
-  process.env.BLOB_READ_WRITE_TOKEN !== undefined && process.env.BLOB_READ_WRITE_TOKEN !== ""
-    ? null
-    : new Response(
+  blobToken() === undefined
+    ? new Response(
         "Avatar uploads need BLOB_READ_WRITE_TOKEN. Create a Blob store in the Vercel " +
           "dashboard (Storage → Create → Blob) and add its token to .env.",
         { status: 501 },
-      );
+      )
+    : null;
 
 // WARNING: build per request, after requireBlobToken; the adapter checks credentials on construction, so a module-scope instance fails `next build` without a token.
 const blobFiles = () => new Files({ adapter: vercelBlob({ addRandomSuffix: false }) });

@@ -16,7 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { z } from "zod";
 
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
 import { ROLES, roleSchema } from "@repo/permissions";
 import {
@@ -58,7 +58,6 @@ const useInviteMembers = (slug: string, organizationId: string) => {
           async (invite) =>
             await authClient.organization.inviteMember({
               email: invite.email,
-              fetchOptions: { throw: true },
               organizationId,
               role: invite.role,
             }),
@@ -71,7 +70,7 @@ const useInviteMembers = (slug: string, organizationId: string) => {
         throw failed.reason;
       }
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => toast.error(authFailureOf(error).message),
     onSettled: async () => {
       await invalidateOrganization(queryClient, slug);
     },

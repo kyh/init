@@ -1,8 +1,11 @@
-import { createORPCClient, onError } from "@orpc/client";
+import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 import type { ContractClient } from "@repo/contract";
+import { logErrorsWhen } from "@repo/contract/client/log-errors";
+
+import { isDevelopment } from "#/lib/env.ts";
 
 const getBrowserOrigin = () => {
   if (typeof window === "undefined") {
@@ -16,14 +19,7 @@ const getBrowserOrigin = () => {
 
 const link = new RPCLink({
   headers: () => ({ "x-orpc-source": "nextjs-react" }),
-  interceptors: [
-    // oxlint-disable-next-line promise/prefer-await-to-callbacks -- oRPC's interceptor hook takes the error as its argument
-    onError((error) => {
-      if (process.env.NODE_ENV === "development") {
-        console.error(error);
-      }
-    }),
-  ],
+  interceptors: [logErrorsWhen(isDevelopment)],
   origin: getBrowserOrigin,
   url: "/api/orpc",
 });

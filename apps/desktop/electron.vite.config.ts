@@ -1,7 +1,7 @@
 import path from "node:path";
 import { defineConfig } from "electron-vite";
 
-const packagedWebAppUrl = process.env.WEBAPP_URL ?? "https://init.kyh.io/";
+import { packagedWebAppUrl } from "./src/main/env.ts";
 
 export default defineConfig({
   main: {
@@ -13,7 +13,7 @@ export default defineConfig({
       },
     },
     define: {
-      __PACKAGED_WEBAPP_URL__: JSON.stringify(packagedWebAppUrl),
+      __PACKAGED_WEBAPP_URL__: JSON.stringify(packagedWebAppUrl()),
     },
   },
   preload: {

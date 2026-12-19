@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/permissions.ts",
+    "./auth-failure": "./src/auth-failure.ts",
     "./slug": "./src/slug.ts"
   },
   "scripts": {
@@ -17,8 +18,10 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@better-fetch/fetch": "^1.3.3",
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }
