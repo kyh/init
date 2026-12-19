@@ -80,7 +80,7 @@ const Delete = ({ organization }: DeleteProps) => {
     validators: {
       onSubmit: z.object({
         name: z.string().refine((value) => value === organization.name, {
-          message: "Name does not match",
+          error: "Name does not match",
         }),
       }),
     },
@@ -127,7 +127,7 @@ const Delete = ({ organization }: DeleteProps) => {
                   name="name"
                   validators={{
                     onChange: z.string().refine((value) => value === organization.name, {
-                      message: "Name does not match",
+                      error: "Name does not match",
                     }),
                   }}
                 >
@@ -173,7 +173,7 @@ const Leave = ({ organization }: LeaveProps) => {
     validators: {
       onSubmit: z.object({
         confirmation: z.string().refine((value) => value === "LEAVE", {
-          message: "Confirmation required to leave organization",
+          error: "Confirmation required to leave organization",
         }),
       }),
     },
@@ -208,7 +208,7 @@ const Leave = ({ organization }: LeaveProps) => {
                 name="confirmation"
                 validators={{
                   onChange: z.string().refine((value) => value === "LEAVE", {
-                    message: "Confirmation required to leave organization",
+                    error: "Confirmation required to leave organization",
                   }),
                 }}
               >

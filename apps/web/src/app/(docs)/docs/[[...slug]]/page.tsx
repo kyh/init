@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createRelativeLink } from "fumadocs-ui/mdx";
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 
 import { buildDocGraph, serializeJsonLd } from "#/lib/agent/structured-data.ts";
 import { pageMetadata } from "#/lib/page-metadata.ts";
