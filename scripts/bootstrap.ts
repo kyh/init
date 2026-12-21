@@ -258,16 +258,6 @@ const exec = (cmd: string, opts?: { stdio?: "inherit" | "ignore" | "pipe" }) => 
   return execSync(cmd, { cwd: ROOT_DIR, ...opts });
 };
 
-const commandExists = (cmd: string) => {
-  try {
-    execSync(`command -v ${cmd}`, { cwd: ROOT_DIR, stdio: "ignore" });
-
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 const createEnv = () => {
   const envPath = ".env";
 
@@ -326,14 +316,10 @@ const runSeed = () => {
 const checkAgentTooling = () => {
   console.log("\nAgent tooling...");
 
-  if (commandExists("agent-browser")) {
-    console.log("  ✓ agent-browser found");
-  } else {
-    console.log(
-      `  ${DIM}○ agent-browser not found${RESET} (optional — drives the web app end-to-end)`,
-    );
-    console.log("    Install: npm i -g agent-browser && agent-browser install");
-  }
+  console.log(
+    `  ${DIM}○ Workflow skills and a browser agent install at user level${RESET} ` +
+      "(recommendations: .agents/skills/practices-development/SKILL.md)",
+  );
 
   if (fileExists("emulate.config.yaml")) {
     console.log("  ✓ emulate.config.yaml present (run 'pnpm emulate' for offline GitHub OAuth)");

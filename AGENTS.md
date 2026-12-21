@@ -19,7 +19,7 @@ Liveness: `curl -s localhost:3000/api/health` → `{"status":"ok"}`.
 
 ## Fresh clone & remote sessions
 
-Everything an agent needs is committed — all config, the `agent-browser` skill stub (`.claude/skills/`), and `emulate.config.yaml`. Scaffold a new project, or bring up any clone, with the same two commands:
+Everything an agent needs is committed — all config, the `practices-*` skills (`.agents/skills/`, linked from `.claude/skills/`), and `emulate.config.yaml`. Personal tooling (workflow skills, a browser agent) installs at user level, not here: the `practices-development` skill lists what's recommended. Scaffold a new project, or bring up any clone, with the same two commands:
 
 ```sh
 gh repo create my-app --template kyh/init --clone && cd my-app   # new project from the template
@@ -28,7 +28,7 @@ pnpm install && pnpm bootstrap --yes                             # any clone: in
 
 A clone has everything except `node_modules` and `.env` (bootstrap writes `.env`). Local Postgres runs as a plain process, so a cloud sandbox runs the full stack — data, auth and all — the same way a laptop does. The committed `.codex` / `.superset` cloud-runner descriptors install deps on clone.
 
-Headless auth (no browser) — sign-in is an emailed code (better-auth's `emailOTP`), never a password, and one form both signs in and signs up. Mint one straight into the database and exchange it for a session cookie to hand to agent-browser or curl:
+Headless auth (no browser) — sign-in is an emailed code (better-auth's `emailOTP`), never a password, and one form both signs in and signs up. Mint one straight into the database and exchange it for a session cookie to hand to a browser agent or curl:
 
 ```sh
 curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
@@ -70,7 +70,7 @@ pnpm prove --list         # the feature map: each flow, its route and the files 
 pnpm prove todos          # or several names, or --all
 ```
 
-Each flow signs in as the seeded user, runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/prove/flows.ts`. Where playwright-core's own Chromium is missing, set `PROVE_CHROMIUM` to a Chromium binary. Sign-in is rate-limited to 10 a minute: a burst of runs gets a 429, so wait a minute. For poking around by hand, [agent-browser](https://github.com/vercel-labs/agent-browser) works too: locate by `snapshot -i` refs, never `find text`.
+Each flow signs in as the seeded user, runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/prove/flows.ts`. Where playwright-core's own Chromium is missing, set `PROVE_CHROMIUM` to a Chromium binary. Sign-in is rate-limited to 10 a minute: a burst of runs gets a 429, so wait a minute. Poke around by hand with whatever browser agent you have installed, then turn what you checked into a flow: exploring finds a problem, a flow proves the fix. What each check proves, and which a PR needs, is in the `practices-development` skill.
 
 Don't stop at typecheck/tests — exercise the actual flow and observe the result.
 
@@ -147,7 +147,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 
 ## Rules that matter
 
-- **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
+- **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: development, tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
 - **Lint is the rulebook.** `oxlint.config.ts` (ultracite presets plus `init/*` rules in `scripts/lint/init-plugin.ts`) enforces the type bans (`any`, `!`, `as`), the package walls, comments, test doubles and sleeps, env reads and the one auth call style; every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule there, not a sentence here. Make illegal states unrepresentable; a switch that names every case ends `default: return x satisfies never`. Every TypeScript file belongs to a tsconfig, or it lints with `error` types. What the config adds to the presets, and why, is in the `practices-tooling` skill.
 
 - **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, leaving GitHub (`packages/service/src/email/send-email.ts`).
