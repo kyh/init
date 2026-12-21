@@ -62,7 +62,7 @@ pnpm prove members-invite
   ✓ members-invite (4151 ms) → .evidence/members-invite/
 ```
 
-Each run writes before and after screenshots, the page's accessibility tree, any console errors and the words it waited for, so a PR can cite what the change did on screen. It is evidence, not a test suite: CI does not run it. Desktop and the extension are drivable by Playwright too, but have no flows yet; mobile needs a simulator — see the matrix below.
+Each run writes before and after screenshots, the page's accessibility tree, any console errors and the words it waited for, so a PR can cite what the change did on screen. It is evidence, not a test suite: CI does not run it. The same command drives the desktop shell, through Playwright's Electron driver, and the extension, unpacked in Chromium; `--list` names each flow's surface. Mobile needs a simulator — see the matrix below.
 
 ## OAuth without the internet
 
@@ -79,13 +79,13 @@ One gap: avatar uploads go to Vercel Blob, which has no local emulator. Without 
 
 ## What an agent can verify
 
-| Platform           | Dev command          | Runtime-verifiable by an agent       |
-| ------------------ | -------------------- | ------------------------------------ |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke` |
-| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`     |
-| Desktop (Electron) | `pnpm dev:desktop`   | Possible, no harness yet             |
-| Extension (WXT)    | `pnpm dev:extension` | Possible, no harness yet             |
-| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device        |
+| Platform           | Dev command          | Runtime-verifiable by an agent         |
+| ------------------ | -------------------- | -------------------------------------- |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`   |
+| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`       |
+| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`   |
+| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup` |
+| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device          |
 
 ## The rest of the surface
 

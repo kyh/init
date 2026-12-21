@@ -1,0 +1,232 @@
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { _electron, chromium } from "playwright-core";
+import type { Browser, BrowserContext, Page } from "playwright-core";
+import { z } from "zod";
+
+import { chromiumPath } from "../env.ts";
+
+const ROOT = path.resolve(import.meta.dirname, "../..");
+const DESKTOP_DIR = path.join(ROOT, "apps/desktop");
+const EXTENSION_DIR = path.join(ROOT, "apps/extension/.output/chrome-mv3");
+
+const DESKTOP_DEV_ORIGIN = "http://localhost:3000";
+
+const VIEWPORT = { height: 900, width: 1280 };
+
+/** Where a flow runs: the site in Chromium, the Electron shell, or the extension in Chromium. */
+export type SurfaceName = "web" | "desktop" | "extension";
+
+interface Surface {
+  readonly page: Page;
+  readonly origin: string;
+  readonly close: () => Promise<void>;
+}
+
+interface Cookie {
+  readonly domain: string;
+  readonly name: string;
+  readonly path: string;
+  readonly value: string;
+}
+
+interface OpenOptions {
+  readonly baseUrl: string;
+  readonly cookies: readonly Cookie[] | null;
+  readonly route: string;
+}
+
+const launchChromium = async <T>(launcher: (executablePath: string | undefined) => Promise<T>) => {
+  try {
+    return await launcher(chromiumPath());
+  } catch (error) {
+    const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
+
+    throw new Error(
+      `could not launch Chromium (${reason}). ` +
+        "Run `pnpm exec playwright-core install chromium-headless-shell`, " +
+        "or point PROVE_CHROMIUM at a Chromium binary.",
+      { cause: error },
+    );
+  }
+};
+
+const build = (filter: string) => {
+  try {
+    execFileSync("pnpm", ["--silent", "-F", filter, "build"], { encoding: "utf-8", stdio: "pipe" });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
+
+    throw new Error(`pnpm -F ${filter} build failed: ${reason}`, { cause: error });
+  }
+};
+
+const visit = async (page: Page, url: string) => {
+  await page.goto(url);
+};
+
+const prepare = async (context: BrowserContext, cookies: readonly Cookie[] | null) => {
+  if (cookies !== null) {
+    await context.addCookies([...cookies]);
+  }
+};
+
+const openWeb = async (browser: Browser, { baseUrl, cookies, route }: OpenOptions) => {
+  const context = await browser.newContext({ viewport: VIEWPORT });
+
+  await prepare(context, cookies);
+
+  const page = await context.newPage();
+
+  await visit(page, `${baseUrl}${route}`);
+
+  return {
+    close: async () => {
+      await context.close();
+    },
+    origin: baseUrl,
+    page,
+  } satisfies Surface;
+};
+
+const electronBinary = () =>
+  z.string().parse(createRequire(path.join(DESKTOP_DIR, "package.json"))("electron"));
+
+const openDesktop = async ({ baseUrl, cookies, route }: OpenOptions) => {
+  if (new URL(baseUrl).origin !== DESKTOP_DEV_ORIGIN) {
+    throw new Error(`the desktop shell loads ${DESKTOP_DEV_ORIGIN} in development, not ${baseUrl}`);
+  }
+
+  if (process.getuid?.() === 0) {
+    throw new Error(
+      "the desktop shell sandboxes every process, which Chromium refuses as root: " +
+        "run desktop flows as a regular user",
+    );
+  }
+
+  const app = await _electron.launch({
+    args: ["--ozone-platform=headless", "--ozone-override-screen-size=1280,900", DESKTOP_DIR],
+    executablePath: electronBinary(),
+  });
+
+  try {
+    const page = await app.firstWindow();
+
+    await page.waitForLoadState("load");
+    await prepare(app.context(), cookies);
+
+    if (new URL(page.url()).pathname !== route) {
+      await visit(page, `${baseUrl}${route}`);
+    }
+
+    return {
+      close: async () => {
+        await app.close();
+      },
+      origin: baseUrl,
+      page,
+    } satisfies Surface;
+  } catch (error) {
+    await app.close();
+
+    throw error;
+  }
+};
+
+const openExtension = async ({ cookies, route }: OpenOptions) => {
+  const context = await launchChromium(
+    async (executablePath) =>
+      await chromium.launchPersistentContext("", {
+        args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`],
+        executablePath,
+        viewport: VIEWPORT,
+      }),
+  );
+
+  try {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    const origin = `chrome-extension://${new URL(worker.url()).host}`;
+
+    await prepare(context, cookies);
+
+    const page = await context.newPage();
+
+    await visit(page, `${origin}${route}`);
+
+    return {
+      close: async () => {
+        await context.close();
+      },
+      origin,
+      page,
+    } satisfies Surface;
+  } catch (error) {
+    await context.close();
+
+    throw error;
+  }
+};
+
+/**
+ * Opens flows' surfaces for one run: one Chromium shared by the web flows, and each app built
+ * once before its first flow.
+ */
+export const surfaces = (baseUrl: string) => {
+  let browser: Promise<Browser> | null = null;
+  const builds = new Map<string, true>();
+
+  const buildOnce = (filter: string) => {
+    if (!builds.has(filter)) {
+      build(filter);
+      builds.set(filter, true);
+    }
+  };
+
+  const sharedBrowser = async () => {
+    browser ??= launchChromium(
+      async (executablePath) =>
+        await chromium.launch(executablePath === undefined ? {} : { executablePath }),
+    );
+
+    return await browser;
+  };
+
+  const open = async (surface: SurfaceName, route: string, cookies: readonly Cookie[] | null) => {
+    const options = { baseUrl, cookies, route };
+
+    switch (surface) {
+      case "web": {
+        const shared = await sharedBrowser();
+
+        return await openWeb(shared, options);
+      }
+
+      case "desktop": {
+        buildOnce("@repo/desktop");
+
+        return await openDesktop(options);
+      }
+
+      case "extension": {
+        buildOnce("@repo/extension");
+
+        return await openExtension(options);
+      }
+
+      default: {
+        return surface satisfies never;
+      }
+    }
+  };
+
+  const close = async () => {
+    if (browser !== null) {
+      const shared = await browser;
+
+      await shared.close();
+    }
+  };
+
+  return { close, open };
+};

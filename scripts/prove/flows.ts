@@ -2,11 +2,13 @@ import type { Page } from "playwright-core";
 import { z } from "zod";
 
 import { mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
+import type { SurfaceName } from "./surfaces.ts";
 
 /** What a flow gets: a page already signed in (unless the flow signs in itself) and the run's ids. */
 interface FlowContext {
   readonly page: Page;
   readonly baseUrl: string;
+  readonly origin: string;
   readonly slug: string;
   readonly stamp: string;
 }
@@ -14,6 +16,7 @@ interface FlowContext {
 /** One feature an agent can reach directly, and the words on screen that prove it worked. */
 export interface Flow {
   readonly summary: string;
+  readonly surface: SurfaceName;
   readonly route: string;
   readonly files: readonly string[];
   readonly signsInItself: boolean;
@@ -33,6 +36,20 @@ const openHydrated = async (page: Page, url: string) => {
 };
 
 const DASHBOARD = "apps/web/src/app/(dashboard)/dashboard/[slug]";
+
+const updateStateSchema = z.object({ status: z.string() });
+
+const sameServerElsewhere = (baseUrl: string) => {
+  const url = new URL(baseUrl);
+
+  if (url.hostname === "localhost") {
+    url.hostname = "127.0.0.1";
+  }
+
+  return url.origin;
+};
+
+const SEEDED_TODO = "Read AGENTS.md";
 
 /** Every flow `pnpm prove` can drive, by name. `pnpm prove --list` prints this map. */
 export const FLOWS = {
@@ -58,7 +75,66 @@ export const FLOWS = {
       return [await see(page, "All set. Go back to the command")];
     },
     signsInItself: false,
+    surface: "web",
     summary: "Approve a command's sign-in code on the site",
+  },
+  "desktop-shell": {
+    files: [
+      "apps/desktop/src/main/window.ts",
+      "apps/desktop/src/preload/index.ts",
+      "apps/web/src/lib/desktop-bridge.ts",
+    ],
+    route: "/",
+    run: async ({ baseUrl, page, slug }) => {
+      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+
+      const listed = await see(page, SEEDED_TODO);
+
+      const answer = updateStateSchema.parse(
+        await page.evaluate("window.desktopBridge.checkForUpdates()"),
+      );
+
+      return [listed, `bridge answered checkForUpdates: ${answer.status}`];
+    },
+    signsInItself: false,
+    surface: "desktop",
+    summary: "Open the signed-in dashboard in the desktop window and get an answer over its bridge",
+  },
+  "extension-popup": {
+    files: [
+      "apps/extension/src/entrypoints/options/app.tsx",
+      "apps/extension/src/entrypoints/popup/app.tsx",
+      "apps/extension/src/lib/storage.ts",
+    ],
+    route: "/options.html",
+    run: async ({ baseUrl, origin, page }) => {
+      const target = sameServerElsewhere(baseUrl);
+
+      await page.getByRole("textbox", { name: "Application URL" }).fill(target);
+      await page.getByRole("button", { name: "Save Settings" }).click();
+      const saved = await see(page, "Settings saved successfully");
+
+      const popup = await page.context().newPage();
+
+      await popup.goto(`${origin}/popup.html`);
+
+      const shown = await see(popup, target);
+
+      const [opened] = await Promise.all([
+        page.context().waitForEvent("page"),
+        popup.getByRole("button", { name: "Open Init" }).click(),
+      ]);
+
+      await opened.waitForURL((url) => url.origin === target, {
+        timeout: SEEN_WITHIN_MS,
+      });
+      await page.bringToFront();
+
+      return [saved, shown, `opened ${opened.url()}`];
+    },
+    signsInItself: false,
+    surface: "extension",
+    summary: "Point the extension at the app from its options, then open the app from its popup",
   },
   "members-invite": {
     files: [
@@ -85,6 +161,7 @@ export const FLOWS = {
       return [sent, listed, refused];
     },
     signsInItself: false,
+    surface: "web",
     summary: "Invite a member, then see the server's own words when inviting them twice",
   },
   "org-rename": {
@@ -98,6 +175,7 @@ export const FLOWS = {
       return [await see(page, "Organization successfully updated")];
     },
     signsInItself: false,
+    surface: "web",
     summary: "Rename the organization from its settings",
   },
   "sign-in": {
@@ -114,9 +192,10 @@ export const FLOWS = {
       await page.locator("input[autocomplete='one-time-code']").fill(mintSignInCode(SEEDED_EMAIL));
       await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
 
-      return [sent, await see(page, "Read AGENTS.md")];
+      return [sent, await see(page, SEEDED_TODO)];
     },
     signsInItself: true,
+    surface: "web",
     summary: "Sign in with an emailed code and land on the seeded todos",
   },
   todos: {
@@ -135,6 +214,7 @@ export const FLOWS = {
       return [await see(page, title)];
     },
     signsInItself: false,
+    surface: "web",
     summary: "Add a todo and see it in the list",
   },
 } satisfies Record<string, Flow>;

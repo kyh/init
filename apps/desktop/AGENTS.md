@@ -18,4 +18,4 @@ Updates stay off until `publish` is configured in `electron-builder.yml`, which 
 
 ## Verifying
 
-The navigation pin is pure (`navigation.ts`) and tested under node; the window itself needs a human.
+The navigation pin is pure (`navigation.ts`) and tested under node. `pnpm prove desktop-shell` builds the shell, launches it through Playwright's Electron driver against `pnpm dev:web`, and proves the window renders the signed-in dashboard and the bridge answers (root `AGENTS.md` → Platform matrix). The macOS menu has no Linux counterpart, so it still needs a human on a Mac.

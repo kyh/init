@@ -63,7 +63,7 @@ pnpm smoke            # SMOKE_URL=https://<preview>.vercel.app pnpm smoke for a 
 
 When calling better-auth from your own Node `fetch`, send an `Origin` header matching the app: Node sends `Sec-Fetch-Mode: cors`, which makes better-auth reject an Origin-less request with a 403 it doesn't log. `curl` sends neither, so it needs no such header.
 
-Evidence — drive the **real** UI in headless Chromium and keep what it showed:
+Evidence — drive the **real** UI (the site, the desktop shell or the extension) and keep what it showed:
 
 ```sh
 pnpm prove --list         # the feature map: each flow, its route and the files behind it
@@ -89,15 +89,15 @@ With the var set, the shipped "Continue with GitHub" button routes through a dev
 
 ## Platform matrix
 
-| Platform           | Dev command          | Agent-verifiable at runtime?                                          |
-| ------------------ | -------------------- | --------------------------------------------------------------------- |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`                                  |
-| Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web`                               |
-| Desktop (Electron) | `pnpm dev:desktop`   | Possible (Playwright's Electron driver); no harness yet               |
-| Extension (WXT)    | `pnpm dev:extension` | Possible (Playwright with `--load-extension`, headed); no harness yet |
-| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device                                         |
+| Platform           | Dev command          | Agent-verifiable at runtime?                             |
+| ------------------ | -------------------- | -------------------------------------------------------- |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`                     |
+| Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web`                  |
+| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`, as a non-root user |
+| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup`                   |
+| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device                            |
 
-Without a harness, verify with `pnpm typecheck` and `pnpm build`, and say in the PR that the runtime went unchecked.
+A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/prove/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so a container runs desktop flows as a regular user. Mobile has no harness: verify with `pnpm typecheck` and `pnpm build`, and say in the PR that the runtime went unchecked.
 
 ## Stack
 
@@ -170,7 +170,7 @@ pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
 pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
-pnpm prove <flow>     # Drive a feature in Chromium, save evidence to .evidence/ (--list, --all)
+pnpm prove <flow>     # Drive a feature on the site, desktop or extension; evidence in .evidence/ (--list, --all)
 pnpm build            # Build all packages
 pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
 pnpm lint             # oxlint (lint:fix to autofix)

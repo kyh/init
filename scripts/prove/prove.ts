@@ -1,24 +1,24 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { chromium } from "playwright-core";
-import type { Browser } from "playwright-core";
 
 import { firstOrganizationSlug, signIn } from "../app-session.ts";
-import { appUrl, chromiumPath } from "../env.ts";
+import { appUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
+import { surfaces } from "./surfaces.ts";
 
 const EVIDENCE_DIR = path.resolve(import.meta.dirname, "../../.evidence");
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
 
 const USAGE = `pnpm prove --list          the feature map: every flow, its route and its files
-pnpm prove <flow> [flow...]  drive those flows in a real browser
+pnpm prove <flow> [flow...]  drive those flows: the site, the desktop shell or the extension
 pnpm prove --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
-Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).`;
+Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).
+Desktop and extension flows build their app first.`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
 
@@ -26,29 +26,13 @@ const printMap = () => {
   const rows = Object.entries(FLOWS).map(([name, flow]) =>
     [
       `${name} — ${flow.summary}`,
+      `  on:    ${flow.surface}`,
       `  route: ${flow.route}`,
       ...flow.files.map((file) => `  file:  ${file}`),
     ].join("\n"),
   );
 
   process.stdout.write(`${rows.join("\n\n")}\n`);
-};
-
-const launch = async () => {
-  const executablePath = chromiumPath();
-
-  try {
-    return await chromium.launch(executablePath === undefined ? {} : { executablePath });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
-
-    throw new Error(
-      `could not launch Chromium (${reason}). ` +
-        "Run `pnpm exec playwright-core install chromium-headless-shell`, " +
-        "or point PROVE_CHROMIUM at a Chromium binary.",
-      { cause: error },
-    );
-  }
 };
 
 interface Session {
@@ -72,19 +56,63 @@ const cookiesFor = (cookie: string) => {
   });
 };
 
-const proveOne = async (browser: Browser, name: FlowName, flow: Flow, session: Session) => {
+interface Result {
+  readonly consoleErrors: readonly string[];
+  readonly durationMs: number;
+  readonly error: string | null;
+  readonly flow: FlowName;
+  readonly passed: boolean;
+  readonly seen: readonly string[];
+  readonly surface: Flow["surface"];
+  readonly url: string | null;
+}
+
+type Surfaces = ReturnType<typeof surfaces>;
+
+const proveOne = async (opened: Surfaces, name: FlowName, flow: Flow, session: Session) => {
   const dir = path.join(EVIDENCE_DIR, name);
   const consoleErrors: string[] = [];
-  const context = await browser.newContext({ viewport: { height: 900, width: 1280 } });
-  const page = await context.newPage();
   const startedAt = performance.now();
 
   await rm(dir, { force: true, recursive: true });
   await mkdir(dir, { recursive: true });
 
-  if (!flow.signsInItself) {
-    await context.addCookies(cookiesFor(session.cookie));
+  const record = async (result: Result) => {
+    await writeFile(path.join(dir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
+
+    return result;
+  };
+
+  const opening = async () => {
+    try {
+      const surface = await opened.open(
+        flow.surface,
+        flow.route.replaceAll("<slug>", session.slug).replace(/\?.*$/u, ""),
+        flow.signsInItself ? null : cookiesFor(session.cookie),
+      );
+
+      return { error: null, surface };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error), surface: null };
+    }
+  };
+
+  const { error: openError, surface } = await opening();
+
+  if (surface === null) {
+    return await record({
+      consoleErrors,
+      durationMs: Math.round(performance.now() - startedAt),
+      error: `could not open the ${flow.surface} surface: ${openError}`,
+      flow: name,
+      passed: false,
+      seen: [],
+      surface: flow.surface,
+      url: null,
+    });
   }
+
+  const { page } = surface;
 
   page.on("console", (message) => {
     if (message.type() === "error") {
@@ -97,6 +125,7 @@ const proveOne = async (browser: Browser, name: FlowName, flow: Flow, session: S
     try {
       const seen = await flow.run({
         baseUrl: BASE_URL,
+        origin: surface.origin,
         page,
         slug: session.slug,
         stamp: Date.now().toString(36),
@@ -108,9 +137,6 @@ const proveOne = async (browser: Browser, name: FlowName, flow: Flow, session: S
     }
   };
 
-  await page.goto(
-    `${BASE_URL}${flow.route.replaceAll("<slug>", session.slug).replace(/\?.*$/u, "")}`,
-  );
   await page.screenshot({ caret: "initial", path: path.join(dir, "before.png") });
 
   const outcome = await settle();
@@ -118,26 +144,24 @@ const proveOne = async (browser: Browser, name: FlowName, flow: Flow, session: S
   await page.screenshot({ caret: "initial", fullPage: true, path: path.join(dir, "after.png") });
   await writeFile(path.join(dir, "a11y.txt"), await page.locator("body").ariaSnapshot());
 
-  const result = {
+  const result = await record({
     consoleErrors,
     durationMs: Math.round(performance.now() - startedAt),
     error: outcome.error,
     flow: name,
     passed: outcome.error === null,
     seen: outcome.seen,
+    surface: flow.surface,
     url: page.url(),
-  };
+  });
 
-  await writeFile(path.join(dir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
-  await context.close();
+  await surface.close();
 
   return result;
 };
 
-type Result = Awaited<ReturnType<typeof proveOne>>;
-
 const proveAll = async (
-  browser: Browser,
+  opened: Surfaces,
   names: readonly FlowName[],
   session: Session,
   done: readonly Result[] = [],
@@ -148,7 +172,7 @@ const proveAll = async (
     return done;
   }
 
-  const result = await proveOne(browser, name, FLOWS[name], session);
+  const result = await proveOne(opened, name, FLOWS[name], session);
   const mark = result.passed ? "✓" : "✗";
 
   process.stdout.write(`${mark} ${name} (${result.durationMs} ms) → .evidence/${name}/\n`);
@@ -161,7 +185,7 @@ const proveAll = async (
     process.stdout.write(`  console errors: ${result.consoleErrors.length} (see result.json)\n`);
   }
 
-  return await proveAll(browser, rest, session, [...done, result]);
+  return await proveAll(opened, rest, session, [...done, result]);
 };
 
 const main = async () => {
@@ -188,14 +212,14 @@ const main = async () => {
   }
 
   const session = await openSession();
-  const browser = await launch();
+  const opened = surfaces(BASE_URL);
 
   try {
-    const results = await proveAll(browser, names.filter(isFlowName), session);
+    const results = await proveAll(opened, names.filter(isFlowName), session);
 
     return results.every((result) => result.passed) ? 0 : 1;
   } finally {
-    await browser.close();
+    await opened.close();
   }
 };
 
