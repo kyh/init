@@ -1,7 +1,7 @@
 ---
 title: "Monitoring"
 description: "The health endpoint and logging Init ships, and where error tracking and analytics fit as you grow"
-modified: 2026-10-27
+modified: 2026-12-21
 ---
 
 Know when production breaks. Init ships a health endpoint and dev-time logging; add error tracking and analytics as you grow.
@@ -19,7 +19,7 @@ curl https://your-domain.com/api/health
 
 ### Dev-Time Logging
 
-- The oRPC client's `onError` interceptor logs failed procedure calls in development (`apps/web/src/orpc/browser.ts`)
+- The browser oRPC client logs failed procedure calls in development, and the RPC route logs unexpected server errors (`apps/web/src/orpc/log-unexpected-errors.ts`)
 - TanStack Query Devtools ship in the provider tree
 
 ## Recommended Additions
@@ -28,9 +28,7 @@ Start simple. Add pieces when you have users to lose.
 
 ### Error Tracking (Sentry)
 
-```bash
-npx @sentry/wizard@latest -i nextjs
-```
+Follow [Sentry's Next.js guide](https://docs.sentry.io/platforms/javascript/guides/nextjs/); its wizard writes the config files.
 
 The wizard wires up client, server, and edge configs. Set `SENTRY_DSN` in Vercel. Tag errors with user and organization ids so you can trace multi-tenant issues:
 
@@ -43,9 +41,7 @@ Sentry.setTag("organization.id", organization.id);
 
 ### Vercel Analytics
 
-```bash
-pnpm -F @repo/web add @vercel/analytics @vercel/speed-insights
-```
+Follow Vercel's quickstarts for [Web Analytics](https://vercel.com/docs/analytics/quickstart) and [Speed Insights](https://vercel.com/docs/speed-insights/quickstart), adding the packages to `@repo/web` (`pnpm -F @repo/web add …`). They render two components in the root layout:
 
 ```typescript
 // apps/web/src/app/layout.tsx
@@ -79,7 +75,7 @@ const handler = new RPCHandler(appRouter, {
         }
       }
     },
-    // ...the existing onError interceptor
+    logUnexpectedErrors, // already there
   ],
 });
 ```

@@ -72,10 +72,23 @@ const cookiesFor = (cookie: string) => {
   });
 };
 
-const proveOne = async (browser: Browser, name: FlowName, flow: Flow, session: Session) => {
+const rateLimitAddressOfFlow = (index: number) => `198.51.100.${(index % 254) + 1}`;
+
+const proveOne = async (
+  browser: Browser,
+  name: FlowName,
+  flow: Flow,
+  session: Session,
+  clientIp: string,
+) => {
   const dir = path.join(EVIDENCE_DIR, name);
   const consoleErrors: string[] = [];
-  const context = await browser.newContext({ viewport: { height: 900, width: 1280 } });
+
+  const context = await browser.newContext({
+    extraHTTPHeaders: { "x-forwarded-for": clientIp },
+    viewport: { height: 900, width: 1280 },
+  });
+
   const page = await context.newPage();
   const startedAt = performance.now();
 
@@ -148,7 +161,13 @@ const proveAll = async (
     return done;
   }
 
-  const result = await proveOne(browser, name, FLOWS[name], session);
+  const result = await proveOne(
+    browser,
+    name,
+    FLOWS[name],
+    session,
+    rateLimitAddressOfFlow(done.length),
+  );
   const mark = result.passed ? "✓" : "✗";
 
   process.stdout.write(`${mark} ${name} (${result.durationMs} ms) → .evidence/${name}/\n`);

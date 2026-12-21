@@ -1,7 +1,7 @@
 ---
 title: "Local Development"
 description: "Daily workflows, debugging and conventions for building with Init locally"
-modified: 2026-11-26
+modified: 2026-12-21
 ---
 
 Daily workflows, debugging, and conventions for building with Init.
@@ -42,7 +42,7 @@ pnpm dev:extension   # Extension only
 pnpm dev:desktop     # Desktop shell, plus the web app it opens
 
 # Database
-pnpm db:reset        # Reset local database
+pnpm db:reset        # Reset local database, push, re-seed
 pnpm db:push         # Push schema changes
 
 # Code quality
@@ -158,7 +158,7 @@ apps/web/src/app/
 ├── (dashboard)/      # Protected org dashboard
 ├── (marketing)/      # Public landing page
 ├── (docs)/           # These docs
-└── api/              # Route handlers (auth, orpc, account, search, health)
+└── api/              # Route handlers, one folder per route
 ```
 
 ### Mobile App (Expo)
@@ -175,7 +175,7 @@ apps/mobile/src/
 2. **API** - router in `packages/service`
 3. **UI** - components in `packages/ui` if shared
 4. **Screens** - per app
-5. **Test** - router tests + manual pass on each platform
+5. **Test** - router tests, then `pnpm prove` for what a user sees ([Agent-Driven Development](/docs/overview/agent-driven-development))
 
 ## UI Components
 
@@ -260,16 +260,11 @@ pnpm clean && pnpm install && pnpm build
 
 ## Environment Variables
 
-One root `.env` file. Apps and packages load it via `dotenv -e ../../.env`. Turborepo declares the allow-list in `turbo.json` (`globalEnv`).
+One root `.env` file. Each workspace's `with-env` script loads `.env.database`, then `.env`. Turborepo declares the allow-list in `turbo.json` (`globalEnv`).
 
-```
-BETTER_AUTH_SECRET=...
-GITHUB_CLIENT_ID=...
-GITHUB_CLIENT_SECRET=...
-BLOB_READ_WRITE_TOKEN=...
-```
+`.env.example` lists every key with what it turns on; `packages/service/src/env.ts` is the schema the server reads them through.
 
-`POSTGRES_URL` is the only database input - local Supabase in dev, a Supabase project (or any Postgres) in production. Locally it isn't in `.env`: `pnpm db:start` has the Supabase CLI write it into `.env.database` (`POSTGRES_URL=postgresql://postgres:postgres@127.0.0.1:24571/postgres`, say), and the scripts that need the database load `.env.database` before `.env`. Every checkout and git branch gets its own database on its own port, so clones, worktrees and parallel agents run their databases side by side. To use a hosted database instead, set `POSTGRES_URL` in `.env` and delete `.env.database`.
+`POSTGRES_URL` is the only database input - local Supabase in dev, a Supabase project (or any Postgres) in production. Locally it isn't in `.env`: `pnpm db:start` has the Supabase CLI write it into `.env.database` , and the scripts that need the database load `.env.database` before `.env`. Every checkout and git branch gets its own database on its own port, so clones, worktrees and parallel agents run their databases side by side. To use a hosted database instead, set `POSTGRES_URL` in `.env` and delete `.env.database`.
 
 The same start also writes `TEST_POSTGRES_URL`: a `test` database on that Postgres, which `pnpm db:push` creates and keeps on the current schema. `pnpm test` runs the database suites against it, emptying its tables before each test; the dev database is never touched. Without it those suites are reported skipped; with the stack stopped they fail to connect, so `pnpm db:start` first.
 

@@ -1,7 +1,7 @@
 ---
 title: "Deployment"
 description: "Ship the web app to Vercel and the database to Supabase, plus the mobile, extension and desktop pipelines"
-modified: 2026-11-26
+modified: 2026-12-21
 ---
 
 Ship Init to production. The web app targets Vercel; the database targets Supabase. Mobile, extension, and desktop each have their own pipeline.
@@ -15,31 +15,16 @@ Import the repo at [vercel.com/new](https://vercel.com/new):
 - **Root Directory**: `apps/web`
 - Vercel detects Next.js and Turborepo automatically - no `vercel.json` needed
 
-Or via CLI:
-
-```bash
-npm i -g vercel
-vercel login
-vercel   # from apps/web
-```
+Or run the [Vercel CLI](https://vercel.com/docs/cli) from `apps/web`.
 
 ### 2. Environment Variables
 
-Set in the Vercel dashboard (same keys as `.env.example`):
+Set in the Vercel dashboard. `.env.example` lists every key and what it turns on; `packages/service/src/env.ts` is the schema the server reads. The ones production needs:
 
-```
-# Database — the pooled connection string, plus the direct one for schema pushes
-POSTGRES_URL=postgresql://...
-POSTGRES_URL_NON_POOLING=postgresql://...
-
-# Auth
-BETTER_AUTH_SECRET=generate-with-openssl-rand--base64-32
-GITHUB_CLIENT_ID=...
-GITHUB_CLIENT_SECRET=...
-
-# Avatar uploads (Vercel Blob)
-BLOB_READ_WRITE_TOKEN=...
-```
+- `POSTGRES_URL` (pooled) and `POSTGRES_URL_NON_POOLING` (direct, for schema pushes)
+- `BETTER_AUTH_SECRET`, unique per environment
+- `RESEND_API_KEY`: without it a production deployment sends no email and refuses sign-in by code, leaving GitHub
+- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, and the Stripe, Claude and Blob keys for the features you turn on
 
 The auth base URL derives from Vercel's built-in `VERCEL_ENV` / `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` - nothing to set. Off Vercel, set `BETTER_AUTH_URL` to the origin the app is served from. Adding Supabase from the project's Storage tab populates `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`, and creating a Blob store there populates `BLOB_READ_WRITE_TOKEN`.
 
@@ -58,7 +43,7 @@ The `oAuthProxy` plugin in `packages/service/src/auth/auth.ts` routes OAuth call
 
 1. **Create the project** from the Vercel dashboard under Storage → Supabase (a Marketplace integration). It sets `POSTGRES_URL` (the transaction-mode pooler) and `POSTGRES_URL_NON_POOLING` (session mode) on the Vercel project, plus `SUPABASE_*` keys this app doesn't read. Or create the project at [supabase.com](https://supabase.com) and copy its transaction pooler string into `POSTGRES_URL` and its session pooler string into `POSTGRES_URL_NON_POOLING`
 2. **Turn the Data API off** - the app reaches Postgres only through its own server, so nothing needs Supabase's Data API, which would otherwise serve the `public` schema to anyone holding the project's anon key. Untick it under Advanced options when creating the project, or switch it off later in the dashboard's Data API settings
-3. **Match the Postgres version** - local Supabase runs `major_version` from `packages/db/supabase/config.toml` (17); keep it equal to `SHOW server_version;` on the project
+3. **Match the Postgres version** - local Supabase runs `major_version` from `packages/db/supabase/config.toml`; keep it equal to `SHOW server_version;` on the project
 4. **Push the schema**:
 
    ```bash
@@ -104,7 +89,7 @@ pnpm -F @repo/extension build   # wxt build → .output/chrome-mv3
 pnpm -F @repo/desktop package   # electron-builder → .output/bin
 ```
 
-Upload the extension to the Chrome Web Store. electron-builder signs the desktop app with the Developer ID it finds (in the keychain, or `CSC_LINK` and `CSC_KEY_PASSWORD`) and notarizes it when `APPLE_API_KEY`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` (or `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`) are set (see [electron-builder's code signing guide](https://www.electron.build/code-signing)). A package opens `https://init.kyh.io/`; set `WEBAPP_URL` when packaging to point it at another deployment. Packaging runs on your machine, not in CI, so the signing identity never leaves it.
+Upload the extension to the Chrome Web Store. electron-builder signs the desktop app with the Developer ID it finds (in the keychain, or `CSC_LINK` and `CSC_KEY_PASSWORD`) and notarizes it when `APPLE_API_KEY`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` (or `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`) are set (see [electron-builder's code signing guide](https://www.electron.build/docs/features/code-signing/)). A package opens the deployment `apps/desktop/src/main/env.ts` defaults to; set `WEBAPP_URL` when packaging to point it at yours. Packaging runs on your machine, not in CI, so the signing identity never leaves it.
 
 Updates are off until you configure them. Name a feed in `apps/desktop/electron-builder.yml`:
 
@@ -113,7 +98,7 @@ publish:
   provider: github
 ```
 
-electron-builder then writes `app-update.yml` into the app, which turns the updater on, and publishes the release with its `latest-mac.yml` when `GH_TOKEN` is set (see [the auto-update guide](https://www.electron.build/auto-update)). macOS installs an update only into a signed app. The web app then checks for a release each time it loads in the shell and shows its update banner when one is out (on macOS, the app menu's Check for Updates… also checks on demand); the download and the restart each wait for a click, and a downloaded update also installs when the app quits. The package flips Electron's [fuses](https://www.electronjs.org/docs/latest/tutorial/fuses) off for running as plain Node, `NODE_OPTIONS` and `--inspect`, loads only the `app.asar` whose integrity the package records, and gives `file://` pages no extra privileges, since the shell loads none.
+electron-builder then writes `app-update.yml` into the app, which turns the updater on, and publishes the release with its `latest-mac.yml` when `GH_TOKEN` is set (see [the auto-update guide](https://www.electron.build/docs/features/auto-update)). macOS installs an update only into a signed app. The web app then checks for a release each time it loads in the shell and shows its update banner when one is out (on macOS, the app menu's Check for Updates… also checks on demand); the download and the restart each wait for a click, and a downloaded update also installs when the app quits. The package flips Electron's [fuses](https://www.electronjs.org/docs/latest/tutorial/fuses) off for running as plain Node, `NODE_OPTIONS` and `--inspect`, loads only the `app.asar` whose integrity the package records, and gives `file://` pages no extra privileges, since the shell loads none.
 
 ## CI/CD
 
@@ -126,11 +111,7 @@ Vercel deploys on push once the repo is connected - previews per PR, production 
   run: pnpm -F db drizzle:kit push --force
 ```
 
-Run checks before merging:
-
-```bash
-pnpm lint && pnpm typecheck && pnpm test && pnpm build
-```
+CI (`.github/workflows/ci.yml`) runs the static gate and the smoke gate on every pull request; locally the same checks are `pnpm verify`, `pnpm build` and `pnpm smoke`.
 
 ## Health Checks
 
@@ -154,7 +135,7 @@ vercel rollback [deployment-url]   # Roll back the web app
 pg_dump $POSTGRES_URL > backup_$(date +%Y%m%d_%H%M%S).sql
 ```
 
-Supabase backs up paid-plan projects daily (7 days on Pro), and point-in-time recovery is a paid add-on. The Free plan has no automatic backups, so the `pg_dump` above is the whole safety net there.
+Which Supabase plans take automatic backups, and for how long, is on its [backups page](https://supabase.com/docs/guides/platform/backups); where none run, the `pg_dump` above is the whole safety net.
 
 ## Production Checklist
 
@@ -163,6 +144,7 @@ Supabase backs up paid-plan projects daily (7 days on Pro), and point-in-time re
 - `POSTGRES_URL` uses the pooled endpoint - the client is configured for it; `POSTGRES_URL_NON_POOLING` is the direct one for schema pushes
 - Supabase's Data API off - the app doesn't use it
 - `BLOB_READ_WRITE_TOKEN` set, with a Blob store created in the Vercel project
+- `RESEND_API_KEY` set, or sign-in by code is refused in production
 - Uptime monitor on `/api/health`
 
 ## Next Steps

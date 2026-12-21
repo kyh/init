@@ -36,6 +36,10 @@ if (!sendsEmail) {
   console.warn(`[email] ${EMAIL_OFF_WARNING}`);
 }
 
+const SIGN_IN_CODE_MINUTES = 5;
+const SESSION_DAYS = 7;
+const INVITATION_HOURS = 48;
+
 const trustedOrigins = [APP_URL, "expo://"];
 
 const emulatorUrl = env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
@@ -161,6 +165,7 @@ const createAuth = () =>
       provider: "pg",
     }),
     hooks: { before: guardSignInCodes },
+    session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
     databaseHooks: {
       session: {
         create: {
@@ -189,6 +194,7 @@ const createAuth = () =>
         verificationUri: COMMAND_DEVICE_PATH,
       }),
       emailOTP({
+        expiresIn: SIGN_IN_CODE_MINUTES * 60,
         sendVerificationOTP: async ({ email, otp, type }) => {
           if (type !== "sign-in" || !sendsEmail) {
             return;
@@ -196,13 +202,14 @@ const createAuth = () =>
 
           await sendEmail({
             subject: "Your sign-in code",
-            text: `Your sign-in code is ${otp}. It expires in 5 minutes. If you didn't ask for it, ignore this email.`,
+            text: `Your sign-in code is ${otp}. It expires in ${SIGN_IN_CODE_MINUTES} minutes. If you didn't ask for it, ignore this email.`,
             to: email,
           });
         },
       }),
       organization({
         ac,
+        invitationExpiresIn: INVITATION_HOURS * 60 * 60,
         roles,
         sendInvitationEmail: async (data) => {
           await sendEmail({

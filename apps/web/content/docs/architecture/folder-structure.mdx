@@ -1,7 +1,7 @@
 ---
 title: "Folder Structure"
 description: "The Turborepo layout: five apps, shared packages, and the rule that packages never depend on apps"
-modified: 2026-12-10
+modified: 2026-12-21
 ---
 
 Init is a Turborepo monorepo with clear separation between applications and shared packages. Apps consume packages; packages never depend on apps.
@@ -11,18 +11,18 @@ Init is a Turborepo monorepo with clear separation between applications and shar
 ```
 init/
 ├── apps/
-│   ├── web/               # Next.js 16 web app
+│   ├── web/               # Next.js web app
 │   ├── mobile/            # Expo mobile app
 │   ├── extension/         # Chrome extension (WXT)
 │   ├── desktop/           # Electron desktop app
-│   └── cli/               # The command: the contract's procedures from a shell
+│   └── cli/               # The init-cli command: the contract's procedures from a shell
 ├── packages/
 │   ├── permissions/       # Client-safe auth helpers: role permissions, slugify
 │   ├── contract/          # oRPC contract: procedure inputs, outputs, errors
 │   ├── service/           # oRPC implementation of the contract + better-auth
 │   ├── db/                # Drizzle schema + local Supabase config
 │   └── ui/                # Shared React components
-├── scripts/               # bootstrap.ts (provision + trim), seed via packages/service
+├── scripts/               # bootstrap, smoke, prove, the init/* lint plugin
 ├── package.json           # Root workspace scripts
 ├── turbo.json             # Turborepo pipeline + env
 └── pnpm-workspace.yaml    # Workspaces + version catalog
@@ -32,7 +32,7 @@ init/
 
 ### Web App (`apps/web/`)
 
-Next.js 16 with the App Router:
+Next.js with the App Router:
 
 ```
 apps/web/
@@ -50,10 +50,10 @@ apps/web/
 │   │   └── api/
 │   │       ├── auth/[...all]/  # better-auth handler
 │   │       ├── orpc/[[...rest]]/ # oRPC endpoint
-│   │       ├── health/         # Liveness check
-│   │       └── search/         # Docs search
+│   │       ├── v1/             # the same procedures over REST (OpenAPI)
+│   │       └── …               # health, search, markdown, account: one folder per route
 │   ├── components/        # App-level components (header, nav, theme)
-│   ├── lib/               # auth-client, site-config, fumadocs source
+│   ├── lib/               # auth client and server helpers, site config, fumadocs source, agent surfaces
 │   ├── orpc/              # oRPC client setup (react, server, query-client)
 │   └── proxy.ts           # Markdown content negotiation; signed-out /dashboard → login
 ├── components.json        # shadcn config; primitives route to packages/ui
@@ -144,6 +144,8 @@ packages/contract/src/
 ├── organization/          # organization-contract.ts, organization-schema.ts
 ├── todo/                  # Example CRUD contract
 ├── waitlist/              # Waitlist contract
+├── command/               # The command's client ID and device path
+├── client/                # Client helpers (query retry)
 ├── base.ts                # publicBase, protectedBase, organizationBase
 └── index.ts               # Exports: contract, ContractClient, RouterInputs/Outputs
 ```
@@ -156,8 +158,9 @@ oRPC implementation of the contract, plus better-auth config:
 
 ```
 packages/service/src/
-├── auth/                  # auth.ts (better-auth), auth-schema.ts, utils
-├── organization/          # organization-router.ts, -test
+├── auth/                  # auth.ts (better-auth) and its helpers
+├── organization/          # organization-router.ts and its test
+├── email/                 # send-email.ts: Resend, or the log when unset
 ├── todo/                  # Example CRUD router
 ├── waitlist/              # Waitlist router
 ├── root-router.ts         # Implements the whole contract
@@ -186,10 +189,10 @@ No server code (database, better-auth instance, secrets) belongs here.
 packages/db/
 ├── src/
 │   ├── drizzle-schema.ts       # App tables (waitlist, todo)
-│   ├── drizzle-schema-auth.ts  # better-auth generated tables
+│   ├── drizzle-schema-auth.ts  # better-auth's tables, hand-maintained
 │   ├── drizzle-relations.ts    # defineRelations graph over both schema files
 │   └── drizzle-client.ts       # postgres.js + Drizzle client
-├── supabase/config.toml        # Local Supabase: Postgres 17 alone, native runtime
+├── supabase/config.toml        # Local Supabase: Postgres alone, native runtime
 ├── drizzle.config.ts
 └── package.json                # db scripts (start, push, reset, studio)
 ```
@@ -202,7 +205,7 @@ shadcn-style components on Base UI (base-vega registry):
 packages/ui/
 ├── src/
 │   ├── components/        # Flat primitives
-│   ├── hooks/
+│   ├── lib/utils.ts       # re-exports cn for the shadcn utils alias
 │   └── styles/globals.css
 ├── components.json        # shadcn config (style: base-vega)
 └── postcss.config.mjs
@@ -228,7 +231,7 @@ No separate docs package - these pages are MDX files in `apps/web/content/docs/`
 - `package.json` - Workspace scripts (`dev:web`, `db:push`, ...)
 - `turbo.json` - Pipeline + `globalEnv` allow-list for env vars
 - `pnpm-workspace.yaml` - Workspaces and the shared version catalog
-- `oxlint.config.ts` - Linting (oxlint, ultracite presets including landmines); formatting is oxfmt
+- `oxlint.config.ts` - Linting (oxlint, ultracite presets plus the `init/*` rules); formatting is oxfmt
 
 ## Key Design Principles
 
