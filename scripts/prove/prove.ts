@@ -168,6 +168,7 @@ const proveAll = async (
     session,
     rateLimitAddressOfFlow(done.length),
   );
+
   const mark = result.passed ? "✓" : "✗";
 
   process.stdout.write(`${mark} ${name} (${result.durationMs} ms) → .evidence/${name}/\n`);
