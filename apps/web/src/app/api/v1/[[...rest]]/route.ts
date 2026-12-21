@@ -1,22 +1,13 @@
 import type { NextRequest } from "next/server";
 import { appRouter, createORPCContext } from "@repo/service";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { onError, ORPCError } from "@orpc/server";
 
 import { OPENAPI_PREFIX } from "#/orpc/openapi.ts";
+import { logUnexpectedErrors } from "#/orpc/log-unexpected-errors.ts";
 import { isCrossOrigin, jsonError } from "#/orpc/request.ts";
 
 const handler = new OpenAPIHandler(appRouter, {
-  clientInterceptors: [
-    // oxlint-disable-next-line promise/prefer-await-to-callbacks -- oRPC's interceptor hook takes the error as its argument
-    onError((error) => {
-      if (error instanceof ORPCError) {
-        return;
-      }
-
-      console.error(">>> oRPC Error", error);
-    }),
-  ],
+  clientInterceptors: [logUnexpectedErrors],
 });
 
 const handleRequest = async (req: NextRequest) => {

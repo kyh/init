@@ -11,10 +11,9 @@ import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { z } from "zod";
 
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { ClaudeButton } from "#/app/(auth)/_components/claude-button.tsx";
 import { useAppForm } from "#/lib/form.ts";
-import { unreachable } from "#/lib/unreachable.ts";
 
 const CODE_LENGTH = 6;
 
@@ -26,17 +25,22 @@ const CODE_ERRORS = new Map([
   ["TOO_MANY_ATTEMPTS", "Too many tries. Send a new code."],
 ]);
 
-const errorMessageOf = (error: { code?: string; message?: string }) =>
-  CODE_ERRORS.get(error.code ?? "") ?? error.message ?? "Something went wrong. Try again.";
+const errorMessageOf = (thrown: Error) => {
+  const failure = authFailureOf(thrown);
+
+  return CODE_ERRORS.get(failure.code ?? "") ?? failure.message;
+};
 
 const sendCode = async (email: string) => {
-  const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+  try {
+    await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
 
-  if (error) {
-    toast.error(errorMessageOf(error));
+    return true;
+  } catch (error) {
+    toast.error(errorMessageOf(error instanceof Error ? error : new Error("Sign-in failed.")));
+
+    return false;
   }
-
-  return error === null;
 };
 
 type AuthStep = { step: "email" } | { step: "code"; email: string };
@@ -54,7 +58,7 @@ const authStepReducer: (state: AuthStep, event: AuthStepEvent) => AuthStep = (st
     }
 
     default: {
-      return unreachable(event);
+      return event satisfies never;
     }
   }
 };
@@ -144,19 +148,17 @@ const CodeStep = ({
           verify={async (otp) => {
             const [emailPrefix] = email.split("@");
 
-            const { error } = await authClient.signIn.emailOtp({
-              email,
-              name: emailPrefix ?? "User",
-              otp,
-            });
+            try {
+              await authClient.signIn.emailOtp({ email, name: emailPrefix ?? "User", otp });
 
-            if (error) {
-              toast.error(errorMessageOf(error));
+              return true;
+            } catch (error) {
+              toast.error(
+                errorMessageOf(error instanceof Error ? error : new Error("Sign-in failed.")),
+              );
 
               return false;
             }
-
-            return true;
           }}
           onSuccess={() => {
             router.replace(nextPath);
@@ -193,11 +195,10 @@ const useSocialSignIn = (provider: "claude" | "github", callbackURL: string) => 
     mutationFn: async () =>
       await authClient.signIn.social({
         callbackURL,
-        fetchOptions: { throw: true },
         provider,
       }),
     onError: (error) => {
-      toast.error(error.message);
+      toast.error(authFailureOf(error).message);
     },
   });
 

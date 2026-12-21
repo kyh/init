@@ -29,12 +29,14 @@
     "smoke": "dotenv -e .env.database -e .env -- node --test scripts/smoke.test.ts",
     "bootstrap": "node scripts/bootstrap.ts",
     "cli": "pnpm --silent -F @repo/cli build >/dev/null && node apps/cli/dist/init-cli.js",
-    "emulate": "npx emulate@0.14.0 --service github"
+    "emulate": "npx emulate@0.14.0 --service github",
+    "prove": "dotenv -e .env.database -e .env -- node scripts/prove/prove.ts"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.1",
     "@kyh/tsconfig": "catalog:",
     "@orpc/client": "catalog:",
+    "@oxlint/plugins": "^1.98.0",
     "@repo/contract": "workspace:*",
     "@types/node": "catalog:",
     "dotenv-cli": "^11.1.0",
@@ -42,6 +44,7 @@
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.1.2000",
+    "playwright-core": "catalog:",
     "turbo": "^2.11.17",
     "typescript": "catalog:",
     "ultracite": "^8.3.2",

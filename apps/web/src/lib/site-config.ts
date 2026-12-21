@@ -1,4 +1,4 @@
-const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+import { siteUrl } from "./env.ts";
 
 export const siteConfig = {
   author: { name: "Kaiyu Hsu", url: "https://kyh.io" },
@@ -20,9 +20,5 @@ export const siteConfig = {
   sameAs: ["https://github.com/kyh/init", "https://twitter.com/kaiyuhsu"],
   shortName: "Init",
   twitter: "@kaiyuhsu",
-  url:
-    process.env.SITE_URL ??
-    (productionHost === undefined || productionHost === ""
-      ? "http://localhost:3000"
-      : `https://${productionHost}`),
+  url: siteUrl(),
 };

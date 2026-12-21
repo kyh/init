@@ -15,7 +15,6 @@ import { DownloadIcon, Loader2Icon, RotateCwIcon, TriangleAlertIcon } from "luci
 
 import { desktopBridge } from "#/lib/desktop-bridge.ts";
 import type { DesktopUpdateState } from "#/lib/desktop-bridge.ts";
-import { unreachable } from "#/lib/unreachable.ts";
 
 const FLOATING_CLASS = "fixed right-4 bottom-4 z-50 w-full max-w-sm";
 
@@ -171,7 +170,7 @@ export const DesktopUpdateBanner = () => {
     }
 
     default: {
-      return unreachable(updateState);
+      return updateState satisfies never;
     }
   }
 };

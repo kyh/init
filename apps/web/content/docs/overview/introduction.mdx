@@ -1,7 +1,7 @@
 ---
 title: "Introduction"
 description: "One TypeScript codebase that ships to web, mobile, browser extension and desktop, built to be driven by coding agents"
-modified: 2026-11-26
+modified: 2026-12-15
 ---
 
 Init is an AI-native starter kit for shipping the same product to web, mobile, browser extension, and desktop - from one TypeScript codebase.
@@ -24,15 +24,15 @@ Every feature is built the way its library's own docs say to build it: better-au
 
 - **`AGENTS.md`** - conventions and the full agent workflow, loaded automatically
 - **One-command setup** - `pnpm bootstrap --yes` provisions a headless dev environment (database, `.env`, schema, seeded login) so an agent goes from clone to running app unattended
-- **End-to-end verifiable** - `agent-browser` drives the real web app and `emulate` stands in for GitHub sign-in offline, so an agent proves a change works instead of just typechecking it
+- **End-to-end verifiable** - `pnpm prove` drives the real web app in Chromium and saves screenshots as evidence and `emulate` stands in for GitHub sign-in offline, so an agent proves a change works instead of just typechecking it
 - **`llms.txt`** - a machine-readable map of the docs
 - **Markdown negotiation** - every docs page serves markdown to any client that asks for `Accept: text/markdown`
 - **API catalog** - `/.well-known/api-catalog` so agents can discover endpoints
 - **`@claude` GitHub action** - mention Claude on an issue or PR and it picks up the work
 
-### 4. Self-updating documentation
+### 4. Rules as checks, not prose
 
-An optional [OpenWiki](https://github.com/langchain-ai/openwiki) workflow regenerates an agent wiki (`openwiki/`) from the code and refreshes a managed block in `AGENTS.md`, opening a PR with the diff. Docs that describe the code as it is, not as it was three months ago. Setup is one secret - see [Agent Wiki](/docs/build/agent-wiki).
+A rule an agent keeps breaking becomes a lint rule (`scripts/lint/init-plugin.ts`), a type, or a property test, not another paragraph in `AGENTS.md`. Env reads, the better-auth call style, Server Actions and row-level security on new tables are all enforced this way.
 
 ### Key Features
 

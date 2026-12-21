@@ -14,6 +14,11 @@ describe("isSlugCollision", () => {
     assert.strictEqual(isSlugCollision({ code: "23505" }), true);
   });
 
+  test("matches a unique violation Drizzle wrapped, as a failed insert throws it", () => {
+    const error = new Error("Failed query: insert into organization", { cause: { code: "23505" } });
+    assert.strictEqual(isSlugCollision(error), true);
+  });
+
   test("does not match an unrelated APIError", () => {
     const error = new APIError("BAD_REQUEST", { message: "You are not a member" });
     assert.strictEqual(isSlugCollision(error), false);

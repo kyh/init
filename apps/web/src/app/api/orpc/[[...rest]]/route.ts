@@ -1,21 +1,12 @@
 import type { NextRequest } from "next/server";
 import { appRouter, createORPCContext } from "@repo/service";
-import { onError, ORPCError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 
+import { logUnexpectedErrors } from "#/orpc/log-unexpected-errors.ts";
 import { isCrossOrigin, jsonError } from "#/orpc/request.ts";
 
 const handler = new RPCHandler(appRouter, {
-  clientInterceptors: [
-    // oxlint-disable-next-line promise/prefer-await-to-callbacks -- oRPC's interceptor hook takes the error as its argument
-    onError((error) => {
-      if (error instanceof ORPCError) {
-        return;
-      }
-
-      console.error(">>> oRPC Error", error);
-    }),
-  ],
+  clientInterceptors: [logUnexpectedErrors],
 });
 
 export const POST = async (req: NextRequest) => {

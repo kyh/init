@@ -59,7 +59,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "playwright-core": "1.66.1",
+    "playwright-core": "catalog:",
     "postcss": "^8.5.35",
     "schema-dts": "^2.1.0",
     "tailwindcss": "catalog:",

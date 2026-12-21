@@ -18,7 +18,7 @@ import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
 import type { RouterOutputs } from "@repo/contract";
-import { authClient } from "#/lib/auth-client.ts";
+import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
 import { hasPermission } from "@repo/permissions";
 import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
@@ -31,11 +31,10 @@ const useDeleteOrganization = (organizationId: string) => {
   return useMutation({
     mutationFn: async () =>
       await authClient.organization.delete({
-        fetchOptions: { throw: true },
         organizationId,
       }),
     onError: (error) => {
-      toast.error(error.message);
+      toast.error(authFailureOf(error).message);
     },
     onSuccess: () => {
       toast.success("Organization successfully deleted");
@@ -50,11 +49,10 @@ const useLeaveOrganization = (organizationId: string) => {
   return useMutation({
     mutationFn: async () =>
       await authClient.organization.leave({
-        fetchOptions: { throw: true },
         organizationId,
       }),
     onError: (error) => {
-      toast.error(error.message);
+      toast.error(authFailureOf(error).message);
     },
     onSuccess: () => {
       toast.success("Organization successfully left");

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { User } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
@@ -71,32 +72,29 @@ const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
 
 const MAX_SLUG_ATTEMPTS = 3;
 
-const createPersonalOrganization = async (user: User) => {
-  const baseSlug = slugify(user.name) || FALLBACK_ORGANIZATION_SLUG;
+const slugFor = async (baseSlug: string, attempt: number) =>
+  attempt === 1 ? await generateAvailableSlug(baseSlug) : `${baseSlug}-${randomUUID().slice(0, 8)}`;
 
-  for (let attempt = 1; ; attempt += 1) {
-    // oxlint-disable-next-line no-await-in-loop -- each attempt needs the previous one's collision
-    const slug = await generateAvailableSlug(baseSlug);
+const createPersonalOrganization = async (user: User, attempt = 1) => {
+  const slug = await slugFor(slugify(user.name) || FALLBACK_ORGANIZATION_SLUG, attempt);
 
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- each attempt needs the previous one's collision
-      return await getAuth().api.createOrganization({
-        body: {
-          metadata: {
-            personal: true,
-          },
-          name: "Personal Organization",
-          slug,
-          userId: user.id,
+  try {
+    return await getAuth().api.createOrganization({
+      body: {
+        metadata: {
+          personal: true,
         },
-      });
-    } catch (error) {
-      if (attempt < MAX_SLUG_ATTEMPTS && isSlugCollision(error)) {
-        continue;
-      }
-
-      throw error;
+        name: "Personal Organization",
+        slug,
+        userId: user.id,
+      },
+    });
+  } catch (error) {
+    if (attempt < MAX_SLUG_ATTEMPTS && isSlugCollision(error)) {
+      return await createPersonalOrganization(user, attempt + 1);
     }
+
+    throw error;
   }
 };
 

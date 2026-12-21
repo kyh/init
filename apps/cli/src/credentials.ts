@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { z } from "zod";
 
+import type { CommandEnv } from "./env.ts";
 import { COMMAND } from "./product.ts";
 
 const heldSchema = z.object({
@@ -13,7 +14,7 @@ const heldSchema = z.object({
 
 export type Held = z.infer<typeof heldSchema>;
 
-export const credentialsPath = (env: NodeJS.ProcessEnv) =>
+export const credentialsPath = (env: CommandEnv) =>
   path.join(env.XDG_CONFIG_HOME ?? path.join(homedir(), ".config"), COMMAND, "credentials.json");
 
 export const readHeld = async (file: string) => {
