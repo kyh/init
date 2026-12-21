@@ -55,8 +55,6 @@ catalogs:
     react-dom: 19.3.0
     typescript: ~6.0.3
 
-catalogPrune: true
-
 linkWorkspacePackages: true
 
 # package.json says `warn` so npm and npx keep working on another Node; pnpm downloads the pinned one.
