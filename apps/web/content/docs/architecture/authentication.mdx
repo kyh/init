@@ -1,7 +1,7 @@
 ---
 title: "Authentication"
-description: "better-auth with the Drizzle adapter: email and GitHub sign-in, sessions, and organizations with roles"
-modified: 2026-12-21
+description: "better-auth with the Drizzle adapter: email-code sign-in, sessions, and organizations with roles"
+modified: 2026-12-22
 ---
 
 Init uses [better-auth](https://better-auth.com) with the Drizzle adapter. One config drives web, mobile and the command. This page says where each piece lives and why it is shaped that way; the code is the source for what it does, and better-auth's docs for how each plugin works.
@@ -9,7 +9,6 @@ Init uses [better-auth](https://better-auth.com) with the Drizzle adapter. One c
 ## Overview
 
 - **Email code** sign-in ([`emailOTP`](https://www.better-auth.com/docs/plugins/email-otp)): one form signs in and signs up, no passwords
-- **GitHub** sign-in, and an offline emulator for it in dev
 - **Sign in with Claude**, once the app has a Claude client
 - **Sessions** in cookies on the web and SecureStore on mobile
 - **Organizations**: every user gets a personal one, with invitations and roles
@@ -43,7 +42,7 @@ graph TD
 
 - **Built on first use.** `getAuth()` constructs the instance the first time it is called, so importing server code (a build, a prerender) constructs nothing. Never keep a module-level instance.
 - **Personal organization on sign-up.** A `user.create.after` hook gives every new user an organization, and a `session.create.before` hook sets the active one, so every session lands in an organization.
-- **Preview deployments.** `oAuthProxy` routes OAuth callbacks through the production URL, so GitHub sign-in works on Vercel previews.
+- **Preview deployments.** `oAuthProxy` routes OAuth callbacks through the production URL, so provider sign-in works on Vercel previews.
 - **Email off means codes off in production.** `sendVerificationOTP` sends only sign-in codes, and a production deployment without email refuses them rather than log them (`packages/service/src/email/send-email.ts`).
 - **One call style on the client.** The web client is created with `fetchOptions: { throw: true }`: every call returns data or throws, and `authFailureOf` reads the server's message. Lint rejects per-call `fetchOptions`.
 - **Session as request data.** Under Cache Components, read `getSession()` inside `<Suspense>` so the rest of the page prerenders ([Queries → Rendering](/docs/build/queries)).
@@ -97,7 +96,7 @@ To turn it on:
 
 ### Adding a sign-in provider
 
-Follow better-auth's page for the provider ([social providers](https://www.better-auth.com/docs/concepts/oauth)) and add it beside `github` in `auth.ts`. Its keys go in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together: lint rejects `process.env` outside an `env.ts`, and `env.test.ts` fails if the three disagree.
+Follow better-auth's page for the provider ([social providers](https://www.better-auth.com/docs/concepts/oauth)) and add it to `auth.ts` and to the login form. Its keys go in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together: lint rejects `process.env` outside an `env.ts`, and `env.test.ts` fails if the three disagree.
 
 ### Schema changes
 

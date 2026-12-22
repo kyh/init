@@ -39,6 +39,7 @@ const HEADLESS_FLAGS = [
 
 const SOFTWARE_FLAGS = ["-accel", "off", "-skin", "540x1140", "-vsync-rate", "10"];
 const SOFTWARE_TIMEOUT_MULTIPLIER = 50;
+const SOFTWARE_DENSITY = 220;
 
 const env = childEnv({ ANDROID_HOME: SDK, ANDROID_SDK_ROOT: SDK });
 
@@ -194,6 +195,11 @@ const main = async () => {
   }
 
   await until(emulator, "getprop sys.boot_completed", "1", deadline);
+
+  if (!accelerated) {
+    await shell(`wm density ${SOFTWARE_DENSITY}`);
+  }
+
   await shell(
     [
       ...["window_animation_scale", "transition_animation_scale", "animator_duration_scale"].map(

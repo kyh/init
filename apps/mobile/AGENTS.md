@@ -4,6 +4,8 @@ Expo app. Root `AGENTS.md` holds everything shared; this file is what only matte
 
 ## Styling
 
+The app wears the web's design. `src/styles.css` repeats the web's color tokens, because React Native reads no theme class, with one value each, and `src/styles.test.ts` fails when they drift from `packages/ui/src/styles/globals.css`. It is always dark, the web's default (`userInterfaceStyle` in `app.config.ts`). Build a screen from `src/components`, which copy the shape of their namesakes in `packages/ui`.
+
 Expo finds the Tailwind setup by file name: `postcss.config.mjs`, `.js` or `.json`. Any other name is skipped without an error and every `className` silently does nothing.
 
 ## Dependency pins
@@ -18,10 +20,10 @@ The Expo SDK pins the native modules. `update.ignoreDeps` in `pnpm-workspace.yam
 
 ```sh
 pnpm prove:android                       # an emulator, unless adb already reaches a device
-pnpm prove mobile-sign-in mobile-todos   # against pnpm dev:web, with NEXT_PUBLIC_GITHUB_EMULATOR_URL set
+pnpm prove mobile-sign-in mobile-todos   # against pnpm dev:web
 ```
 
-`scripts/prove/android.ts` runs `expo prebuild` (the `android/` it writes is ignored), builds the **release** app with Gradle (needs a JDK) and drives it by the words on screen. The release build is the point: it has no Metro and no dev client, so it fails where the shipped app would. It installs under an id of its own (`scripts/prove/android-overlay`) and is uninstalled after the run, so your own copy on a plugged-in phone keeps its data. The flows leave for GitHub and return through the app's own `expo://` link carrying the seeded user's session, as the server's callback does. GitHub's pages in between go unproved: better-auth's Expo proxy only opens an `https` provider, so the local emulator can't stand in.
+`scripts/prove/android.ts` runs `expo prebuild` (the `android/` it writes is ignored), builds the **release** app with Gradle (needs a JDK) and drives it by the words on screen. The release build is the point: it has no Metro and no dev client, so it fails where the shipped app would. It installs under an id of its own (`scripts/prove/android-overlay`) and is uninstalled after the run, so your own copy on a plugged-in phone keeps its data.
 
 Where the machine has no hardware acceleration (a cloud session), `pnpm prove:android` falls back to software emulation. It is the same Android, an order of magnitude slower: ten to fifteen minutes to boot, which starts from a wiped device every time, and a few minutes a flow. The emulator holds about 5 GB of memory. iOS has no harness.
 

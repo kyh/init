@@ -24,9 +24,6 @@ const exampleKeys = (text: string) =>
     return key === undefined ? [] : [key];
   });
 
-const emulatorUrl = (value: string) =>
-  parseEnv({ NEXT_PUBLIC_GITHUB_EMULATOR_URL: value }).NEXT_PUBLIC_GITHUB_EMULATOR_URL;
-
 const authUrl = (value: string) => parseEnv({ BETTER_AUTH_URL: value }).BETTER_AUTH_URL;
 
 describe("env", () => {
@@ -51,12 +48,6 @@ describe("env", () => {
     const set = parseEnv({ EMAIL_FROM: " init <hello@init.example> ", RESEND_API_KEY: "re_test" });
     assert.equal(set.EMAIL_FROM, "init <hello@init.example>");
     assert.equal(set.RESEND_API_KEY, "re_test");
-  });
-
-  test("NEXT_PUBLIC_GITHUB_EMULATOR_URL: a URL is its origin, anything else is refused", () => {
-    assert.equal(emulatorUrl(""), undefined);
-    assert.equal(emulatorUrl("http://localhost:4000/"), "http://localhost:4000");
-    assert.throws(() => emulatorUrl("localhost:4000"));
   });
 
   test("BETTER_AUTH_URL: blank is unset, a URL is its origin, anything else is refused", () => {

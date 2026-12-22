@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { firstOrganizationSlug, signIn, signInCookies } from "../app-session.ts";
+import { firstOrganizationSlug, signIn } from "../app-session.ts";
 import { appUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
@@ -82,14 +82,13 @@ interface Stage {
 
 const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp: string) => {
   if (flow.surface === "mobile") {
-    const setCookies = await signInCookies(BASE_URL);
     const { app, outline, readErrors, screenshot, stop } = await opened.openMobile();
 
     return {
       close: stop,
       outline,
       readErrors,
-      run: async () => await flow.run({ app, baseUrl: BASE_URL, setCookies }),
+      run: async () => await flow.run({ app }),
       screenshot,
       url: () => null,
     } satisfies Stage;

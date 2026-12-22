@@ -21,12 +21,12 @@ const SEEN_WITHIN_MS = 240_000;
 export interface AndroidApp {
   /** Waits until `text` is on screen and returns it. */
   readonly see: (text: string) => Promise<string>;
-  /** Waits for `text`, then taps it. */
+  /** Waits until no words on screen include `text`. */
+  readonly gone: (text: string) => Promise<void>;
+  /** Waits for `text`, then taps it: the words that are exactly `text` when there are any. */
   readonly tap: (text: string) => Promise<void>;
-  /** Waits until the app has handed the screen to another one, and returns that app's package. */
-  readonly leave: () => Promise<string>;
-  /** Opens a link in the app, as a browser's redirect does. */
-  readonly follow: (link: string) => Promise<void>;
+  /** Types into the focused field. */
+  readonly type: (text: string) => Promise<void>;
   /** Kills the app and starts it again: only what it stored survives. */
   readonly restart: () => Promise<void>;
 }
@@ -109,7 +109,9 @@ const deadlineFromNow = () => performance.now() + SEEN_WITHIN_MS;
 
 const find = async (text: string, deadline = deadlineFromNow()) => {
   const shown = await readScreen(deadline - performance.now());
-  const found = shown.find((node) => node.text.includes(text));
+
+  const found =
+    shown.find((node) => node.text === text) ?? shown.find((node) => node.text.includes(text));
 
   if (found !== undefined) {
     return found;
@@ -126,24 +128,18 @@ const find = async (text: string, deadline = deadlineFromNow()) => {
   return await find(text, deadline);
 };
 
-const foregroundPackage = async (withinMs: number) => {
-  const focus = await shell("dumpsys window | grep mCurrentFocus", withinMs);
+const waitUntilGone = async (text: string, deadline = deadlineFromNow()) => {
+  const shown = await readScreen(deadline - performance.now());
 
-  return /(?<name>[\w.]+)\/[\w.$]+\}/u.exec(focus)?.groups?.name ?? null;
-};
-
-const waitToLeave = async (applicationId: string, deadline = deadlineFromNow()) => {
-  const shown = await foregroundPackage(deadline - performance.now());
-
-  if (shown !== null && shown !== applicationId) {
-    return shown;
+  if (shown.length > 0 && !shown.some((node) => node.text.includes(text))) {
+    return;
   }
 
   if (performance.now() > deadline) {
-    throw new Error("the app never opened another app");
+    throw new Error(`"${text}" never left the screen`);
   }
 
-  return await waitToLeave(applicationId, deadline);
+  await waitUntilGone(text, deadline);
 };
 
 const quoted = (value: string) => `'${value.replaceAll("'", String.raw`'\''`)}'`;
@@ -195,10 +191,9 @@ export const installAndroidApp = async (baseUrl: string) => {
   };
 
   const app = {
-    follow: async (link) => {
-      await startActivity(`-a android.intent.action.VIEW -d ${quoted(link)} ${applicationId}`);
+    gone: async (text) => {
+      await waitUntilGone(text);
     },
-    leave: async () => await waitToLeave(applicationId),
     restart: async () => {
       await shell(`am force-stop ${applicationId}`);
       await start();
@@ -212,6 +207,9 @@ export const installAndroidApp = async (baseUrl: string) => {
       const { center } = await find(text);
 
       await shell(`input tap ${center.x} ${center.y}`);
+    },
+    type: async (text) => {
+      await shell(`input text ${quoted(text.replaceAll(" ", "%s"))}`);
     },
   } satisfies AndroidApp;
 

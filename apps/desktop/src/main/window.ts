@@ -30,13 +30,13 @@ const load = async (window: BrowserWindow, url: string) => {
 };
 
 /**
- * Pins every web contents the app creates: the web app's origin and the OAuth providers load in
- * it, any other web page opens in the browser, no page gets a second window, a webview or a
- * device permission, and a frame may load only an allowed origin.
+ * Pins every web contents the app creates: only the web app's origin loads in it or in
+ * a frame, any other web page opens in the browser, and no page gets a second window, a webview or
+ * a device permission.
  */
-export const pinNavigation = (allowed: readonly string[]) => {
+export const pinNavigation = (appOrigin: string) => {
   const guard = (event: Electron.Event<{ isMainFrame: boolean; url: string }>) => {
-    const verdict = classify(event.url, allowed);
+    const verdict = classify(event.url, appOrigin);
 
     if (verdict === "allow") {
       return;

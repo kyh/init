@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { expoClient } from "@better-auth/expo/client";
-import { organizationClient } from "better-auth/client/plugins";
+import { emailOTPClient, organizationClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 import { ac, roles } from "@repo/permissions";
@@ -16,6 +16,7 @@ export const authClient = createAuthClient({
       storage: SecureStore,
       storagePrefix: "expo",
     }),
+    emailOTPClient(),
     organizationClient({ ac, roles }),
   ],
 });

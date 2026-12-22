@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core";
 import { z } from "zod";
 
-import { describeResponse, mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
+import { mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
 import type { AndroidApp } from "./android.ts";
 import type { PageSurfaceName } from "./surfaces.ts";
 
@@ -14,11 +14,9 @@ interface PageFlowContext {
   readonly stamp: string;
 }
 
-/** What a mobile flow gets: the app on its first launch, and a session of its own to come back with. */
+/** What a mobile flow gets: the app on its first launch. */
 interface MobileFlowContext {
   readonly app: AndroidApp;
-  readonly baseUrl: string;
-  readonly setCookies: readonly string[];
 }
 
 interface FlowBase {
@@ -80,32 +78,19 @@ const signInThroughForm = async (page: Page, email: string) => {
   return sent;
 };
 
-const MOBILE_SCREEN = "apps/mobile/src/app/index.tsx";
+const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
 
 const MOBILE_AUTH = "apps/mobile/src/utils/auth.ts";
 
-const requireGithub = async (baseUrl: string) => {
-  const response = await fetch(`${baseUrl}/api/auth/sign-in/social`, {
-    body: JSON.stringify({ callbackURL: "/", provider: "github" }),
-    headers: { "content-type": "application/json", origin: baseUrl },
-    method: "POST",
-  });
+const signInOnMobile = async ({ app }: MobileFlowContext) => {
+  await app.tap("name@example.com");
+  await app.type(SEEDED_EMAIL);
+  await app.tap("Continue with email");
+  const sent = await app.see("We sent a");
+  await app.tap("Sign-in code");
+  await app.type(mintSignInCode(SEEDED_EMAIL));
 
-  if (!response.ok) {
-    throw new Error(
-      `the server offers no GitHub sign-in (${await describeResponse(response)}). ` +
-        "Set NEXT_PUBLIC_GITHUB_EMULATOR_URL in .env and restart pnpm dev:web.",
-    );
-  }
-};
-
-const signInOnMobile = async ({ app, baseUrl, setCookies }: MobileFlowContext) => {
-  await requireGithub(baseUrl);
-  await app.tap("Sign In With Github");
-  const browser = await app.leave();
-  await app.follow(`expo:///?cookie=${encodeURIComponent(setCookies.join(", "))}`);
-
-  return [`opened ${browser}`, await app.see("Hello, ")];
+  return [sent, await app.see("Todos")];
 };
 
 /** Every flow `pnpm prove` can drive, by name. `pnpm prove --list` prints this map. */
@@ -281,30 +266,44 @@ export const FLOWS = {
     summary: "Invite a member, then see the server's own words when inviting them twice",
   },
   "mobile-sign-in": {
-    files: [MOBILE_SCREEN, MOBILE_AUTH],
-    route: "/",
+    files: [MOBILE_SIGN_IN, MOBILE_AUTH],
+    route: "/sign-in",
     run: async (context) => {
       const signedIn = await signInOnMobile(context);
       await context.app.restart();
 
-      return [...signedIn, `after a restart: ${await context.app.see("Hello, ")}`];
+      return [...signedIn, `after a restart: ${await context.app.see("Todos")}`];
     },
     surface: "mobile",
-    summary:
-      "Leave for GitHub from the Android app, come back signed in, and still be after a restart (GitHub's own pages are skipped)",
+    summary: "Sign in to the Android app with an emailed code, and still be in after a restart",
   },
   "mobile-todos": {
-    files: [MOBILE_SCREEN, "apps/mobile/src/utils/api.ts"],
+    files: [
+      "apps/mobile/src/app/index.tsx",
+      "apps/mobile/src/components/todo-list.tsx",
+      "apps/mobile/src/components/account-menu.tsx",
+    ],
     route: "/",
     run: async (context) => {
+      const { app } = context;
+      const title = `Mobile ${Date.now().toString(36)}`;
       const signedIn = await signInOnMobile(context);
-      const listed = await context.app.see(SEEDED_TODO);
-      await context.app.tap("Sign Out");
 
-      return [...signedIn, listed, await context.app.see("Not logged in")];
+      await app.tap("Add a new todo");
+      await app.type(title);
+      await app.tap("Add");
+      await app.tap(`Mark ${title} as complete`);
+      const completed = await app.see(`Mark ${title} as incomplete`);
+      await app.tap(`Delete ${title}`);
+      await app.tap("Delete");
+      await app.gone(title);
+      await app.tap("Account menu");
+      await app.tap("Log out");
+
+      return [...signedIn, completed, `deleted ${title}`, await app.see("Welcome back")];
     },
     surface: "mobile",
-    summary: "List the seeded todos in the Android app, then sign out",
+    summary: "Add, complete and delete a todo in the Android app, then log out",
   },
   "org-rename": {
     files: [`${DASHBOARD}/settings/_components/update-organization-form.tsx`],
