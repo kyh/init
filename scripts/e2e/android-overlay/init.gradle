@@ -5,7 +5,7 @@ def overlay = initscript.sourceFile.parentFile
 allprojects {
     pluginManager.withPlugin('com.android.application') {
         android {
-            buildTypes.release.applicationIdSuffix = '.prove'
+            buildTypes.release.applicationIdSuffix = '.e2e'
             sourceSets.release.manifest.srcFile new File(overlay, 'AndroidManifest.xml')
         }
     }

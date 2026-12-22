@@ -36,7 +36,7 @@ interface MobileFlow extends FlowBase {
   readonly run: (context: MobileFlowContext) => Promise<readonly string[]>;
 }
 
-/** One feature an agent can reach directly, and the words on screen that prove it worked. */
+/** One feature an agent can reach directly, and the words on screen that show it worked. */
 export type Flow = PageFlow | MobileFlow;
 
 const SEEN_WITHIN_MS = 15_000;
@@ -93,14 +93,14 @@ const signInOnMobile = async ({ app }: MobileFlowContext) => {
   return [sent, await app.see("Todos")];
 };
 
-/** Every flow `pnpm prove` can drive, by name. `pnpm prove --list` prints this map. */
+/** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
   "account-profile": {
     files: ["apps/web/src/app/(dashboard)/dashboard/account/_components/profile-form.tsx"],
     route: "/dashboard/account",
     run: async ({ baseUrl, page, stamp }) => {
       await openHydrated(page, `${baseUrl}/dashboard/account`);
-      await page.getByRole("textbox", { name: "Name" }).fill(`Proved ${stamp}`);
+      await page.getByRole("textbox", { name: "Name" }).fill(`E2E ${stamp}`);
       await page.getByRole("button", { name: "Update Profile" }).click();
 
       return [await see(page, "Profile successfully updated")];
@@ -310,7 +310,7 @@ export const FLOWS = {
     route: "/dashboard/<slug>/settings",
     run: async ({ baseUrl, page, slug, stamp }) => {
       await openHydrated(page, `${baseUrl}/dashboard/${slug}/settings`);
-      await page.getByRole("textbox", { name: "Organization Name" }).fill(`Proved org ${stamp}`);
+      await page.getByRole("textbox", { name: "Organization Name" }).fill(`E2E org ${stamp}`);
       await page.getByRole("button", { name: "Update Organization" }).click();
 
       return [await see(page, "Organization successfully updated")];
@@ -334,18 +334,31 @@ export const FLOWS = {
     summary: "Sign up a new address with a code and land in its own empty organization",
   },
   "sign-in": {
-    files: [AUTH_FORM, "packages/ui/src/components/otp-input.tsx"],
+    files: [
+      AUTH_FORM,
+      "apps/web/src/app/(dashboard)/_components/sidebar.tsx",
+      "packages/ui/src/components/otp-input.tsx",
+    ],
     route: "/auth/login",
     run: async ({ baseUrl, page }) => {
       await openHydrated(page, `${baseUrl}/auth/login`);
       const sent = await signInThroughForm(page, SEEDED_EMAIL);
       await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
+      const landed = await see(page, SEEDED_TODO);
 
-      return [sent, await see(page, SEEDED_TODO)];
+      await page
+        .getByRole("button", { exact: true, name: SEEDED_EMAIL.slice(0, 1) })
+        .press("Enter");
+      await page.getByRole("menuitem", { name: "Log out" }).click();
+      await page.locator("a[href='/auth/login']").first().click();
+      await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
+      await page.getByRole("textbox", { name: "Email" }).waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [sent, landed, "signed out to an empty sign-in form"];
     },
     signsInItself: true,
     surface: "web",
-    summary: "Sign in with an emailed code and land on the seeded todos",
+    summary: "Sign in with an emailed code, land on the seeded todos, then sign out",
   },
   "todo-finish": {
     files: [
@@ -381,7 +394,7 @@ export const FLOWS = {
     ],
     route: "/dashboard/<slug>",
     run: async ({ baseUrl, page, slug, stamp }) => {
-      const title = `Proved ${stamp}`;
+      const title = `E2E ${stamp}`;
 
       await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
       await page.getByRole("textbox", { name: "Todo title" }).fill(title);

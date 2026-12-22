@@ -33,6 +33,7 @@ const useDeleteOrganization = (organizationId: string) => {
       await authClient.organization.delete({
         organizationId,
       }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
@@ -51,6 +52,7 @@ const useLeaveOrganization = (organizationId: string) => {
       await authClient.organization.leave({
         organizationId,
       }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },

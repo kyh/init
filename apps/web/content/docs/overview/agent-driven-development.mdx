@@ -29,7 +29,7 @@ Sign-in is an emailed code, so `pnpm sign-in-code` mints one straight into the d
 
 ## Verifying a change
 
-**Static gate** — mirrors CI, run before every commit:
+**Static gate** — mirrors CI, run before every push:
 
 ```bash
 pnpm verify   # the steps are the `verify` script in package.json
@@ -44,14 +44,14 @@ pnpm smoke
 
 It calls oRPC through the same `RPCLink` the apps use, typed against the shared contract, so a changed procedure shape breaks it at typecheck. CI runs it on every pull request against a real Postgres; `SMOKE_URL=https://my-app-git-branch.vercel.app pnpm smoke` points it at a preview deployment instead.
 
-**Evidence** — the part most templates skip. Passing types isn't proof the feature works. `pnpm prove` drives a feature as the seeded user and keeps what it saw:
+**End-to-end tests** — the part most templates skip. Passing types isn't proof the feature works. `pnpm e2e` drives a feature as the seeded user and keeps what it saw:
 
 ```bash
-pnpm prove --list        # each flow, its route and the files behind it
-pnpm prove members-invite
+pnpm e2e --list        # each flow, its route and the files behind it
+pnpm e2e members-invite
 ```
 
-Each run writes what it saw to `.evidence/<flow>/` (`pnpm prove --help` lists the files), so a PR can cite what the change did on screen. It is evidence, not a test suite: CI does not run it. A browser agent of your own is for exploring; what you checked by hand becomes a flow in `scripts/prove/flows.ts`. The same command drives the desktop shell, through Playwright's Electron driver, the extension, unpacked in Chromium, and the Android release app, over adb; `--list` names each flow's surface. `pnpm prove:android` boots an emulator for the mobile flows. iOS needs a Mac and has no flows.
+Each run writes what it saw to `.evidence/<flow>/` (`pnpm e2e --help` lists the files), so a PR can cite what the change did on screen. These run locally, not in CI. A browser agent of your own is for exploring; what you checked by hand becomes a flow in `scripts/e2e/flows.ts`. The same command drives the desktop shell, through Playwright's Electron driver, the extension, unpacked in Chromium, and the Android release app, over adb; `--list` names each flow's surface. `pnpm e2e:android` boots an emulator for the mobile flows. iOS needs a Mac and has no flows.
 
 ## Working offline
 
@@ -61,13 +61,13 @@ One gap: avatar uploads go to Vercel Blob, which has no local emulator. Without 
 
 ## What an agent can verify
 
-| Platform           | Dev command          | Runtime-verifiable by an agent          |
-| ------------------ | -------------------- | --------------------------------------- |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`    |
-| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`        |
-| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`    |
-| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup`  |
-| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm prove mobile-todos` |
+| Platform           | Dev command          | Runtime-verifiable by an agent        |
+| ------------------ | -------------------- | ------------------------------------- |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm e2e`, `pnpm smoke`    |
+| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`      |
+| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm e2e desktop-shell`    |
+| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup`  |
+| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm e2e mobile-todos` |
 
 ## The rest of the surface
 

@@ -3,7 +3,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { firstOrganizationSlug, signIn } from "../app-session.ts";
-import { appUrl } from "../env.ts";
+import { appUrl, databaseUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
 import { surfaces } from "./surfaces.ts";
@@ -12,9 +12,11 @@ const EVIDENCE_DIR = path.resolve(import.meta.dirname, "../../.evidence");
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
 
-const USAGE = `pnpm prove --list          the feature map: every flow, its route and its files
-pnpm prove <flow> [flow...]  drive those flows: the site, desktop, extension or mobile app
-pnpm prove --all            drive every flow
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
+
+const USAGE = `pnpm e2e --list          the feature map: every flow, its route and its files
+pnpm e2e <flow> [flow...]  drive those flows: the site, desktop, extension or mobile app
+pnpm e2e --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
 Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).
@@ -137,7 +139,7 @@ const attempt = async <T>(step: () => Promise<T>, otherwise: T) => {
   }
 };
 
-const proveOne = async (
+const runOne = async (
   opened: Surfaces,
   name: FlowName,
   flow: Flow,
@@ -203,7 +205,7 @@ const proveOne = async (
   });
 };
 
-const proveAll = async (
+const runAll = async (
   opened: Surfaces,
   names: readonly FlowName[],
   session: Session,
@@ -215,7 +217,7 @@ const proveAll = async (
     return done;
   }
 
-  const result = await proveOne(
+  const result = await runOne(
     opened,
     name,
     FLOWS[name],
@@ -235,7 +237,21 @@ const proveAll = async (
     process.stdout.write(`  console errors: ${result.consoleErrors.length} (see result.json)\n`);
   }
 
-  return await proveAll(opened, rest, session, [...done, result]);
+  return await runAll(opened, rest, session, [...done, result]);
+};
+
+const refusalOfTarget = () => {
+  if (!LOCAL_HOSTS.has(new URL(BASE_URL).hostname)) {
+    return `${BASE_URL} is not this machine: flows write to the app they drive, so e2e drives only a local one`;
+  }
+
+  const databaseHost = URL.parse(databaseUrl() ?? "")?.hostname ?? "";
+
+  if (!LOCAL_HOSTS.has(databaseHost)) {
+    return "POSTGRES_URL is not this machine's: flows write to the database, so e2e uses only a local one";
+  }
+
+  return null;
 };
 
 const main = async () => {
@@ -261,11 +277,19 @@ const main = async () => {
     return values.help === true ? 0 : 2;
   }
 
+  const refusal = refusalOfTarget();
+
+  if (refusal !== null) {
+    process.stderr.write(`${refusal}\n`);
+
+    return 2;
+  }
+
   const session = await openSession();
   const opened = surfaces(BASE_URL);
 
   try {
-    const results = await proveAll(opened, names.filter(isFlowName), session);
+    const results = await runAll(opened, names.filter(isFlowName), session);
 
     return results.every((result) => result.passed) ? 0 : 1;
   } finally {

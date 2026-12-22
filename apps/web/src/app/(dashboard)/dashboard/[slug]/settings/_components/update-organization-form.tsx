@@ -37,6 +37,7 @@ const useUpdateOrganization = (slug: string, organizationId: string) => {
         },
         organizationId,
       }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
