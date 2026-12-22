@@ -76,20 +76,17 @@ const useCreateOrganization = (onCreated: () => void) => {
   });
 };
 
-const useSignOut = () => {
-  const router = useRouter();
-
-  return useMutation({
+const useSignOut = () =>
+  useMutation({
     mutationFn: async () => await authClient.signOut(),
     networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
     onSuccess: () => {
-      router.replace("/");
+      window.location.assign("/");
     },
   });
-};
 
 const useSetActiveOrganization = () =>
   useMutation({

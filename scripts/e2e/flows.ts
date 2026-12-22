@@ -334,18 +334,31 @@ export const FLOWS = {
     summary: "Sign up a new address with a code and land in its own empty organization",
   },
   "sign-in": {
-    files: [AUTH_FORM, "packages/ui/src/components/otp-input.tsx"],
+    files: [
+      AUTH_FORM,
+      "apps/web/src/app/(dashboard)/_components/sidebar.tsx",
+      "packages/ui/src/components/otp-input.tsx",
+    ],
     route: "/auth/login",
     run: async ({ baseUrl, page }) => {
       await openHydrated(page, `${baseUrl}/auth/login`);
       const sent = await signInThroughForm(page, SEEDED_EMAIL);
       await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
+      const landed = await see(page, SEEDED_TODO);
 
-      return [sent, await see(page, SEEDED_TODO)];
+      await page
+        .getByRole("button", { exact: true, name: SEEDED_EMAIL.slice(0, 1) })
+        .press("Enter");
+      await page.getByRole("menuitem", { name: "Log out" }).click();
+      await page.locator("a[href='/auth/login']").first().click();
+      await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
+      await page.getByRole("textbox", { name: "Email" }).waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [sent, landed, "signed out to an empty sign-in form"];
     },
     signsInItself: true,
     surface: "web",
-    summary: "Sign in with an emailed code and land on the seeded todos",
+    summary: "Sign in with an emailed code, land on the seeded todos, then sign out",
   },
   "todo-finish": {
     files: [

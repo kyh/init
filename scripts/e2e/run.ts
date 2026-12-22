@@ -3,7 +3,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { firstOrganizationSlug, signIn } from "../app-session.ts";
-import { appUrl } from "../env.ts";
+import { appUrl, databaseUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
 import { surfaces } from "./surfaces.ts";
@@ -11,6 +11,8 @@ import { surfaces } from "./surfaces.ts";
 const EVIDENCE_DIR = path.resolve(import.meta.dirname, "../../.evidence");
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
+
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
 const USAGE = `pnpm e2e --list          the feature map: every flow, its route and its files
 pnpm e2e <flow> [flow...]  drive those flows: the site, desktop, extension or mobile app
@@ -238,6 +240,20 @@ const runAll = async (
   return await runAll(opened, rest, session, [...done, result]);
 };
 
+const refusalOfTarget = () => {
+  if (!LOCAL_HOSTS.has(new URL(BASE_URL).hostname)) {
+    return `${BASE_URL} is not this machine: flows write to the app they drive, so e2e drives only a local one`;
+  }
+
+  const database = databaseUrl();
+
+  if (database === undefined || !LOCAL_HOSTS.has(new URL(database).hostname)) {
+    return "POSTGRES_URL is not this machine's: flows write to the database, so e2e uses only a local one";
+  }
+
+  return null;
+};
+
 const main = async () => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -259,6 +275,14 @@ const main = async () => {
     process.stderr.write(`${problem}${USAGE}\n`);
 
     return values.help === true ? 0 : 2;
+  }
+
+  const refusal = refusalOfTarget();
+
+  if (refusal !== null) {
+    process.stderr.write(`${refusal}\n`);
+
+    return 2;
   }
 
   const session = await openSession();
