@@ -6,7 +6,7 @@ Expo app. Root `AGENTS.md` holds everything shared; this file is what only matte
 
 The app wears the web's design. `src/styles.css` repeats the web's color tokens, because React Native reads no theme class, with one value each, and `src/styles.test.ts` fails when they drift from `packages/ui/src/styles/globals.css`. It is always dark, the web's default (`userInterfaceStyle` in `app.config.ts`). Build a screen from `src/components`, which copy the shape of their namesakes in `packages/ui`.
 
-Expo finds the Tailwind setup by file name: `postcss.config.mjs`, `.js` or `.json`. Any other name is skipped without an error and every `className` silently does nothing.
+Expo finds the Tailwind setup by file name: `postcss.config.mjs`, `.js` or `.json`. Any other name is skipped without an error and every `className` silently does nothing. `pnpm -F @repo/mobile build` catches that: it bundles the app for both platforms, then `scripts/check-bundle.ts` fails when a color class used in `src` has no fixed color in the bundle. The other cause is a token that ends up with two values: it compiles to a runtime variable, and its `/opacity` classes disappear.
 
 ## Dependency pins
 
@@ -16,7 +16,7 @@ The Expo SDK pins the native modules. `update.ignoreDeps` in `pnpm-workspace.yam
 
 ## Verifying
 
-`pnpm typecheck` is the static gate; neither it nor `pnpm build` bundles this app, so touch anything here and test it on Android:
+`pnpm typecheck` and `pnpm build` are the static gates, and CI runs both. The build bundles the JavaScript only: it compiles no native code and never starts the app, so touch anything here and test it on Android:
 
 ```sh
 pnpm e2e:android                       # an emulator, unless adb already reaches a device
