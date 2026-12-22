@@ -27,6 +27,7 @@ const HEADLESS_FLAGS = [
   "-no-audio",
   "-no-boot-anim",
   "-no-snapshot",
+  "-wipe-data",
   "-gpu",
   "swiftshader_indirect",
   "-memory",
@@ -177,11 +178,7 @@ const main = async () => {
   const accelerated = await isAccelerated();
   const deadline = performance.now() + BOOT_BUDGET_MS;
 
-  say(
-    accelerated
-      ? "booting"
-      : "booting without hardware acceleration: about ten minutes the first time",
-  );
+  say(accelerated ? "booting" : "booting without hardware acceleration: ten to fifteen minutes");
 
   const emulator = start(accelerated);
 

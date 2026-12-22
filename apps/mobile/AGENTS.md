@@ -23,6 +23,6 @@ pnpm prove mobile-sign-in mobile-todos   # against pnpm dev:web, with NEXT_PUBLI
 
 `scripts/prove/android.ts` runs `expo prebuild` (the `android/` it writes is ignored), builds the **release** app with Gradle (needs a JDK) and drives it by the words on screen. The release build is the point: it has no Metro and no dev client, so it fails where the shipped app would. The flows leave for GitHub and return through the app's own `expo://` link carrying the seeded user's session, as the server's callback does. GitHub's pages in between go unproved: better-auth's Expo proxy only opens an `https` provider, so the local emulator can't stand in.
 
-Where the machine has no hardware acceleration (a cloud session), `pnpm prove:android` falls back to software emulation. It is the same Android, an order of magnitude slower: about ten minutes to a first boot and minutes a flow. iOS has no harness.
+Where the machine has no hardware acceleration (a cloud session), `pnpm prove:android` falls back to software emulation. It is the same Android, an order of magnitude slower: ten to fifteen minutes to boot, which starts from a wiped device every time, and a few minutes a flow. The emulator holds about 5 GB of memory. iOS has no harness.
 
 The app types against `@repo/contract` and may not import `@repo/service` or `@repo/db` (lint enforces it).

@@ -72,6 +72,8 @@ const build = async () => {
       path.join(NATIVE_DIR, "gradlew"),
       [
         ":app:assembleRelease",
+        "--no-daemon",
+        "-Pkotlin.compiler.execution.strategy=in-process",
         `-PreactNativeArchitectures=${abi}`,
         ...["Analyze", "Report", ""].flatMap((step) => ["-x", `lintVital${step}Release`]),
         "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m",
