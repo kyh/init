@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { chown, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, chown, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -49,7 +49,7 @@ const launchChromium = async <T>(launcher: (executablePath: string | undefined) 
     throw new Error(
       `could not launch Chromium (${reason}). ` +
         "Run `pnpm exec playwright-core install chromium-headless-shell`, " +
-        "or point PROVE_CHROMIUM at a Chromium binary.",
+        "or point E2E_CHROMIUM at a Chromium binary.",
       { cause: error },
     );
   }
@@ -104,9 +104,13 @@ const electronBinary = () =>
 const NOBODY = 65_534;
 
 const unprivilegedElectron = async (binary: string) => {
-  const home = await mkdtemp(path.join(tmpdir(), "prove-desktop-"));
-  const executablePath = path.join(home, "electron");
+  const dir = await mkdtemp(path.join(tmpdir(), "e2e-desktop-"));
+  const home = path.join(dir, "home");
+  const executablePath = path.join(dir, "electron");
 
+  // WARNING: root runs this script, so nobody owns only `home`, never the folder the script is in.
+  await chmod(dir, 0o755);
+  await mkdir(home);
   await chown(home, NOBODY, NOBODY);
   await writeFile(
     executablePath,
@@ -120,12 +124,12 @@ const unprivilegedElectron = async (binary: string) => {
     { mode: 0o755 },
   );
 
-  return { executablePath, home };
+  return { dir, executablePath };
 };
 
-const forget = async (home: string | null) => {
-  if (home !== null) {
-    await rm(home, { force: true, recursive: true });
+const forget = async (dir: string | null) => {
+  if (dir !== null) {
+    await rm(dir, { force: true, recursive: true });
   }
 };
 
@@ -136,7 +140,7 @@ const electronLauncher = async () => {
     return await unprivilegedElectron(binary);
   }
 
-  return { executablePath: binary, home: null };
+  return { dir: null, executablePath: binary };
 };
 
 const openDesktop = async ({ baseUrl, clientIp, cookies, route }: OpenOptions) => {
@@ -153,14 +157,14 @@ const openDesktop = async ({ baseUrl, clientIp, cookies, route }: OpenOptions) =
         executablePath: launcher.executablePath,
       });
     } catch (error) {
-      await forget(launcher.home);
+      await forget(launcher.dir);
 
       const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
 
       const asNobody =
-        launcher.home === null
+        launcher.dir === null
           ? ""
-          : ` (as root, prove runs Electron as nobody through setpriv, so setpriv must be installed and uid ${NOBODY} must be able to read ${ROOT})`;
+          : ` (as root, e2e runs Electron as nobody through setpriv, so setpriv must be installed and uid ${NOBODY} must be able to read ${ROOT})`;
 
       throw new Error(`could not launch the desktop shell${asNobody}: ${reason}`, { cause: error });
     }
@@ -170,7 +174,7 @@ const openDesktop = async ({ baseUrl, clientIp, cookies, route }: OpenOptions) =
 
   const close = async () => {
     await app.close();
-    await forget(launcher.home);
+    await forget(launcher.dir);
   };
 
   try {

@@ -31,6 +31,7 @@ const useCancelInvitation = (slug: string, invitationId: string) => {
       await authClient.organization.cancelInvitation({
         invitationId,
       }),
+    networkMode: "always",
     onError: (error) => toast.error(authFailureOf(error).message),
     onSuccess: async () => {
       toast.success("Invitation cancelled successfully");

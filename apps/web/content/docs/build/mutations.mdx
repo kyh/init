@@ -124,6 +124,10 @@ Use `removeOrganization` instead when the write changes the slug: invalidating w
 
 If the UI doesn't reflect a write, the mutation is missing an invalidation - add one to its `onSuccess`.
 
+## Offline
+
+TanStack Query holds a mutation while the browser is offline and sends it on reconnect. That suits saving a todo, not an account action: a sign-out could happen after the person has moved on. So a mutation that calls `authClient` sets `networkMode: "always"`, which fails at once and reaches `onError`.
+
 ## Pending States
 
 TanStack Query tracks in-flight state; the UI just reads it:

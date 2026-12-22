@@ -43,6 +43,7 @@ const useUpdateMemberRole = (slug: string, memberId: string) => {
         memberId,
         role: roleSchema.parse(newRole),
       }),
+    networkMode: "always",
     onError: (error) => toast.error(authFailureOf(error).message),
     onSuccess: async () => {
       toast.success("Member role updated successfully");
@@ -60,6 +61,7 @@ const useRemoveMember = (slug: string, memberId: string) => {
       await authClient.organization.removeMember({
         memberIdOrEmail: memberId,
       }),
+    networkMode: "always",
     onError: (error) => toast.error(authFailureOf(error).message),
     onSuccess: async () => {
       toast.success("Member removed successfully");

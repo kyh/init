@@ -8,7 +8,7 @@
       "Bash(pnpm db:seed *)",
       "Bash(pnpm verify *)",
       "Bash(pnpm smoke *)",
-      "Bash(pnpm prove *)",
+      "Bash(pnpm e2e *)",
       "Bash(pnpm sign-in-code *)",
       "Bash(pnpm emulate *)"
     ],

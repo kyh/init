@@ -13,7 +13,7 @@ interface FlowContext {
   readonly stamp: string;
 }
 
-/** One feature an agent can reach directly, and the words on screen that prove it worked. */
+/** One feature an agent can reach directly, and the words on screen that show it worked. */
 export interface Flow {
   readonly summary: string;
   readonly surface: SurfaceName;
@@ -62,14 +62,14 @@ const signInThroughForm = async (page: Page, email: string) => {
   return sent;
 };
 
-/** Every flow `pnpm prove` can drive, by name. `pnpm prove --list` prints this map. */
+/** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
   "account-profile": {
     files: ["apps/web/src/app/(dashboard)/dashboard/account/_components/profile-form.tsx"],
     route: "/dashboard/account",
     run: async ({ baseUrl, page, stamp }) => {
       await openHydrated(page, `${baseUrl}/dashboard/account`);
-      await page.getByRole("textbox", { name: "Name" }).fill(`Proved ${stamp}`);
+      await page.getByRole("textbox", { name: "Name" }).fill(`E2E ${stamp}`);
       await page.getByRole("button", { name: "Update Profile" }).click();
 
       return [await see(page, "Profile successfully updated")];
@@ -239,7 +239,7 @@ export const FLOWS = {
     route: "/dashboard/<slug>/settings",
     run: async ({ baseUrl, page, slug, stamp }) => {
       await openHydrated(page, `${baseUrl}/dashboard/${slug}/settings`);
-      await page.getByRole("textbox", { name: "Organization Name" }).fill(`Proved org ${stamp}`);
+      await page.getByRole("textbox", { name: "Organization Name" }).fill(`E2E org ${stamp}`);
       await page.getByRole("button", { name: "Update Organization" }).click();
 
       return [await see(page, "Organization successfully updated")];
@@ -310,7 +310,7 @@ export const FLOWS = {
     ],
     route: "/dashboard/<slug>",
     run: async ({ baseUrl, page, slug, stamp }) => {
-      const title = `Proved ${stamp}`;
+      const title = `E2E ${stamp}`;
 
       await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
       await page.getByRole("textbox", { name: "Todo title" }).fill(title);

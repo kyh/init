@@ -70,6 +70,7 @@ const useInviteMembers = (slug: string, organizationId: string) => {
         throw failed.reason;
       }
     },
+    networkMode: "always",
     onError: (error) => toast.error(authFailureOf(error).message),
     onSettled: async () => {
       await invalidateOrganization(queryClient, slug);

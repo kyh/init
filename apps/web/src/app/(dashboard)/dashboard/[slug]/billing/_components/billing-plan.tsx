@@ -39,6 +39,7 @@ const useStripeRedirect = (organizationId: string, slug: string) => {
             referenceId: organizationId,
             returnUrl,
           }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },

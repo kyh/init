@@ -322,12 +322,12 @@ pnpm -F @repo/service test
 
 The first suite needs no database and runs everywhere. The second runs against the database `TEST_POSTGRES_URL` names, emptied before each test, and is reported skipped without one. `todo-router.test.ts` covers tenant scoping, updates and missing rows the same way; `auth/orpc-middleware.test.ts` covers missing organizations and non-members.
 
-## 9. Prove It
+## 9. Test It End to End
 
-Types and router tests don't show the page works. Add a flow beside `todos` in `scripts/prove/flows.ts` (route, files, and the words on screen that prove it), run it against `pnpm dev:web`, and cite `.evidence/<flow>/` in the PR:
+Types and router tests don't show the page works. Add a flow beside `todos` in `scripts/e2e/flows.ts` (route, files, and the words on screen that show it), run it against `pnpm dev:web`, and cite `.evidence/<flow>/` in the PR:
 
 ```bash
-pnpm prove posts
+pnpm e2e posts
 ```
 
 ## Ship It Everywhere
@@ -344,7 +344,7 @@ Nothing else to do. The mobile app (`apps/mobile/src/utils/api.ts`) types its cl
 - Router mounted in `root-router.ts`
 - Page prefetches; client uses `useSuspenseQuery`
 - Tests cover the unauthorized paths
-- A `pnpm prove` flow drives the page, and the PR cites its evidence
+- A `pnpm e2e` flow drives the page, and the PR cites its evidence
 
 ## Next Steps
 
