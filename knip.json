@@ -10,8 +10,6 @@
       "includeEntryExports": false
     },
     "apps/mobile": {
-      "entry": ["postcss.config.cjs"],
-      "ignoreDependencies": ["metro-cache"],
       "includeEntryExports": false
     },
     "apps/web": {

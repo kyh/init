@@ -1,5 +1,3 @@
-const OAUTH_ORIGINS = ["https://github.com"];
-
 type Verdict = "allow" | "open-externally" | "deny";
 
 const originOf = (url: string) => {
@@ -20,23 +18,9 @@ export const isWebUrl = (url: string) => {
   }
 };
 
-/** The web app's origin, the OAuth providers', and in development the GitHub emulator's when set. */
-export const allowedOrigins = (appUrl: string, emulator?: string) => {
-  const allowed = [new URL(appUrl).origin, ...OAUTH_ORIGINS];
-  const emulatorOrigin = emulator === undefined ? null : originOf(emulator);
-
-  if (emulatorOrigin !== null && emulatorOrigin !== "null") {
-    allowed.push(emulatorOrigin);
-  }
-
-  return allowed;
-};
-
 /** Compared by origin, never by prefix: `http://localhost:3000` prefixes `http://localhost:30001`. */
-export const classify = (target: string, allowed: readonly string[]) => {
-  const origin = originOf(target);
-
-  if (origin !== null && origin !== "null" && allowed.includes(origin)) {
+export const classify = (target: string, appOrigin: string) => {
+  if (originOf(target) === appOrigin) {
     return "allow" satisfies Verdict;
   }
 

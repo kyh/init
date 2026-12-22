@@ -7,8 +7,6 @@ import type { IpcMainInvokeEvent, BrowserWindow } from "electron";
 import { channelOf, COMMANDS } from "../shared/bridge.ts";
 import type { BridgeEvent, Command, EventPayloads, UpdateState } from "../shared/bridge.ts";
 import { installMenu } from "./menu.ts";
-import { githubEmulatorUrl } from "./env.ts";
-import { allowedOrigins } from "./navigation.ts";
 import { createUpdater } from "./updater.ts";
 import { createMainWindow, pinNavigation, showWindow } from "./window.ts";
 
@@ -21,7 +19,6 @@ const OPEN_SETTINGS = "open-settings";
 const development = !app.isPackaged;
 const appUrl = development ? DEV_WEBAPP_URL : __PACKAGED_WEBAPP_URL__;
 const appOrigin = new URL(appUrl).origin;
-const allowed = allowedOrigins(appUrl, development ? githubEmulatorUrl() : undefined);
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -93,7 +90,7 @@ const start = async () => {
 
   app.enableSandbox();
   app.setName(APP_NAME);
-  pinNavigation(allowed);
+  pinNavigation(appOrigin);
   app.on("second-instance", () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       showWindow(mainWindow);

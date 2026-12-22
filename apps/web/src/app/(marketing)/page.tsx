@@ -64,10 +64,12 @@ const Page = () => (
             </div>
           </div>
           <div className="flex h-full flex-col gap-6 p-8">
-            <div>Emulate</div>
+            <div>Sign in</div>
             <div className="text-muted-foreground space-y-3">
-              <p>A local server stands in for GitHub, so GitHub sign-in tests with no network.</p>
-              <p className="font-mono text-sm">pnpm emulate</p>
+              <p>
+                Sign-in is an emailed code. In dev one command prints it, so no inbox is needed.
+              </p>
+              <p className="font-mono text-sm">pnpm sign-in-code</p>
             </div>
           </div>
           <div className="flex h-full flex-col gap-6 p-8">

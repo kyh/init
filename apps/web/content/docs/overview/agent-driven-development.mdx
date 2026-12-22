@@ -1,7 +1,7 @@
 ---
 title: "Agent-Driven Development"
 description: "How a coding agent provisions, drives and verifies Init end to end, from a cold clone to a proven change"
-modified: 2026-12-21
+modified: 2026-12-22
 ---
 
 Init is built to be driven end-to-end by a coding agent — from a cold clone to a verified, running feature — without a human babysitting each step. This page is that workflow; [`AGENTS.md`](https://github.com/kyh/init/blob/main/AGENTS.md) at the repo root is the same guide your agent reads in-context.
@@ -51,30 +51,23 @@ pnpm e2e --list        # each flow, its route and the files behind it
 pnpm e2e members-invite
 ```
 
-Each run writes what it saw to `.evidence/<flow>/` (`pnpm e2e --help` lists the files), so a PR can cite what the change did on screen. These run locally, not in CI. A browser agent of your own is for exploring; what you checked by hand becomes a flow in `scripts/e2e/flows.ts`. The same command drives the desktop shell, through Playwright's Electron driver, and the extension, unpacked in Chromium; `--list` names each flow's surface. Mobile needs a simulator — see the matrix below.
+Each run writes what it saw to `.evidence/<flow>/` (`pnpm e2e --help` lists the files), so a PR can cite what the change did on screen. These run locally, not in CI. A browser agent of your own is for exploring; what you checked by hand becomes a flow in `scripts/e2e/flows.ts`. The same command drives the desktop shell, through Playwright's Electron driver, the extension, unpacked in Chromium, and the Android release app, over adb; `--list` names each flow's surface. `pnpm e2e:android` boots an emulator for the mobile flows. iOS needs a Mac and has no flows.
 
-## OAuth without the internet
+## Working offline
 
-Email codes need nothing external: without `RESEND_API_KEY` they land in the server log. For the **GitHub** button, Init wires [emulate](https://github.com/vercel-labs/emulate) — a local OAuth provider — so the shipped button works offline in dev. Uncomment `NEXT_PUBLIC_GITHUB_EMULATOR_URL` in `.env`, then:
-
-```bash
-pnpm emulate
-pnpm dev:web
-```
-
-With the var set, the "Continue with GitHub" button routes through a dev-only `genericOAuth` provider aimed at the emulator — the same button, no diverging prod path (unset ⇒ the real provider). Click it and the emulator's user-picker completes sign-in; under `pnpm dev:desktop` the shell keeps that sign-in in its own window. Fixtures live in `emulate.config.yaml`.
+Sign-in needs nothing external: without `RESEND_API_KEY` the codes land in the server log.
 
 One gap: avatar uploads go to Vercel Blob, which has no local emulator. Without `BLOB_READ_WRITE_TOKEN` that one route returns 501 with a pointer message — every other flow works offline.
 
 ## What an agent can verify
 
-| Platform           | Dev command          | Runtime-verifiable by an agent       |
-| ------------------ | -------------------- | ------------------------------------ |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm e2e`, `pnpm smoke`   |
-| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`     |
-| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm e2e desktop-shell`   |
-| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup` |
-| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device        |
+| Platform           | Dev command          | Runtime-verifiable by an agent        |
+| ------------------ | -------------------- | ------------------------------------- |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm e2e`, `pnpm smoke`    |
+| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`      |
+| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm e2e desktop-shell`    |
+| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup`  |
+| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm e2e mobile-todos` |
 
 ## The rest of the surface
 

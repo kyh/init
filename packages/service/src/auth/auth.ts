@@ -42,26 +42,10 @@ const INVITATION_HOURS = 48;
 
 const trustedOrigins = [APP_URL, "expo://"];
 
-const emulatorUrl = env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
-
 const claudeSignIn = claudeSignInOf(env);
 
 /** Whether the login page offers Claude: only once the app has a Claude client. */
 export const CLAUDE_SIGN_IN = claudeSignIn !== null;
-
-const githubEmulator =
-  emulatorUrl === undefined
-    ? null
-    : {
-        authorizationUrl: `${emulatorUrl}/login/oauth/authorize`,
-        clientId: "init-local-github",
-        clientSecret: "init-local-github-secret",
-        providerId: "github",
-        tokenUrl: `${emulatorUrl}/login/oauth/access_token`,
-        userInfoUrl: `${emulatorUrl}/user`,
-      };
-
-const genericProviders = [claudeSignIn, githubEmulator].filter((config) => config !== null);
 
 const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
   const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt}`;
@@ -241,7 +225,7 @@ const createAuth = () =>
           ],
         },
       }),
-      ...(genericProviders.length === 0 ? [] : [genericOAuth({ config: genericProviders })]),
+      ...(claudeSignIn === null ? [] : [genericOAuth({ config: [claudeSignIn] })]),
       nextCookies(),
     ],
     rateLimit: {
@@ -252,12 +236,6 @@ const createAuth = () =>
       window: 60,
     },
     secret: env.BETTER_AUTH_SECRET,
-    socialProviders: {
-      github: {
-        clientId: env.GITHUB_CLIENT_ID,
-        clientSecret: env.GITHUB_CLIENT_SECRET,
-      },
-    },
     trustedOrigins,
   });
 

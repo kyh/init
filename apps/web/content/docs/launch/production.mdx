@@ -1,7 +1,7 @@
 ---
 title: "Production"
 description: "What to change and verify before real users arrive: your defaults, secrets, authorization, database safety, CI and a launch checklist"
-modified: 2026-12-21
+modified: 2026-12-22
 ---
 
 What to verify before real users arrive. [Deployment](/docs/launch/deployment) gets you live; this page keeps you safe once you are.
@@ -18,7 +18,6 @@ Init ships with the author's defaults baked in. Change these before launch:
 ## Secrets
 
 - `BETTER_AUTH_SECRET` - unique per environment, `openssl rand -base64 32`. Rotating it invalidates existing sessions
-- Separate GitHub OAuth apps for dev and prod; prod callback is `https://your-domain.com/api/auth/callback/github`
 - `POSTGRES_URL` and `BLOB_READ_WRITE_TOKEN` are full-access credentials - server code only (the avatar route, `apps/web/src/app/api/account/avatar/route.ts`, is the token's only consumer)
 - Nothing secret in `NEXT_PUBLIC_*` - those ship to the browser
 
@@ -35,7 +34,7 @@ With Supabase's Data API off ([Deployment](/docs/launch/deployment#database-supa
 
 Honest gaps. Each is a deliberate "add when you need it":
 
-- **Email delivery** - set `RESEND_API_KEY` (and `EMAIL_FROM`) in production. Sign-in codes and organization invite emails send through Resend's REST API (`packages/service/src/email/send-email.ts`). Without the key, outside production they log to the server console, codes included, so local dev can follow them; in production nothing is sent or logged (a code in the logs would hand an account to anyone who can read them), boot warns that the deployment sends no email, and sign-in by email code is refused, leaving GitHub
+- **Email delivery** - set `RESEND_API_KEY` (and `EMAIL_FROM`) in production. Sign-in codes and organization invite emails send through Resend's REST API (`packages/service/src/email/send-email.ts`). Without the key, outside production they log to the server console, codes included, so local dev can follow them; in production nothing is sent or logged (a code in the logs would hand an account to anyone who can read them), boot warns that the deployment sends no email, and sign-in by email code is refused, which leaves only Claude, where that is set up
 - **Rate limiting** - better-auth's database-backed limiter covers auth routes, but oRPC procedures (`/api/orpc` and `/api/v1`) have none. Add [Vercel WAF rules](https://vercel.com/docs/security/vercel-waf) or a middleware backed by a shared store
 - **Billing** - Stripe via `@better-auth/stripe`. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `STRIPE_PRO_PRICE_ID`, then point a Stripe webhook at `/api/auth/stripe/webhook` with the events [better-auth's Stripe plugin](https://www.better-auth.com/docs/plugins/stripe) lists. The webhook keeps the `subscription` table in sync; `dashboard/[slug]/billing` handles checkout and the billing portal. Subscriptions are org-scoped — only owners/admins can manage them
 - **Background jobs** - no queue. Long work either fits in a request or needs Inngest/Trigger.dev/QStash
@@ -53,7 +52,7 @@ Honest gaps. Each is a deliberate "add when you need it":
 ## Launch Checklist
 
 - [ ] `site-config.ts` (name, description, Twitter), `githubUrl`, `og.jpg` and `og/og.mp4` updated
-- [ ] Unique `BETTER_AUTH_SECRET`; separate GitHub OAuth apps
+- [ ] Unique `BETTER_AUTH_SECRET`
 - [ ] Production schema pushed; Vercel Blob store created and `BLOB_READ_WRITE_TOKEN` set
 - [ ] `RESEND_API_KEY` + `EMAIL_FROM` set (sign-in codes, invite emails)
 - [ ] Stripe keys set + webhook pointed at `/api/auth/stripe/webhook`
