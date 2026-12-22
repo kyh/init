@@ -245,9 +245,9 @@ const refusalOfTarget = () => {
     return `${BASE_URL} is not this machine: flows write to the app they drive, so e2e drives only a local one`;
   }
 
-  const database = databaseUrl();
+  const databaseHost = URL.parse(databaseUrl() ?? "")?.hostname ?? "";
 
-  if (database === undefined || !LOCAL_HOSTS.has(new URL(database).hostname)) {
+  if (!LOCAL_HOSTS.has(databaseHost)) {
     return "POSTGRES_URL is not this machine's: flows write to the database, so e2e uses only a local one";
   }
 
