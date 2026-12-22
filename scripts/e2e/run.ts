@@ -163,24 +163,32 @@ const runOne = async (
     }
   };
 
-  try {
-    const outcome = await settle();
-    const captureError = await capture();
-    const error = outcome.error ?? captureError;
+  const shut = async () => {
+    try {
+      await surface.close();
 
-    return await record({
-      consoleErrors,
-      durationMs: Math.round(performance.now() - startedAt),
-      error,
-      flow: name,
-      passed: error === null,
-      seen: outcome.seen,
-      surface: flow.surface,
-      url: page.url(),
-    });
-  } finally {
-    await surface.close();
-  }
+      return null;
+    } catch (error) {
+      return `could not close the ${flow.surface} surface: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  };
+
+  const outcome = await settle();
+  const captureError = await capture();
+  const url = page.url();
+  const closeError = await shut();
+  const error = outcome.error ?? captureError ?? closeError;
+
+  return await record({
+    consoleErrors,
+    durationMs: Math.round(performance.now() - startedAt),
+    error,
+    flow: name,
+    passed: error === null,
+    seen: outcome.seen,
+    surface: flow.surface,
+    url,
+  });
 };
 
 const runAll = async (

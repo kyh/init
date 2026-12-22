@@ -41,6 +41,7 @@ export const DeviceForm = ({ code: initialCode }: { code: string }) => {
 
   const mutation = useMutation({
     mutationFn: decide,
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
