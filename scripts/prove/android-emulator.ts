@@ -185,7 +185,7 @@ const main = async () => {
   await until(emulator, "echo up", "up", deadline);
 
   if (!accelerated) {
-    await adb("root");
+    await Promise.allSettled([adb("root")]);
     await until(emulator, "id -u", "0", deadline);
     await shell(`setprop ro.hw_timeout_multiplier ${SOFTWARE_TIMEOUT_MULTIPLIER}`);
   }
