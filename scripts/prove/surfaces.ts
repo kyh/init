@@ -110,7 +110,13 @@ const unprivilegedElectron = async (binary: string) => {
   await chown(home, NOBODY, NOBODY);
   await writeFile(
     executablePath,
-    `#!/bin/sh\nHOME='${home}' exec setpriv --reuid=${NOBODY} --regid=${NOBODY} --clear-groups -- '${binary}' "$@"\n`,
+    [
+      "#!/bin/sh",
+      'for arg do shift; [ "$arg" = --no-sandbox ] || set -- "$@" "$arg"; done',
+      "unset XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_RUNTIME_DIR",
+      `HOME='${home}' exec setpriv --reuid=${NOBODY} --regid=${NOBODY} --clear-groups -- '${binary}' "$@"`,
+      "",
+    ].join("\n"),
     { mode: 0o755 },
   );
 
