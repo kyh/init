@@ -3,6 +3,7 @@
 import { useReducer } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { nameFromEmail, SIGN_IN_CODE_LENGTH, signInErrorOf } from "@repo/permissions/sign-in-code";
 import { Button } from "@repo/ui/components/button";
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
 import { OTPInput } from "@repo/ui/components/otp-input";
@@ -15,21 +16,7 @@ import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { ClaudeButton } from "#/app/(auth)/_components/claude-button.tsx";
 import { useAppForm } from "#/lib/form.ts";
 
-const CODE_LENGTH = 6;
-
 const emailSchema = z.email("Invalid email address");
-
-const CODE_ERRORS = new Map([
-  ["INVALID_OTP", "That code isn't right. Check it and try again."],
-  ["OTP_EXPIRED", "That code has expired. Send a new one."],
-  ["TOO_MANY_ATTEMPTS", "Too many tries. Send a new code."],
-]);
-
-const errorMessageOf = (thrown: Error) => {
-  const failure = authFailureOf(thrown);
-
-  return CODE_ERRORS.get(failure.code ?? "") ?? failure.message;
-};
 
 const sendCode = async (email: string) => {
   try {
@@ -37,7 +24,7 @@ const sendCode = async (email: string) => {
 
     return true;
   } catch (error) {
-    toast.error(errorMessageOf(error instanceof Error ? error : new Error("Sign-in failed.")));
+    toast.error(signInErrorOf(error instanceof Error ? error : new Error("Sign-in failed.")));
 
     return false;
   }
@@ -134,7 +121,8 @@ const CodeStep = ({
   return (
     <div className="grid gap-4">
       <p className="text-muted-foreground text-center text-sm">
-        We sent a {CODE_LENGTH}-digit code to <span className="text-foreground">{email}</span>.
+        We sent a {SIGN_IN_CODE_LENGTH}-digit code to{" "}
+        <span className="text-foreground">{email}</span>.
       </p>
       <Field className="items-center">
         <FieldLabel className="sr-only" htmlFor="code">
@@ -143,19 +131,17 @@ const CodeStep = ({
         <OTPInput
           id="code"
           data-test="code-input"
-          length={CODE_LENGTH}
+          length={SIGN_IN_CODE_LENGTH}
           group
           autoFocus
           verify={async (otp) => {
-            const [emailPrefix] = email.split("@");
-
             try {
-              await authClient.signIn.emailOtp({ email, name: emailPrefix ?? "User", otp });
+              await authClient.signIn.emailOtp({ email, name: nameFromEmail(email), otp });
 
               return true;
             } catch (error) {
               toast.error(
-                errorMessageOf(error instanceof Error ? error : new Error("Sign-in failed.")),
+                signInErrorOf(error instanceof Error ? error : new Error("Sign-in failed.")),
               );
 
               return false;
@@ -191,12 +177,12 @@ type AuthFormProps = {
   nextPath: string;
 } & React.HTMLAttributes<HTMLDivElement>;
 
-const useSocialSignIn = (provider: "claude" | "github", callbackURL: string) => {
-  const mutation = useMutation({
+const ClaudeSignIn = ({ callbackURL }: { callbackURL: string }) => {
+  const signIn = useMutation({
     mutationFn: async () =>
       await authClient.signIn.social({
         callbackURL,
-        provider,
+        provider: "claude",
       }),
     networkMode: "always",
     onError: (error) => {
@@ -204,13 +190,29 @@ const useSocialSignIn = (provider: "claude" | "github", callbackURL: string) => 
     },
   });
 
-  return { redirecting: mutation.isPending || mutation.isSuccess, signIn: mutation.mutate };
+  return (
+    <>
+      <ClaudeButton
+        className="w-full"
+        redirecting={signIn.isPending || signIn.isSuccess}
+        onClick={() => {
+          signIn.mutate();
+        }}
+      />
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-background text-muted-foreground px-2">Or</span>
+        </div>
+      </div>
+    </>
+  );
 };
 
 export const AuthForm = ({ claude, className, nextPath, ...props }: AuthFormProps) => {
   const [step, dispatch] = useReducer(authStepReducer, { step: "email" });
-  const github = useSocialSignIn("github", nextPath);
-  const claudeSignIn = useSocialSignIn("claude", nextPath);
 
   if (step.step === "code") {
     return (
@@ -228,35 +230,7 @@ export const AuthForm = ({ claude, className, nextPath, ...props }: AuthFormProp
 
   return (
     <div className={cn("grid gap-6", className)} {...props}>
-      <div className="grid gap-2">
-        {claude ? (
-          <ClaudeButton
-            className="w-full"
-            redirecting={claudeSignIn.redirecting}
-            onClick={() => {
-              claudeSignIn.signIn();
-            }}
-          />
-        ) : null}
-        <Button
-          variant="outline"
-          type="button"
-          loading={github.redirecting}
-          onClick={() => {
-            github.signIn();
-          }}
-        >
-          Continue with Github
-        </Button>
-      </div>
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background text-muted-foreground px-2">Or</span>
-        </div>
-      </div>
+      {claude ? <ClaudeSignIn callbackURL={nextPath} /> : null}
       <EmailStep
         onSent={(email) => {
           dispatch({ email, type: "codeSent" });

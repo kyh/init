@@ -2,10 +2,11 @@ import type { Page } from "playwright-core";
 import { z } from "zod";
 
 import { mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
-import type { SurfaceName } from "./surfaces.ts";
+import type { AndroidApp } from "./android.ts";
+import type { PageSurfaceName } from "./surfaces.ts";
 
-/** What a flow gets: a page already signed in (unless the flow signs in itself) and the run's ids. */
-interface FlowContext {
+/** What a flow in a browser page gets: the page, signed in unless the flow does that itself. */
+interface PageFlowContext {
   readonly page: Page;
   readonly baseUrl: string;
   readonly origin: string;
@@ -13,15 +14,30 @@ interface FlowContext {
   readonly stamp: string;
 }
 
-/** One feature an agent can reach directly, and the words on screen that show it worked. */
-export interface Flow {
+/** What a mobile flow gets: the app on its first launch. */
+interface MobileFlowContext {
+  readonly app: AndroidApp;
+}
+
+interface FlowBase {
   readonly summary: string;
-  readonly surface: SurfaceName;
   readonly route: string;
   readonly files: readonly string[];
-  readonly signsInItself: boolean;
-  readonly run: (context: FlowContext) => Promise<readonly string[]>;
 }
+
+interface PageFlow extends FlowBase {
+  readonly surface: PageSurfaceName;
+  readonly signsInItself: boolean;
+  readonly run: (context: PageFlowContext) => Promise<readonly string[]>;
+}
+
+interface MobileFlow extends FlowBase {
+  readonly surface: "mobile";
+  readonly run: (context: MobileFlowContext) => Promise<readonly string[]>;
+}
+
+/** One feature an agent can reach directly, and the words on screen that show it worked. */
+export type Flow = PageFlow | MobileFlow;
 
 const SEEN_WITHIN_MS = 15_000;
 
@@ -60,6 +76,21 @@ const signInThroughForm = async (page: Page, email: string) => {
   await page.locator("input[autocomplete='one-time-code']").fill(mintSignInCode(email));
 
   return sent;
+};
+
+const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
+
+const MOBILE_AUTH = "apps/mobile/src/utils/auth.ts";
+
+const signInOnMobile = async ({ app }: MobileFlowContext) => {
+  await app.tap("name@example.com");
+  await app.type(SEEDED_EMAIL);
+  await app.tap("Continue with email");
+  const sent = await app.see("We sent a");
+  await app.tap("Sign-in code");
+  await app.type(mintSignInCode(SEEDED_EMAIL));
+
+  return [sent, await app.see("Todos")];
 };
 
 /** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
@@ -233,6 +264,46 @@ export const FLOWS = {
     signsInItself: false,
     surface: "web",
     summary: "Invite a member, then see the server's own words when inviting them twice",
+  },
+  "mobile-sign-in": {
+    files: [MOBILE_SIGN_IN, MOBILE_AUTH],
+    route: "/sign-in",
+    run: async (context) => {
+      const signedIn = await signInOnMobile(context);
+      await context.app.restart();
+
+      return [...signedIn, `after a restart: ${await context.app.see("Todos")}`];
+    },
+    surface: "mobile",
+    summary: "Sign in to the Android app with an emailed code, and still be in after a restart",
+  },
+  "mobile-todos": {
+    files: [
+      "apps/mobile/src/app/index.tsx",
+      "apps/mobile/src/components/todo-list.tsx",
+      "apps/mobile/src/components/account-menu.tsx",
+    ],
+    route: "/",
+    run: async (context) => {
+      const { app } = context;
+      const title = `Mobile ${Date.now().toString(36)}`;
+      const signedIn = await signInOnMobile(context);
+
+      await app.tap("Add a new todo");
+      await app.type(title);
+      await app.tap("Add");
+      await app.tap(`Mark ${title} as complete`);
+      const completed = await app.see(`Mark ${title} as incomplete`);
+      await app.tap(`Delete ${title}`);
+      await app.tap("Delete");
+      await app.gone(title);
+      await app.tap("Account menu");
+      await app.tap("Log out");
+
+      return [...signedIn, completed, `deleted ${title}`, await app.see("Welcome back")];
+    },
+    surface: "mobile",
+    summary: "Add, complete and delete a todo in the Android app, then log out",
   },
   "org-rename": {
     files: [`${DASHBOARD}/settings/_components/update-organization-form.tsx`],

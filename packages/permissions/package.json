@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/permissions.ts",
     "./auth-failure": "./src/auth-failure.ts",
+    "./sign-in-code": "./src/sign-in-code.ts",
     "./slug": "./src/slug.ts"
   },
   "scripts": {

@@ -1,7 +1,7 @@
 ---
 title: "Data Mutations"
 description: "Write through oRPC procedures with Zod validation, organization checks and targeted TanStack Query invalidation"
-modified: 2026-12-21
+modified: 2026-12-22
 ---
 
 Writes go through oRPC procedures: Zod validates, `requireOrganization` proves org membership, TanStack Query refreshes the cache. The todo list and waitlist form are the two reference implementations.
@@ -149,7 +149,7 @@ A feature hook owns its mutations and hands the component a small interface inst
 Don't mirror a request in `useState` flags: the mutation's `status` (`idle` → `pending` → `success` | `error`) already is that state machine, and it resets itself on failure. Two rules cover the rest:
 
 - **Mutually exclusive actions share one mutation.** Accept and decline on an invitation are one `useMutation` whose variable is the choice; `variables` says which button spins, and `isPending` locks both.
-- **A mutation that leaves the page stays busy through `success`.** Stripe checkout, the billing portal and GitHub sign-in redirect after resolving, so their buttons read `isPending || isSuccess`; otherwise the button flickers back to life before the browser navigates.
+- **A mutation that leaves the page stays busy through `success`.** Stripe checkout, the billing portal and Claude sign-in redirect after resolving, so their buttons read `isPending || isSuccess`; otherwise the button flickers back to life before the browser navigates.
 
 ```tsx
 // invitation-actions.tsx: one useMutation((choice: "accept" | "decline") => …) behind the hook

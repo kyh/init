@@ -1,7 +1,7 @@
 ---
 title: "Deployment"
 description: "Ship the web app to Vercel and the database to Supabase, plus the mobile, extension and desktop pipelines"
-modified: 2026-12-21
+modified: 2026-12-22
 ---
 
 Ship Init to production. The web app targets Vercel; the database targets Supabase. Mobile, extension, and desktop each have their own pipeline.
@@ -23,21 +23,21 @@ Set in the Vercel dashboard. `.env.example` lists every key and what it turns on
 
 - `POSTGRES_URL` (pooled) and `POSTGRES_URL_NON_POOLING` (direct, for schema pushes)
 - `BETTER_AUTH_SECRET`, unique per environment
-- `RESEND_API_KEY`: without it a production deployment sends no email and refuses sign-in by code, leaving GitHub
-- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, and the Stripe, Claude and Blob keys for the features you turn on
+- `RESEND_API_KEY`: without it a production deployment sends no email and refuses sign-in by code, so nobody can sign in unless Claude is set up
+- The Stripe, Claude and Blob keys for the features you turn on
 
 The auth base URL derives from Vercel's built-in `VERCEL_ENV` / `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` - nothing to set. Off Vercel, set `BETTER_AUTH_URL` to the origin the app is served from. Adding Supabase from the project's Storage tab populates `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`, and creating a Blob store there populates `BLOB_READ_WRITE_TOKEN`.
 
 ### 3. Preview Deployments
 
-The `oAuthProxy` plugin in `packages/service/src/auth/auth.ts` routes OAuth callbacks through the production URL, so GitHub login works on preview deployments without registering every preview domain.
+The `oAuthProxy` plugin in `packages/service/src/auth/auth.ts` routes OAuth callbacks through the production URL, so a provider's sign-in works on preview deployments without registering every preview domain.
 
 ### 4. Custom Domain
 
 1. Add your domain in the Vercel dashboard
 2. Update DNS as instructed
 3. SSL is automatic
-4. Update your GitHub OAuth app's callback URL
+4. Update the redirect URI on your Claude OAuth app, if you have one
 
 ## Database (Supabase)
 
@@ -140,7 +140,6 @@ Which Supabase plans take automatic backups, and for how long, is on its [backup
 ## Production Checklist
 
 - `BETTER_AUTH_SECRET` set and unique per environment
-- Separate GitHub OAuth apps for dev and prod (callback: `https://your-domain.com/api/auth/callback/github`)
 - `POSTGRES_URL` uses the pooled endpoint - the client is configured for it; `POSTGRES_URL_NON_POOLING` is the direct one for schema pushes
 - Supabase's Data API off - the app doesn't use it
 - `BLOB_READ_WRITE_TOKEN` set, with a Blob store created in the Vercel project

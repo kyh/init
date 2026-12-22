@@ -10,6 +10,7 @@ const appConfig = ({ config }: ConfigContext) =>
       },
       package: "your.bundle.identifier",
     },
+    backgroundColor: "#09090B",
     experiments: {
       reactCompiler: true,
       typedRoutes: true,
@@ -26,24 +27,21 @@ const appConfig = ({ config }: ConfigContext) =>
     name: "expo",
     orientation: "portrait",
     plugins: [
+      ["expo-navigation-bar", { enforceContrast: false, style: "light" }],
       "expo-router",
       "expo-secure-store",
       "expo-web-browser",
       [
         "expo-splash-screen",
         {
-          backgroundColor: "#E4E4E7",
-          dark: {
-            backgroundColor: "#18181B",
-            image: "./assets/icon-dark.png",
-          },
-          image: "./assets/icon-light.png",
+          backgroundColor: "#09090B",
+          image: "./assets/icon-dark.png",
         },
       ],
     ],
     scheme: "expo",
     slug: "expo",
-    userInterfaceStyle: "automatic",
+    userInterfaceStyle: "dark",
     version: "0.1.0",
   }) satisfies ExpoConfig;
 

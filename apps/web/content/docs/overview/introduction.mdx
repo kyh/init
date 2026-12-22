@@ -1,7 +1,7 @@
 ---
 title: "Introduction"
 description: "One TypeScript codebase that ships to web, mobile, browser extension and desktop, built to be driven by coding agents"
-modified: 2026-12-15
+modified: 2026-12-22
 ---
 
 Init is an AI-native starter kit for shipping the same product to web, mobile, browser extension, and desktop - from one TypeScript codebase.
@@ -24,7 +24,7 @@ Every feature is built the way its library's own docs say to build it: better-au
 
 - **`AGENTS.md`** - conventions and the full agent workflow, loaded automatically
 - **One-command setup** - `pnpm bootstrap --yes` provisions a headless dev environment (database, `.env`, schema, seeded login) so an agent goes from clone to running app unattended
-- **End-to-end verifiable** - `pnpm e2e` drives the real web app in Chromium and saves screenshots as evidence and `emulate` stands in for GitHub sign-in offline, so an agent proves a change works instead of just typechecking it
+- **End-to-end verifiable** - `pnpm e2e` drives the real web app in Chromium and saves screenshots as evidence, so an agent proves a change works instead of just typechecking it
 - **`llms.txt`** - a machine-readable map of the docs
 - **Markdown negotiation** - every docs page serves markdown to any client that asks for `Accept: text/markdown`
 - **API catalog** - `/.well-known/api-catalog` so agents can discover endpoints
@@ -38,7 +38,7 @@ A rule an agent keeps breaking becomes a lint rule (`scripts/lint/init-plugin.ts
 
 - **🚀 Full-Stack TypeScript** - End-to-end type safety from database to UI
 - **📱 Multi-Platform** - Next.js web, Expo mobile, Chrome extension, Electron desktop
-- **🔐 Authentication Ready** - better-auth with emailed sign-in codes and GitHub sign-in
+- **🔐 Authentication Ready** - better-auth with emailed sign-in codes
 - **👥 Organizations** - Multi-tenant by default; every user gets a personal org
 - **💳 Billing** - Org-scoped Stripe subscriptions, webhook-synced to your database
 - **🎨 Modern UI** - Tailwind CSS 4, Base UI, shadcn-style shared components
@@ -82,7 +82,7 @@ A rule an agent keeps breaking becomes a lint rule (`scripts/lint/init-plugin.ts
 
 Out of the box you get:
 
-- Email code and GitHub login, no passwords to reset
+- Email code login, no passwords to reset
 - Organization workspaces with members, invitations, and Stripe billing
 - An example CRUD feature (todos) scoped per organization
 - A marketing page, waitlist, and docs site
