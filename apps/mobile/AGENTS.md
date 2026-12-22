@@ -2,6 +2,10 @@
 
 Expo app. Root `AGENTS.md` holds everything shared; this file is what only matters here.
 
+## Styling
+
+Expo finds the Tailwind setup by file name: `postcss.config.mjs`, `.js` or `.json`. Any other name is skipped without an error and every `className` silently does nothing.
+
 ## Dependency pins
 
 `nativewind` is exact-pinned to its 5 pre-release line (see `package.json`) because that line is the one that supports the Tailwind major the repo uses; `react-native-css` is exact-pinned to the release nativewind names as its peer, so bump the two together and read nativewind's peer range for the pair. Lift both to ranges once nativewind 5 is its npm `latest` (`npm view nativewind dist-tags`).
@@ -10,4 +14,15 @@ The Expo SDK pins the native modules. `update.ignoreDeps` in `pnpm-workspace.yam
 
 ## Verifying
 
-No headless runtime: `pnpm typecheck` and `pnpm build` are the gates, and a real check needs a simulator or device. The app types against `@repo/contract` and may not import `@repo/service` or `@repo/db` (lint enforces it).
+`pnpm typecheck` is the static gate; neither it nor `pnpm build` bundles this app, so touch anything here and prove it on Android:
+
+```sh
+pnpm prove:android                       # an emulator, unless adb already reaches a device
+pnpm prove mobile-sign-in mobile-todos   # against pnpm dev:web, with NEXT_PUBLIC_GITHUB_EMULATOR_URL set
+```
+
+`scripts/prove/android.ts` runs `expo prebuild` (the `android/` it writes is ignored), builds the **release** app with Gradle (needs a JDK) and drives it by the words on screen. The release build is the point: it has no Metro and no dev client, so it fails where the shipped app would. The flows leave for GitHub and return through the app's own `expo://` link carrying the seeded user's session, as the server's callback does. GitHub's pages in between go unproved: better-auth's Expo proxy only opens an `https` provider, so the local emulator can't stand in.
+
+Where the machine has no hardware acceleration (a cloud session), `pnpm prove:android` falls back to software emulation. It is the same Android, an order of magnitude slower: about ten minutes to a first boot and minutes a flow. iOS has no harness.
+
+The app types against `@repo/contract` and may not import `@repo/service` or `@repo/db` (lint enforces it).

@@ -64,7 +64,9 @@ const MobileAuth = () => {
         disabled={toggle.isPending}
         className="bg-primary flex items-center rounded-sm p-2"
       >
-        <Text>{session ? "Sign Out" : "Sign In With Github"}</Text>
+        <Text className="text-primary-foreground">
+          {session ? "Sign Out" : "Sign In With Github"}
+        </Text>
       </Pressable>
       {toggle.isError ? (
         <Text className="text-destructive pt-2 text-center">

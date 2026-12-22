@@ -581,6 +581,9 @@ importers:
       '@kyh/tsconfig':
         specifier: 'catalog:'
         version: 1.4.0(typescript@6.0.3)
+      '@tailwindcss/postcss':
+        specifier: 'catalog:'
+        version: 4.3.5
       '@types/react':
         specifier: catalog:expo
         version: 19.3.4

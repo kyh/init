@@ -46,6 +46,7 @@
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
     "@types/react": "catalog:expo",
     "tailwindcss": "catalog:",
     "typescript": "catalog:expo"
