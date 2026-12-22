@@ -60,11 +60,11 @@ if (used.size === 0) {
 }
 
 for (const platform of ["android", "ios"]) {
-  const bundle = read(`dist/_expo/static/js/${platform}/*.js`).join("");
+  const bundle = read(`dist/_expo/static/js/${platform}/*.js`).join("").replaceAll(/\s+/gu, "");
 
   const missing = [...used].filter(
     (name) =>
-      !new RegExp(String.raw`\["${name}",\[\{s:\[[^\]]*\],d:\[(?!\[\[\{\},"var")`, "u").test(
+      !new RegExp(String.raw`\["${name}",\[\{"s":\[[^\]]*\],"d":\[(?!\[\[\{\},"var")`, "u").test(
         bundle,
       ),
   );
