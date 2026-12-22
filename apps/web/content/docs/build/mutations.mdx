@@ -124,6 +124,10 @@ Use `removeOrganization` instead when the write changes the slug: invalidating w
 
 If the UI doesn't reflect a write, the mutation is missing an invalidation - add one to its `onSuccess`.
 
+## Offline
+
+The query client sets `networkMode: "always"` for mutations (`apps/web/src/orpc/query-client.ts`), so a write with no connection fails at once and reaches `onError`. TanStack Query's default would hold it and send it on reconnect, such as a sign-out after the person has moved on.
+
 ## Pending States
 
 TanStack Query tracks in-flight state; the UI just reads it:

@@ -60,7 +60,7 @@ const Page = () => (
             <div>Drive</div>
             <div className="text-muted-foreground space-y-3">
               <p>Your agent clicks through the real web app and keeps screenshots as proof.</p>
-              <p className="font-mono text-sm">pnpm prove todos</p>
+              <p className="font-mono text-sm">pnpm e2e todos</p>
             </div>
           </div>
           <div className="flex h-full flex-col gap-6 p-8">

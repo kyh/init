@@ -12,9 +12,9 @@ const EVIDENCE_DIR = path.resolve(import.meta.dirname, "../../.evidence");
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
 
-const USAGE = `pnpm prove --list          the feature map: every flow, its route and its files
-pnpm prove <flow> [flow...]  drive those flows: the site, the desktop shell or the extension
-pnpm prove --all            drive every flow
+const USAGE = `pnpm e2e --list          the feature map: every flow, its route and its files
+pnpm e2e <flow> [flow...]  drive those flows: the site, the desktop shell or the extension
+pnpm e2e --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
 Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).
@@ -71,7 +71,7 @@ type Surfaces = ReturnType<typeof surfaces>;
 
 const rateLimitAddressOfFlow = (index: number) => `198.51.100.${(index % 254) + 1}`;
 
-const proveOne = async (
+const runOne = async (
   opened: Surfaces,
   name: FlowName,
   flow: Flow,
@@ -132,6 +132,8 @@ const proveOne = async (
 
   const settle = async () => {
     try {
+      await page.screenshot({ caret: "initial", path: path.join(dir, "before.png") });
+
       const seen = await flow.run({
         baseUrl: BASE_URL,
         origin: surface.origin,
@@ -146,30 +148,42 @@ const proveOne = async (
     }
   };
 
-  await page.screenshot({ caret: "initial", path: path.join(dir, "before.png") });
+  const capture = async () => {
+    try {
+      await page.screenshot({
+        caret: "initial",
+        fullPage: true,
+        path: path.join(dir, "after.png"),
+      });
+      await writeFile(path.join(dir, "a11y.txt"), await page.locator("body").ariaSnapshot());
 
-  const outcome = await settle();
+      return null;
+    } catch (error) {
+      return `could not capture the page: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  };
 
-  await page.screenshot({ caret: "initial", fullPage: true, path: path.join(dir, "after.png") });
-  await writeFile(path.join(dir, "a11y.txt"), await page.locator("body").ariaSnapshot());
+  try {
+    const outcome = await settle();
+    const captureError = await capture();
+    const error = outcome.error ?? captureError;
 
-  const result = await record({
-    consoleErrors,
-    durationMs: Math.round(performance.now() - startedAt),
-    error: outcome.error,
-    flow: name,
-    passed: outcome.error === null,
-    seen: outcome.seen,
-    surface: flow.surface,
-    url: page.url(),
-  });
-
-  await surface.close();
-
-  return result;
+    return await record({
+      consoleErrors,
+      durationMs: Math.round(performance.now() - startedAt),
+      error,
+      flow: name,
+      passed: error === null,
+      seen: outcome.seen,
+      surface: flow.surface,
+      url: page.url(),
+    });
+  } finally {
+    await surface.close();
+  }
 };
 
-const proveAll = async (
+const runAll = async (
   opened: Surfaces,
   names: readonly FlowName[],
   session: Session,
@@ -181,7 +195,7 @@ const proveAll = async (
     return done;
   }
 
-  const result = await proveOne(
+  const result = await runOne(
     opened,
     name,
     FLOWS[name],
@@ -201,7 +215,7 @@ const proveAll = async (
     process.stdout.write(`  console errors: ${result.consoleErrors.length} (see result.json)\n`);
   }
 
-  return await proveAll(opened, rest, session, [...done, result]);
+  return await runAll(opened, rest, session, [...done, result]);
 };
 
 const main = async () => {
@@ -231,7 +245,7 @@ const main = async () => {
   const opened = surfaces(BASE_URL);
 
   try {
-    const results = await proveAll(opened, names.filter(isFlowName), session);
+    const results = await runAll(opened, names.filter(isFlowName), session);
 
     return results.every((result) => result.passed) ? 0 : 1;
   } finally {

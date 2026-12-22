@@ -24,7 +24,7 @@ Every feature is built the way its library's own docs say to build it: better-au
 
 - **`AGENTS.md`** - conventions and the full agent workflow, loaded automatically
 - **One-command setup** - `pnpm bootstrap --yes` provisions a headless dev environment (database, `.env`, schema, seeded login) so an agent goes from clone to running app unattended
-- **End-to-end verifiable** - `pnpm prove` drives the real web app in Chromium and saves screenshots as evidence and `emulate` stands in for GitHub sign-in offline, so an agent proves a change works instead of just typechecking it
+- **End-to-end verifiable** - `pnpm e2e` drives the real web app in Chromium and saves screenshots as evidence and `emulate` stands in for GitHub sign-in offline, so an agent proves a change works instead of just typechecking it
 - **`llms.txt`** - a machine-readable map of the docs
 - **Markdown negotiation** - every docs page serves markdown to any client that asks for `Accept: text/markdown`
 - **API catalog** - `/.well-known/api-catalog` so agents can discover endpoints

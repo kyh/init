@@ -30,7 +30,7 @@
     "bootstrap": "node scripts/bootstrap.ts",
     "cli": "pnpm --silent -F @repo/cli build >/dev/null && node apps/cli/dist/init-cli.js",
     "emulate": "npx emulate@0.14.0 --service github",
-    "prove": "dotenv -e .env.database -e .env -- node scripts/prove/prove.ts"
+    "e2e": "dotenv -e .env.database -e .env -- node scripts/e2e/run.ts"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.1",

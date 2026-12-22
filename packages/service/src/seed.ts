@@ -50,9 +50,9 @@ const seed = async () => {
       title: "Run pnpm verify",
     },
     {
-      description: "Drive the real UI in Chromium and keep the screenshots: pnpm prove todos.",
+      description: "Drive the real UI in Chromium and keep the screenshots: pnpm e2e todos.",
       organizationId,
-      title: "Prove a flow with pnpm prove",
+      title: "Test a flow with pnpm e2e",
     },
   ]);
   console.log("  ✓ inserted sample todos");
