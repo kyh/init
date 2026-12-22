@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { chown, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { _electron, chromium } from "playwright-core";
 import type { Browser, BrowserContext, Page } from "playwright-core";
@@ -99,22 +101,71 @@ const openWeb = async (browser: Browser, { baseUrl, clientIp, cookies, route }: 
 const electronBinary = () =>
   z.string().parse(createRequire(path.join(DESKTOP_DIR, "package.json"))("electron"));
 
+const NOBODY = 65_534;
+
+const unprivilegedElectron = async (binary: string) => {
+  const home = await mkdtemp(path.join(tmpdir(), "prove-desktop-"));
+  const executablePath = path.join(home, "electron");
+
+  await chown(home, NOBODY, NOBODY);
+  await writeFile(
+    executablePath,
+    `#!/bin/sh\nHOME='${home}' exec setpriv --reuid=${NOBODY} --regid=${NOBODY} --clear-groups -- '${binary}' "$@"\n`,
+    { mode: 0o755 },
+  );
+
+  return { executablePath, home };
+};
+
+const forget = async (home: string | null) => {
+  if (home !== null) {
+    await rm(home, { force: true, recursive: true });
+  }
+};
+
+const electronLauncher = async () => {
+  const binary = electronBinary();
+
+  if (process.getuid?.() === 0) {
+    return await unprivilegedElectron(binary);
+  }
+
+  return { executablePath: binary, home: null };
+};
+
 const openDesktop = async ({ baseUrl, clientIp, cookies, route }: OpenOptions) => {
   if (new URL(baseUrl).origin !== DESKTOP_DEV_ORIGIN) {
     throw new Error(`the desktop shell loads ${DESKTOP_DEV_ORIGIN} in development, not ${baseUrl}`);
   }
 
-  if (process.getuid?.() === 0) {
-    throw new Error(
-      "the desktop shell sandboxes every process, which Chromium refuses as root: " +
-        "run desktop flows as a regular user",
-    );
-  }
+  const launcher = await electronLauncher();
 
-  const app = await _electron.launch({
-    args: ["--ozone-platform=headless", "--ozone-override-screen-size=1280,900", DESKTOP_DIR],
-    executablePath: electronBinary(),
-  });
+  const launch = async () => {
+    try {
+      return await _electron.launch({
+        args: ["--ozone-platform=headless", "--ozone-override-screen-size=1280,900", DESKTOP_DIR],
+        executablePath: launcher.executablePath,
+      });
+    } catch (error) {
+      await forget(launcher.home);
+
+      const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
+
+      const asNobody =
+        launcher.home === null
+          ? ""
+          : ` (as root, prove runs Electron as nobody through setpriv, so setpriv must be installed and uid ${NOBODY} must be able to read ${ROOT})`;
+
+      throw new Error(`could not launch the desktop shell${asNobody}: ${reason}`, { cause: error });
+    }
+  };
+
+  const app = await launch();
+
+  const close = async () => {
+    await app.close();
+    await forget(launcher.home);
+  };
 
   try {
     const page = await app.firstWindow();
@@ -127,15 +178,9 @@ const openDesktop = async ({ baseUrl, clientIp, cookies, route }: OpenOptions) =
       await visit(page, `${baseUrl}${route}`);
     }
 
-    return {
-      close: async () => {
-        await app.close();
-      },
-      origin: baseUrl,
-      page,
-    } satisfies Surface;
+    return { close, origin: baseUrl, page } satisfies Surface;
   } catch (error) {
-    await app.close();
+    await close();
 
     throw error;
   }
