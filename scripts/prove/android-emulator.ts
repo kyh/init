@@ -21,6 +21,7 @@ const IMAGE = `system-images;android-34;default;${ABI}`;
 
 const BOOT_BUDGET_MS = 30 * 60_000;
 const POLL_MS = 3000;
+const ANSWER_WITHIN_MS = 60_000;
 
 const HEADLESS_FLAGS = [
   "-no-window",
@@ -140,9 +141,9 @@ const start = (accelerated: boolean) => {
   return emulator;
 };
 
-const answers = async (command: string, wanted: string) => {
+const answers = async (command: string, wanted: string, withinMs = ANSWER_WITHIN_MS) => {
   try {
-    return (await shell(command)) === wanted;
+    return (await shell(command, withinMs)) === wanted;
   } catch {
     return false;
   }
@@ -154,7 +155,9 @@ const until = async (
   wanted: string,
   deadline: number,
 ) => {
-  if (await answers(command, wanted)) {
+  const withinMs = Math.min(ANSWER_WITHIN_MS, deadline - performance.now());
+
+  if (await answers(command, wanted, withinMs)) {
     return;
   }
 
@@ -185,7 +188,7 @@ const main = async () => {
   await until(emulator, "echo up", "up", deadline);
 
   if (!accelerated) {
-    await Promise.allSettled([adb("root")]);
+    await Promise.allSettled([adb(["root"])]);
     await until(emulator, "id -u", "0", deadline);
     await shell(`setprop ro.hw_timeout_multiplier ${SOFTWARE_TIMEOUT_MULTIPLIER}`);
   }

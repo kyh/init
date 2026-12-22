@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 
@@ -8,6 +8,7 @@ import { outlineOf, parseUiTree } from "./ui-tree.ts";
 
 const MOBILE_DIR = path.resolve(import.meta.dirname, "../../apps/mobile");
 const NATIVE_DIR = path.join(MOBILE_DIR, "android");
+const PROOF_BUILD = path.join(import.meta.dirname, "android-overlay/init.gradle");
 const APK_DIR = path.join(NATIVE_DIR, "app/build/outputs/apk/release");
 
 const DEVICE_PORT = 3000;
@@ -15,11 +16,6 @@ const DEVICE_ORIGIN = `http://localhost:${DEVICE_PORT}`;
 
 const ANY_WORDS = "";
 const SEEN_WITHIN_MS = 240_000;
-
-const RELEASE_OVER_HTTP = `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:usesCleartextTraffic="true"/>
-</manifest>
-`;
 
 /** What a mobile flow drives: the app on a device, by the words on its screen. */
 export interface AndroidApp {
@@ -54,7 +50,6 @@ const requireDevice = async () => {
 };
 
 const build = async () => {
-  const releaseDir = path.join(NATIVE_DIR, "app/src/release");
   const abi = await shell("getprop ro.product.cpu.abi");
 
   try {
@@ -66,12 +61,12 @@ const build = async () => {
         env: childEnv({ CI: "1" }),
       },
     );
-    await mkdir(releaseDir, { recursive: true });
-    await writeFile(path.join(releaseDir, "AndroidManifest.xml"), RELEASE_OVER_HTTP);
     await run(
       path.join(NATIVE_DIR, "gradlew"),
       [
         ":app:assembleRelease",
+        "--init-script",
+        PROOF_BUILD,
         "--no-daemon",
         "-Pkotlin.compiler.execution.strategy=in-process",
         `-PreactNativeArchitectures=${abi}`,
@@ -102,9 +97,9 @@ const build = async () => {
   };
 };
 
-const readScreen = async () => {
+const readScreen = async (withinMs = SEEN_WITHIN_MS) => {
   try {
-    return parseUiTree(await adb("exec-out", "uiautomator dump /dev/tty"));
+    return parseUiTree(await adb(["exec-out", "uiautomator dump /dev/tty"], withinMs));
   } catch {
     return [];
   }
@@ -113,7 +108,7 @@ const readScreen = async () => {
 const deadlineFromNow = () => performance.now() + SEEN_WITHIN_MS;
 
 const find = async (text: string, deadline = deadlineFromNow()) => {
-  const shown = await readScreen();
+  const shown = await readScreen(deadline - performance.now());
   const found = shown.find((node) => node.text.includes(text));
 
   if (found !== undefined) {
@@ -131,14 +126,14 @@ const find = async (text: string, deadline = deadlineFromNow()) => {
   return await find(text, deadline);
 };
 
-const foregroundPackage = async () => {
-  const focus = await shell("dumpsys window | grep mCurrentFocus");
+const foregroundPackage = async (withinMs: number) => {
+  const focus = await shell("dumpsys window | grep mCurrentFocus", withinMs);
 
   return /(?<name>[\w.]+)\/[\w.$]+\}/u.exec(focus)?.groups?.name ?? null;
 };
 
 const waitToLeave = async (applicationId: string, deadline = deadlineFromNow()) => {
-  const shown = await foregroundPackage();
+  const shown = await foregroundPackage(deadline - performance.now());
 
   if (shown !== null && shown !== applicationId) {
     return shown;
@@ -154,7 +149,8 @@ const waitToLeave = async (applicationId: string, deadline = deadlineFromNow()) 
 const quoted = (value: string) => `'${value.replaceAll("'", String.raw`'\''`)}'`;
 
 /**
- * Builds the release app and installs it on the device adb reaches, wired to the dev server.
+ * Builds the release app under an id of its own and installs it on the device adb reaches, wired to
+ * the dev server; the developer's own copy of the app is left alone.
  * `open` starts it with nothing stored, as a first launch does, and waits out the splash screen.
  */
 export const installAndroidApp = async (baseUrl: string) => {
@@ -168,11 +164,13 @@ export const installAndroidApp = async (baseUrl: string) => {
 
   const { apk, applicationId } = await build();
 
-  await adb("install", "-r", apk);
-  await adb("reverse", `tcp:${DEVICE_PORT}`, `tcp:${port || "80"}`);
+  await adb(["install", "-r", apk]);
+  await adb(["reverse", `tcp:${DEVICE_PORT}`, `tcp:${port || "80"}`]);
 
   const start = async () => {
-    await shell(`am start -W -n ${applicationId}/.MainActivity`);
+    await shell(
+      `am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER ${applicationId}`,
+    );
   };
 
   const app = {
@@ -200,13 +198,13 @@ export const installAndroidApp = async (baseUrl: string) => {
     app,
     open: async () => {
       await shell(`pm clear ${applicationId}`);
-      await adb("logcat", "-c");
+      await adb(["logcat", "-c"]);
       await start();
       await find(ANY_WORDS);
     },
     outline: async () => outlineOf(await readScreen()),
     readErrors: async () => {
-      const log = await adb(
+      const log = await adb([
         "logcat",
         "-d",
         "-v",
@@ -214,7 +212,7 @@ export const installAndroidApp = async (baseUrl: string) => {
         "-s",
         "ReactNativeJS:E",
         "AndroidRuntime:E",
-      );
+      ]);
 
       return log.split("\n").filter((line) => line !== "" && !line.startsWith("---------"));
     },
@@ -223,6 +221,9 @@ export const installAndroidApp = async (baseUrl: string) => {
     },
     stop: async () => {
       await shell(`am force-stop ${applicationId}`);
+    },
+    uninstall: async () => {
+      await adb(["uninstall", applicationId]);
     },
   };
 };

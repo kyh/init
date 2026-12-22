@@ -296,7 +296,15 @@ export const surfaces = (baseUrl: string) => {
     return installed;
   };
 
+  const uninstallMobile = async () => {
+    const installed = await android;
+
+    await installed?.uninstall();
+  };
+
   const close = async () => {
+    await Promise.allSettled([uninstallMobile()]);
+
     if (browser !== null) {
       const shared = await browser;
 

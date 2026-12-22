@@ -82,8 +82,8 @@ interface Stage {
 
 const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp: string) => {
   if (flow.surface === "mobile") {
-    const { app, outline, readErrors, screenshot, stop } = await opened.openMobile();
     const setCookies = await signInCookies(BASE_URL);
+    const { app, outline, readErrors, screenshot, stop } = await opened.openMobile();
 
     return {
       close: stop,
@@ -130,6 +130,14 @@ const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp:
   } satisfies Stage;
 };
 
+const attempt = async <T>(step: () => Promise<T>, otherwise: T) => {
+  try {
+    return { error: null, value: await step() };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error), value: otherwise };
+  }
+};
+
 const proveOne = async (
   opened: Surfaces,
   name: FlowName,
@@ -157,15 +165,10 @@ const proveOne = async (
     return result;
   };
 
-  const opening = async () => {
-    try {
-      return { error: null, stage: await stageOf(opened, flow, session, clientIp) };
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error), stage: null };
-    }
-  };
-
-  const { error: openError, stage } = await opening();
+  const { error: openError, value: stage } = await attempt<Stage | null>(
+    async () => await stageOf(opened, flow, session, clientIp),
+    null,
+  );
 
   if (stage === null) {
     return await record({
@@ -176,30 +179,29 @@ const proveOne = async (
     });
   }
 
-  const settle = async () => {
-    try {
-      return { error: null, seen: await stage.run() };
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error), seen: [] };
-    }
-  };
+  const ran = await attempt<readonly string[]>(async () => {
+    await stage.screenshot(path.join(dir, "before.png"), false);
 
-  await stage.screenshot(path.join(dir, "before.png"), false);
+    return await stage.run();
+  }, []);
 
-  const outcome = await settle();
+  const url = stage.url();
+  const logged = await attempt<readonly string[]>(stage.readErrors, []);
 
-  await stage.screenshot(path.join(dir, "after.png"), true);
-  await writeFile(path.join(dir, "a11y.txt"), await stage.outline());
+  const kept = await attempt(async () => {
+    await stage.screenshot(path.join(dir, "after.png"), true);
+    await writeFile(path.join(dir, "a11y.txt"), await stage.outline());
+  }, undefined);
 
-  const result = await record({
-    ...outcome,
-    consoleErrors: await stage.readErrors(),
-    url: stage.url(),
+  const closed = await attempt(stage.close, undefined);
+  const lost = kept.error ?? logged.error ?? closed.error;
+
+  return await record({
+    consoleErrors: logged.value,
+    error: ran.error ?? (lost === null ? null : `the flow ran, but its evidence is short: ${lost}`),
+    seen: ran.value,
+    url,
   });
-
-  await stage.close();
-
-  return result;
 };
 
 const proveAll = async (
