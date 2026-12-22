@@ -1,7 +1,7 @@
 ---
 title: "Agent-Driven Development"
 description: "How a coding agent provisions, drives and verifies Init end to end, from a cold clone to a proven change"
-modified: 2026-12-15
+modified: 2026-12-21
 ---
 
 Init is built to be driven end-to-end by a coding agent — from a cold clone to a verified, running feature — without a human babysitting each step. This page is that workflow; [`AGENTS.md`](https://github.com/kyh/init/blob/main/AGENTS.md) at the repo root is the same guide your agent reads in-context.
@@ -32,37 +32,26 @@ Sign-in is an emailed code, so `pnpm sign-in-code` mints one straight into the d
 **Static gate** — mirrors CI, run before every commit:
 
 ```bash
-pnpm verify   # typecheck · lint · format · test
+pnpm verify   # the steps are the `verify` script in package.json
 ```
 
-**Smoke gate** — passing types isn't proof the app boots, that auth works, or that a write reached the database. `pnpm smoke` drives a _running_ server through health, the seeded sign-in, the todo lifecycle over oRPC and the authenticated dashboard, and fails naming the step that broke:
+**Smoke gate** — passing types isn't proof the app boots, that auth works, or that a write reached the database. `pnpm smoke` drives a _running_ server over HTTP, no browser, and fails naming the step that broke. What it checks is `scripts/smoke.test.ts`:
 
 ```bash
 pnpm dev:web &
 pnpm smoke
 ```
 
-```
-  ✓ server is live (/api/health) 412ms
-  ✓ signed in as dev@init.local 88ms
-  ✓ resolved the seeded organization 21ms
-  ✓ read the seeded todos 35ms
-  ✓ created a todo 40ms
-
-  ✗ Smoke test failed: todo.update did not persist `completed`
-```
-
 It calls oRPC through the same `RPCLink` the apps use, typed against the shared contract, so a changed procedure shape breaks it at typecheck. CI runs it on every pull request against a real Postgres; `SMOKE_URL=https://my-app-git-branch.vercel.app pnpm smoke` points it at a preview deployment instead.
 
-**Evidence** — the part most templates skip. Passing types isn't proof the feature works. `pnpm prove` drives a feature in headless Chromium as the seeded user and keeps what it saw:
+**Evidence** — the part most templates skip. Passing types isn't proof the feature works. `pnpm prove` drives a feature as the seeded user and keeps what it saw:
 
 ```bash
 pnpm prove --list        # each flow, its route and the files behind it
 pnpm prove members-invite
-  ✓ members-invite (4151 ms) → .evidence/members-invite/
 ```
 
-Each run writes before and after screenshots, the page's accessibility tree, any console errors and the words it waited for, so a PR can cite what the change did on screen. It is evidence, not a test suite: CI does not run it. The same command drives the desktop shell, through Playwright's Electron driver, and the extension, unpacked in Chromium; `--list` names each flow's surface. Mobile needs a simulator — see the matrix below.
+Each run writes what it saw to `.evidence/<flow>/` (`pnpm prove --help` lists the files), so a PR can cite what the change did on screen. It is evidence, not a test suite: CI does not run it. A browser agent of your own is for exploring; what you checked by hand becomes a flow in `scripts/prove/flows.ts`. The same command drives the desktop shell, through Playwright's Electron driver, and the extension, unpacked in Chromium; `--list` names each flow's surface. Mobile needs a simulator — see the matrix below.
 
 ## OAuth without the internet
 
@@ -94,7 +83,7 @@ Setup and verification are the runnable half of Init's agent story. The rest is 
 - **`AGENTS.md`** — conventions and this workflow, read automatically
 - **`llms.txt`** and **markdown negotiation** — the docs as machine-readable text
 - **`/.well-known/api-catalog`** — endpoint discovery, including the `/api/health` probe
-- **`/openapi.json`** — the API as an OpenAPI 3.1 document, callable over REST at `/api/v1`
+- **`/openapi.json`** — the API as an OpenAPI document, callable over REST at `/api/v1`
 - **`/mcp`** — an MCP server whose tools search and read the docs ([Markdown for Agents](/docs/build/markdown#markdown-for-agents))
 
 See [Local Development](/docs/overview/local-development) for the human day-to-day workflow.

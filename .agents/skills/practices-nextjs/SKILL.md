@@ -24,4 +24,4 @@ How this repo does it, and the public guide each choice follows. Each row is a c
 
 ## Known gap
 
-Next 16.4 sets `Vary` itself on app-page responses, replacing what the proxy or config set, so HTML pages do not carry `Vary: Accept`. Markdown and `406` answers do. On Vercel this is harmless; behind another shared cache, an HTML response could be served to a markdown request.
+Next sets `Vary` itself on app-page responses, replacing what the proxy or config set, so HTML pages do not carry `Vary: Accept`. Markdown and `406` answers do. On Vercel this is harmless; behind another shared cache, an HTML response could be served to a markdown request.

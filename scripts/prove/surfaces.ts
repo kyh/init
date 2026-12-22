@@ -33,6 +33,7 @@ interface Cookie {
 
 interface OpenOptions {
   readonly baseUrl: string;
+  readonly clientIp: string;
   readonly cookies: readonly Cookie[] | null;
   readonly route: string;
 }
@@ -72,8 +73,13 @@ const prepare = async (context: BrowserContext, cookies: readonly Cookie[] | nul
   }
 };
 
-const openWeb = async (browser: Browser, { baseUrl, cookies, route }: OpenOptions) => {
-  const context = await browser.newContext({ viewport: VIEWPORT });
+const headersFor = (clientIp: string) => ({ "x-forwarded-for": clientIp });
+
+const openWeb = async (browser: Browser, { baseUrl, clientIp, cookies, route }: OpenOptions) => {
+  const context = await browser.newContext({
+    extraHTTPHeaders: headersFor(clientIp),
+    viewport: VIEWPORT,
+  });
 
   await prepare(context, cookies);
 
@@ -93,7 +99,7 @@ const openWeb = async (browser: Browser, { baseUrl, cookies, route }: OpenOption
 const electronBinary = () =>
   z.string().parse(createRequire(path.join(DESKTOP_DIR, "package.json"))("electron"));
 
-const openDesktop = async ({ baseUrl, cookies, route }: OpenOptions) => {
+const openDesktop = async ({ baseUrl, clientIp, cookies, route }: OpenOptions) => {
   if (new URL(baseUrl).origin !== DESKTOP_DEV_ORIGIN) {
     throw new Error(`the desktop shell loads ${DESKTOP_DEV_ORIGIN} in development, not ${baseUrl}`);
   }
@@ -114,6 +120,7 @@ const openDesktop = async ({ baseUrl, cookies, route }: OpenOptions) => {
     const page = await app.firstWindow();
 
     await page.waitForLoadState("load");
+    await app.context().setExtraHTTPHeaders(headersFor(clientIp));
     await prepare(app.context(), cookies);
 
     if (new URL(page.url()).pathname !== route) {
@@ -134,12 +141,13 @@ const openDesktop = async ({ baseUrl, cookies, route }: OpenOptions) => {
   }
 };
 
-const openExtension = async ({ cookies, route }: OpenOptions) => {
+const openExtension = async ({ clientIp, cookies, route }: OpenOptions) => {
   const context = await launchChromium(
     async (executablePath) =>
       await chromium.launchPersistentContext("", {
         args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`],
         executablePath,
+        extraHTTPHeaders: headersFor(clientIp),
         viewport: VIEWPORT,
       }),
   );
@@ -192,8 +200,13 @@ export const surfaces = (baseUrl: string) => {
     return await browser;
   };
 
-  const open = async (surface: SurfaceName, route: string, cookies: readonly Cookie[] | null) => {
-    const options = { baseUrl, cookies, route };
+  const open = async (
+    surface: SurfaceName,
+    route: string,
+    cookies: readonly Cookie[] | null,
+    clientIp: string,
+  ) => {
+    const options = { baseUrl, clientIp, cookies, route };
 
     switch (surface) {
       case "web": {

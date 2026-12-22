@@ -69,7 +69,15 @@ interface Result {
 
 type Surfaces = ReturnType<typeof surfaces>;
 
-const proveOne = async (opened: Surfaces, name: FlowName, flow: Flow, session: Session) => {
+const rateLimitAddressOfFlow = (index: number) => `198.51.100.${(index % 254) + 1}`;
+
+const proveOne = async (
+  opened: Surfaces,
+  name: FlowName,
+  flow: Flow,
+  session: Session,
+  clientIp: string,
+) => {
   const dir = path.join(EVIDENCE_DIR, name);
   const consoleErrors: string[] = [];
   const startedAt = performance.now();
@@ -89,6 +97,7 @@ const proveOne = async (opened: Surfaces, name: FlowName, flow: Flow, session: S
         flow.surface,
         flow.route.replaceAll("<slug>", session.slug).replace(/\?.*$/u, ""),
         flow.signsInItself ? null : cookiesFor(session.cookie),
+        clientIp,
       );
 
       return { error: null, surface };
@@ -172,7 +181,14 @@ const proveAll = async (
     return done;
   }
 
-  const result = await proveOne(opened, name, FLOWS[name], session);
+  const result = await proveOne(
+    opened,
+    name,
+    FLOWS[name],
+    session,
+    rateLimitAddressOfFlow(done.length),
+  );
+
   const mark = result.passed ? "✓" : "✗";
 
   process.stdout.write(`${mark} ${name} (${result.durationMs} ms) → .evidence/${name}/\n`);

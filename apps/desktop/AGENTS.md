@@ -4,7 +4,7 @@ An Electron shell around the web app, not a second frontend. Root `AGENTS.md` ho
 
 ## Shape
 
-A main process (`src/main`), a sandboxed preload (`src/preload`) and what the two share (`src/shared/bridge.ts`), bundled by electron-vite and packaged by electron-builder. The window loads `http://localhost:3000` under `pnpm dev:desktop`, which starts the web app beside it (the window retries until it answers), and `WEBAPP_URL` (default `https://init.kyh.io/`) in a package.
+A main process (`src/main`), a sandboxed preload (`src/preload`) and what the two share (`src/shared/bridge.ts`), bundled by electron-vite and packaged by electron-builder. The window loads `http://localhost:3000` under `pnpm dev:desktop`, which starts the web app beside it (the window retries until it answers), and `WEBAPP_URL` at build time in a package (its default is in `src/main/env.ts`).
 
 ## Security boundary
 

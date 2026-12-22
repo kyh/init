@@ -1,44 +1,14 @@
 ---
 title: "Data Fetching"
 description: "Fetch data with oRPC and TanStack Query: prefetch on the server, render with Suspense on the client"
-modified: 2026-10-27
+modified: 2026-12-21
 ---
 
 Init fetches data through oRPC + TanStack Query. The core pattern: prefetch on the server, render with suspense on the client. No loading spinners for first paint, no waterfall.
 
 ## The Pattern
 
-Two halves. The server component kicks off the query:
-
-```tsx
-// apps/web/src/app/(dashboard)/dashboard/[slug]/(home)/page.tsx
-import { Suspense } from "react";
-import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
-import { resolveOrganizationPage } from "../_components/organization-page";
-
-// Reads the URL and the session, so it renders under Suspense.
-const Todos = async ({ params }: Pick<PageProps<"/dashboard/[slug]">, "params">) => {
-  const { slug } = await resolveOrganizationPage(params); // session check + slug
-
-  prefetch(orpc.todo.list.queryOptions({ input: { slug } }));
-
-  return (
-    <HydrateClient>
-      <TodoList slug={slug} />
-    </HydrateClient>
-  );
-};
-
-// Everything outside the boundary is the route's static App Shell.
-const Page = ({ params }: PageProps<"/dashboard/[slug]">) => (
-  <main>
-    <PageHeader>Todos</PageHeader>
-    <Suspense fallback={<TodoListSkeleton />}>
-      <Todos params={params} />
-    </Suspense>
-  </main>
-);
-```
+Two halves. The server component kicks off the query: `apps/web/src/app/(dashboard)/dashboard/[slug]/(home)/page.tsx` is the template. Its page stays synchronous and renders the static App Shell; an async child under `<Suspense>` resolves the slug and session (`resolveOrganizationPage`), calls `prefetch(orpc.todo.list.queryOptions({ input: { slug } }))` and wraps the client list in `<HydrateClient>`.
 
 `PageProps` is a global Next generates per route (`next typegen`, run by `pnpm typecheck`), so `params` is typed from the folder path.
 
