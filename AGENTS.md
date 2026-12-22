@@ -66,11 +66,11 @@ When calling better-auth from your own Node `fetch`, send an `Origin` header mat
 Evidence — drive the **real** UI (the site, the desktop shell, the extension or the Android app) and keep what it showed:
 
 ```sh
-pnpm prove --list         # the feature map: each flow, its route and the files behind it
-pnpm prove todos          # or several names, or --all
+pnpm e2e --list         # the feature map: each flow, its route and the files behind it
+pnpm e2e todos          # or several names, or --all
 ```
 
-Each flow starts signed in as the seeded user (or signs in itself), runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/prove/flows.ts`. Where playwright-core's own Chromium is missing, set `PROVE_CHROMIUM` to a Chromium binary. Auth is rate-limited per client (`rateLimit` in `auth.ts`). Each flow's browser sends its own `x-forwarded-for`, so one `--all` stays under it, but runs back to back can still get a 429 on the first sign-in: wait out the window. Poke around by hand with whatever browser agent you have installed, then turn what you checked into a flow: exploring finds a problem, a flow proves the fix. What each check proves, and which a PR needs, is in the `practices-development` skill.
+Each flow starts signed in as the seeded user (or signs in itself), runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/e2e/flows.ts`. Where playwright-core's own Chromium is missing, set `E2E_CHROMIUM` to a Chromium binary. Auth is rate-limited per client (`rateLimit` in `auth.ts`). Each flow's browser sends its own `x-forwarded-for`, so one `--all` stays under it, but runs back to back can still get a 429 on the first sign-in: wait out the window. Poke around by hand with whatever browser agent you have installed, then turn what you checked into a flow: exploring finds a problem, a flow tests the fix. What each check proves, and which a PR needs, is in the `practices-development` skill.
 
 Don't stop at typecheck/tests — exercise the actual flow and observe the result.
 
@@ -78,13 +78,13 @@ Don't stop at typecheck/tests — exercise the actual flow and observe the resul
 
 | Platform           | Dev command          | Agent-verifiable at runtime?            |
 | ------------------ | -------------------- | --------------------------------------- |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`    |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm e2e`, `pnpm smoke`      |
 | Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web` |
-| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`    |
-| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup`  |
-| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm prove mobile-todos` |
+| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm e2e desktop-shell`    |
+| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup`  |
+| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm e2e mobile-todos` |
 
-A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/prove/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) prove runs Electron as `nobody` through `setpriv`, sandbox on. A mobile flow builds the Android release app and drives it over adb, on any device or emulator adb reaches; `pnpm prove:android` boots one, in a cloud session too (`apps/mobile/AGENTS.md` → Verifying). iOS needs a Mac and has no harness: say in the PR that it went unchecked.
+A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/e2e/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) e2e runs Electron as `nobody` through `setpriv`, sandbox on. A mobile flow builds the Android release app and drives it over adb, on any device or emulator adb reaches; `pnpm e2e:android` boots one, in a cloud session too (`apps/mobile/AGENTS.md` → Verifying). iOS needs a Mac and has no harness: say in the PR that it went unchecked.
 
 ## Stack
 
@@ -159,8 +159,8 @@ pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
 pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
-pnpm prove <flow>     # Drive a feature on the site, desktop, extension or Android app; evidence in .evidence/ (--list, --all)
-pnpm prove:android    # Boot an Android emulator for the mobile flows (installs the SDK parts it lacks)
+pnpm e2e <flow>     # Drive a feature on the site, desktop, extension or Android app; evidence in .evidence/ (--list, --all)
+pnpm e2e:android    # Boot an Android emulator for the mobile flows (installs the SDK parts it lacks)
 pnpm build            # Build all packages
 pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
 pnpm lint             # oxlint (lint:fix to autofix)

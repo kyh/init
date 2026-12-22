@@ -14,6 +14,7 @@ export const AccountMenu = ({ email }: { readonly email: string }) => {
 
   const signOut = useMutation({
     mutationFn: async () => await authClient.signOut(),
+    networkMode: "always",
     onSuccess: () => {
       queryClient.clear();
     },

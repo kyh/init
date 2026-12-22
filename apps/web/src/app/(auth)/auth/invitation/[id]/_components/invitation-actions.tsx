@@ -26,6 +26,7 @@ const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationAc
         : await authClient.organization.rejectInvitation({
             invitationId,
           }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },

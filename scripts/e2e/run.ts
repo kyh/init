@@ -12,9 +12,9 @@ const EVIDENCE_DIR = path.resolve(import.meta.dirname, "../../.evidence");
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
 
-const USAGE = `pnpm prove --list          the feature map: every flow, its route and its files
-pnpm prove <flow> [flow...]  drive those flows: the site, desktop, extension or mobile app
-pnpm prove --all            drive every flow
+const USAGE = `pnpm e2e --list          the feature map: every flow, its route and its files
+pnpm e2e <flow> [flow...]  drive those flows: the site, desktop, extension or mobile app
+pnpm e2e --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
 Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).
@@ -137,7 +137,7 @@ const attempt = async <T>(step: () => Promise<T>, otherwise: T) => {
   }
 };
 
-const proveOne = async (
+const runOne = async (
   opened: Surfaces,
   name: FlowName,
   flow: Flow,
@@ -203,7 +203,7 @@ const proveOne = async (
   });
 };
 
-const proveAll = async (
+const runAll = async (
   opened: Surfaces,
   names: readonly FlowName[],
   session: Session,
@@ -215,7 +215,7 @@ const proveAll = async (
     return done;
   }
 
-  const result = await proveOne(
+  const result = await runOne(
     opened,
     name,
     FLOWS[name],
@@ -235,7 +235,7 @@ const proveAll = async (
     process.stdout.write(`  console errors: ${result.consoleErrors.length} (see result.json)\n`);
   }
 
-  return await proveAll(opened, rest, session, [...done, result]);
+  return await runAll(opened, rest, session, [...done, result]);
 };
 
 const main = async () => {
@@ -265,7 +265,7 @@ const main = async () => {
   const opened = surfaces(BASE_URL);
 
   try {
-    const results = await proveAll(opened, names.filter(isFlowName), session);
+    const results = await runAll(opened, names.filter(isFlowName), session);
 
     return results.every((result) => result.passed) ? 0 : 1;
   } finally {

@@ -13,9 +13,9 @@ const REPOSITORY = "https://dl.google.com/android/repository";
 const SDKMANAGER = path.join(SDK, "cmdline-tools/latest/bin/sdkmanager");
 const AVDMANAGER = path.join(SDK, "cmdline-tools/latest/bin/avdmanager");
 const EMULATOR = path.join(SDK, "emulator/emulator");
-const LOG = path.join(tmpdir(), "prove-android-emulator.log");
+const LOG = path.join(tmpdir(), "e2e-android-emulator.log");
 
-const AVD = "init-prove";
+const AVD = "init-e2e";
 const ABI = process.arch === "arm64" ? "arm64-v8a" : "x86_64";
 const IMAGE = `system-images;android-34;default;${ABI}`;
 
@@ -210,7 +210,7 @@ const main = async () => {
       "locksettings set-disabled true",
     ].join("; "),
   );
-  say("booted: pnpm prove mobile-sign-in; adb emu kill stops it");
+  say("booted: pnpm e2e mobile-sign-in; adb emu kill stops it");
 };
 
 await main();

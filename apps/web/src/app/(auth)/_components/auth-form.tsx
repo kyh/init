@@ -110,6 +110,7 @@ const CodeStep = ({
 
   const resend = useMutation({
     mutationFn: async () => await sendCode(email),
+    networkMode: "always",
     onSuccess: (sent) => {
       if (sent) {
         toast.success(`Sent a new code to ${email}`);
@@ -183,6 +184,7 @@ const ClaudeSignIn = ({ callbackURL }: { callbackURL: string }) => {
         callbackURL,
         provider: "claude",
       }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },

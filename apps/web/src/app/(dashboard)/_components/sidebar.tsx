@@ -64,6 +64,7 @@ const useCreateOrganization = (onCreated: () => void) => {
         name,
         slug: slugify(name) || FALLBACK_ORGANIZATION_SLUG,
       }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
@@ -80,6 +81,7 @@ const useSignOut = () => {
 
   return useMutation({
     mutationFn: async () => await authClient.signOut(),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
@@ -93,6 +95,7 @@ const useSetActiveOrganization = () =>
   useMutation({
     mutationFn: async (organizationId: string) =>
       await authClient.organization.setActive({ organizationId }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },

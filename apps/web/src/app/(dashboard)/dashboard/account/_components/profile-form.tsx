@@ -56,6 +56,7 @@ const useProfileImage = () => {
       await authClient.updateUser({
         image: await storeProfileImage(file),
       }),
+    networkMode: "always",
     onError: (error, _file, toastId: ToastId) => {
       toast.error(authFailureOf(error).message, { id: toastId });
     },
@@ -75,6 +76,7 @@ const useProfileImage = () => {
 const useDisplayName = () =>
   useMutation({
     mutationFn: async (name: string) => await authClient.updateUser({ name }),
+    networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },

@@ -16,15 +16,15 @@ The Expo SDK pins the native modules. `update.ignoreDeps` in `pnpm-workspace.yam
 
 ## Verifying
 
-`pnpm typecheck` is the static gate; neither it nor `pnpm build` bundles this app, so touch anything here and prove it on Android:
+`pnpm typecheck` is the static gate; neither it nor `pnpm build` bundles this app, so touch anything here and test it on Android:
 
 ```sh
-pnpm prove:android                       # an emulator, unless adb already reaches a device
-pnpm prove mobile-sign-in mobile-todos   # against pnpm dev:web
+pnpm e2e:android                       # an emulator, unless adb already reaches a device
+pnpm e2e mobile-sign-in mobile-todos   # against pnpm dev:web
 ```
 
-`scripts/prove/android.ts` runs `expo prebuild` (the `android/` it writes is ignored), builds the **release** app with Gradle (needs a JDK) and drives it by the words on screen. The release build is the point: it has no Metro and no dev client, so it fails where the shipped app would. It installs under an id of its own (`scripts/prove/android-overlay`) and is uninstalled after the run, so your own copy on a plugged-in phone keeps its data.
+`scripts/e2e/android.ts` runs `expo prebuild` (the `android/` it writes is ignored), builds the **release** app with Gradle (needs a JDK) and drives it by the words on screen. The release build is the point: it has no Metro and no dev client, so it fails where the shipped app would. It installs under an id of its own (`scripts/e2e/android-overlay`) and is uninstalled after the run, so your own copy on a plugged-in phone keeps its data.
 
-Where the machine has no hardware acceleration (a cloud session), `pnpm prove:android` falls back to software emulation. It is the same Android, an order of magnitude slower: ten to fifteen minutes to boot, which starts from a wiped device every time, and a few minutes a flow. The emulator holds about 5 GB of memory. iOS has no harness.
+Where the machine has no hardware acceleration (a cloud session), `pnpm e2e:android` falls back to software emulation. It is the same Android, an order of magnitude slower: ten to fifteen minutes to boot, which starts from a wiped device every time, and a few minutes a flow. The emulator holds about 5 GB of memory. iOS has no harness.
 
 The app types against `@repo/contract` and may not import `@repo/service` or `@repo/db` (lint enforces it).

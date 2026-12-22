@@ -8,7 +8,7 @@ import { outlineOf, parseUiTree } from "./ui-tree.ts";
 
 const MOBILE_DIR = path.resolve(import.meta.dirname, "../../apps/mobile");
 const NATIVE_DIR = path.join(MOBILE_DIR, "android");
-const PROOF_BUILD = path.join(import.meta.dirname, "android-overlay/init.gradle");
+const E2E_BUILD = path.join(import.meta.dirname, "android-overlay/init.gradle");
 const APK_DIR = path.join(NATIVE_DIR, "app/build/outputs/apk/release");
 
 const DEVICE_PORT = 3000;
@@ -66,7 +66,7 @@ const build = async () => {
       [
         ":app:assembleRelease",
         "--init-script",
-        PROOF_BUILD,
+        E2E_BUILD,
         "--no-daemon",
         "-Pkotlin.compiler.execution.strategy=in-process",
         `-PreactNativeArchitectures=${abi}`,
