@@ -18,8 +18,8 @@ export const describeResponse = async (response: Response) => {
 export const mintSignInCode = (email: string) =>
   execFileSync("pnpm", ["--silent", "sign-in-code", email], { encoding: "utf-8" }).trim();
 
-/** Signs `email` in through the real email-code endpoint and returns the session cookie header. */
-export const signIn = async (baseUrl: string, email = SEEDED_EMAIL) => {
+/** Signs `email` in through the real email-code endpoint and returns each `Set-Cookie` it answers. */
+export const signInCookies = async (baseUrl: string, email = SEEDED_EMAIL) => {
   const response = await fetch(`${baseUrl}/api/auth/sign-in/email-otp`, {
     body: JSON.stringify({ email, otp: mintSignInCode(email) }),
     headers: { "content-type": "application/json", origin: baseUrl },
@@ -39,6 +39,13 @@ export const signIn = async (baseUrl: string, email = SEEDED_EMAIL) => {
   if (cookies.length === 0) {
     throw new Error("sign-in succeeded but set no session cookie");
   }
+
+  return cookies;
+};
+
+/** Signs `email` in and returns the session cookie header. */
+export const signIn = async (baseUrl: string, email = SEEDED_EMAIL) => {
+  const cookies = await signInCookies(baseUrl, email);
 
   return cookies.map((value) => value.split(";")[0]).join("; ");
 };

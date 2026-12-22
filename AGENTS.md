@@ -63,7 +63,7 @@ pnpm smoke            # SMOKE_URL=https://<preview>.vercel.app pnpm smoke for a 
 
 When calling better-auth from your own Node `fetch`, send an `Origin` header matching the app: Node sends `Sec-Fetch-Mode: cors`, which makes better-auth reject an Origin-less request with a 403 it doesn't log. `curl` sends neither, so it needs no such header.
 
-Evidence — drive the **real** UI (the site, the desktop shell or the extension) and keep what it showed:
+Evidence — drive the **real** UI (the site, the desktop shell, the extension or the Android app) and keep what it showed:
 
 ```sh
 pnpm prove --list         # the feature map: each flow, its route and the files behind it
@@ -95,9 +95,9 @@ With the var set, the shipped "Continue with GitHub" button routes through a dev
 | Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web` |
 | Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`    |
 | Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup`  |
-| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device           |
+| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm prove mobile-todos` |
 
-A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/prove/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) prove runs Electron as `nobody` through `setpriv`, sandbox on. Mobile has no harness: verify with `pnpm typecheck` and `pnpm build`, and say in the PR that the runtime went unchecked.
+A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/prove/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) prove runs Electron as `nobody` through `setpriv`, sandbox on. A mobile flow builds the Android release app and drives it over adb, on any device or emulator adb reaches; `pnpm prove:android` boots one, in a cloud session too (`apps/mobile/AGENTS.md` → Verifying). iOS needs a Mac and has no harness: say in the PR that it went unchecked.
 
 ## Stack
 
@@ -172,7 +172,8 @@ pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
 pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
-pnpm prove <flow>     # Drive a feature on the site, desktop or extension; evidence in .evidence/ (--list, --all)
+pnpm prove <flow>     # Drive a feature on the site, desktop, extension or Android app; evidence in .evidence/ (--list, --all)
+pnpm prove:android    # Boot an Android emulator for the mobile flows (installs the SDK parts it lacks)
 pnpm build            # Build all packages
 pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
 pnpm lint             # oxlint (lint:fix to autofix)

@@ -5,12 +5,7 @@ import { z } from "zod";
 
 import { ENV_KEYS, PLATFORM_ENV_KEYS, parseEnv } from "./env.ts";
 
-const READ_BY_APPS = [
-  "BLOB_READ_WRITE_TOKEN",
-  "EXPO_PUBLIC_API_URL",
-  "EXPO_PUBLIC_GITHUB_EMULATOR_URL",
-  "SITE_URL",
-];
+const READ_BY_APPS = ["BLOB_READ_WRITE_TOKEN", "EXPO_PUBLIC_API_URL", "SITE_URL"];
 
 const WRITTEN_BY_DB_START = ["POSTGRES_URL"];
 

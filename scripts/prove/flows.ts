@@ -1,11 +1,12 @@
 import type { Page } from "playwright-core";
 import { z } from "zod";
 
-import { mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
-import type { SurfaceName } from "./surfaces.ts";
+import { describeResponse, mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
+import type { AndroidApp } from "./android.ts";
+import type { PageSurfaceName } from "./surfaces.ts";
 
-/** What a flow gets: a page already signed in (unless the flow signs in itself) and the run's ids. */
-interface FlowContext {
+/** What a flow in a browser page gets: the page, signed in unless the flow does that itself. */
+interface PageFlowContext {
   readonly page: Page;
   readonly baseUrl: string;
   readonly origin: string;
@@ -13,15 +14,32 @@ interface FlowContext {
   readonly stamp: string;
 }
 
-/** One feature an agent can reach directly, and the words on screen that prove it worked. */
-export interface Flow {
+/** What a mobile flow gets: the app on its first launch, and a session of its own to come back with. */
+interface MobileFlowContext {
+  readonly app: AndroidApp;
+  readonly baseUrl: string;
+  readonly setCookies: readonly string[];
+}
+
+interface FlowBase {
   readonly summary: string;
-  readonly surface: SurfaceName;
   readonly route: string;
   readonly files: readonly string[];
-  readonly signsInItself: boolean;
-  readonly run: (context: FlowContext) => Promise<readonly string[]>;
 }
+
+interface PageFlow extends FlowBase {
+  readonly surface: PageSurfaceName;
+  readonly signsInItself: boolean;
+  readonly run: (context: PageFlowContext) => Promise<readonly string[]>;
+}
+
+interface MobileFlow extends FlowBase {
+  readonly surface: "mobile";
+  readonly run: (context: MobileFlowContext) => Promise<readonly string[]>;
+}
+
+/** One feature an agent can reach directly, and the words on screen that prove it worked. */
+export type Flow = PageFlow | MobileFlow;
 
 const SEEN_WITHIN_MS = 15_000;
 
@@ -60,6 +78,34 @@ const signInThroughForm = async (page: Page, email: string) => {
   await page.locator("input[autocomplete='one-time-code']").fill(mintSignInCode(email));
 
   return sent;
+};
+
+const MOBILE_SCREEN = "apps/mobile/src/app/index.tsx";
+
+const MOBILE_AUTH = "apps/mobile/src/utils/auth.ts";
+
+const requireGithub = async (baseUrl: string) => {
+  const response = await fetch(`${baseUrl}/api/auth/sign-in/social`, {
+    body: JSON.stringify({ callbackURL: "/", provider: "github" }),
+    headers: { "content-type": "application/json", origin: baseUrl },
+    method: "POST",
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `the server offers no GitHub sign-in (${await describeResponse(response)}). ` +
+        "Set NEXT_PUBLIC_GITHUB_EMULATOR_URL in .env and restart pnpm dev:web.",
+    );
+  }
+};
+
+const signInOnMobile = async ({ app, baseUrl, setCookies }: MobileFlowContext) => {
+  await requireGithub(baseUrl);
+  await app.tap("Sign In With Github");
+  const browser = await app.leave();
+  await app.follow(`expo:///?cookie=${encodeURIComponent(setCookies.join(", "))}`);
+
+  return [`opened ${browser}`, await app.see("Hello, ")];
 };
 
 /** Every flow `pnpm prove` can drive, by name. `pnpm prove --list` prints this map. */
@@ -233,6 +279,32 @@ export const FLOWS = {
     signsInItself: false,
     surface: "web",
     summary: "Invite a member, then see the server's own words when inviting them twice",
+  },
+  "mobile-sign-in": {
+    files: [MOBILE_SCREEN, MOBILE_AUTH],
+    route: "/",
+    run: async (context) => {
+      const signedIn = await signInOnMobile(context);
+      await context.app.restart();
+
+      return [...signedIn, `after a restart: ${await context.app.see("Hello, ")}`];
+    },
+    surface: "mobile",
+    summary:
+      "Leave for GitHub from the Android app, come back signed in, and still be after a restart (GitHub's own pages are skipped)",
+  },
+  "mobile-todos": {
+    files: [MOBILE_SCREEN, "apps/mobile/src/utils/api.ts"],
+    route: "/",
+    run: async (context) => {
+      const signedIn = await signInOnMobile(context);
+      const listed = await context.app.see(SEEDED_TODO);
+      await context.app.tap("Sign Out");
+
+      return [...signedIn, listed, await context.app.see("Not logged in")];
+    },
+    surface: "mobile",
+    summary: "List the seeded todos in the Android app, then sign out",
   },
   "org-rename": {
     files: [`${DASHBOARD}/settings/_components/update-organization-form.tsx`],

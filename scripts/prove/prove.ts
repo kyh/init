@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { firstOrganizationSlug, signIn } from "../app-session.ts";
+import { firstOrganizationSlug, signIn, signInCookies } from "../app-session.ts";
 import { appUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
@@ -13,12 +13,12 @@ const EVIDENCE_DIR = path.resolve(import.meta.dirname, "../../.evidence");
 const BASE_URL = appUrl().replace(/\/$/u, "");
 
 const USAGE = `pnpm prove --list          the feature map: every flow, its route and its files
-pnpm prove <flow> [flow...]  drive those flows: the site, the desktop shell or the extension
+pnpm prove <flow> [flow...]  drive those flows: the site, desktop, extension or mobile app
 pnpm prove --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
 Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).
-Desktop and extension flows build their app first.`;
+Desktop, extension and mobile flows build their app first; mobile needs a device adb reaches.`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
 
@@ -71,6 +71,65 @@ type Surfaces = ReturnType<typeof surfaces>;
 
 const rateLimitAddressOfFlow = (index: number) => `198.51.100.${(index % 254) + 1}`;
 
+interface Stage {
+  readonly close: () => Promise<void>;
+  readonly outline: () => Promise<string>;
+  readonly readErrors: () => Promise<readonly string[]>;
+  readonly run: () => Promise<readonly string[]>;
+  readonly screenshot: (file: string, whole: boolean) => Promise<void>;
+  readonly url: () => string | null;
+}
+
+const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp: string) => {
+  if (flow.surface === "mobile") {
+    const { app, outline, readErrors, screenshot, stop } = await opened.openMobile();
+    const setCookies = await signInCookies(BASE_URL);
+
+    return {
+      close: stop,
+      outline,
+      readErrors,
+      run: async () => await flow.run({ app, baseUrl: BASE_URL, setCookies }),
+      screenshot,
+      url: () => null,
+    } satisfies Stage;
+  }
+
+  const { close, origin, page } = await opened.open(
+    flow.surface,
+    flow.route.replaceAll("<slug>", session.slug).replace(/\?.*$/u, ""),
+    flow.signsInItself ? null : cookiesFor(session.cookie),
+    clientIp,
+  );
+
+  const errors: string[] = [];
+
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      errors.push(message.text());
+    }
+  });
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  return {
+    close,
+    outline: async () => await page.locator("body").ariaSnapshot(),
+    readErrors: async () => await Promise.resolve(errors),
+    run: async () =>
+      await flow.run({
+        baseUrl: BASE_URL,
+        origin,
+        page,
+        slug: session.slug,
+        stamp: Date.now().toString(36),
+      }),
+    screenshot: async (file, whole) => {
+      await page.screenshot({ caret: "initial", fullPage: whole, path: file });
+    },
+    url: () => page.url(),
+  } satisfies Stage;
+};
+
 const proveOne = async (
   opened: Surfaces,
   name: FlowName,
@@ -79,13 +138,20 @@ const proveOne = async (
   clientIp: string,
 ) => {
   const dir = path.join(EVIDENCE_DIR, name);
-  const consoleErrors: string[] = [];
   const startedAt = performance.now();
 
   await rm(dir, { force: true, recursive: true });
   await mkdir(dir, { recursive: true });
 
-  const record = async (result: Result) => {
+  const record = async (outcome: Pick<Result, "consoleErrors" | "error" | "seen" | "url">) => {
+    const result = {
+      ...outcome,
+      durationMs: Math.round(performance.now() - startedAt),
+      flow: name,
+      passed: outcome.error === null,
+      surface: flow.surface,
+    } satisfies Result;
+
     await writeFile(path.join(dir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
 
     return result;
@@ -93,78 +159,45 @@ const proveOne = async (
 
   const opening = async () => {
     try {
-      const surface = await opened.open(
-        flow.surface,
-        flow.route.replaceAll("<slug>", session.slug).replace(/\?.*$/u, ""),
-        flow.signsInItself ? null : cookiesFor(session.cookie),
-        clientIp,
-      );
-
-      return { error: null, surface };
+      return { error: null, stage: await stageOf(opened, flow, session, clientIp) };
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error), surface: null };
+      return { error: error instanceof Error ? error.message : String(error), stage: null };
     }
   };
 
-  const { error: openError, surface } = await opening();
+  const { error: openError, stage } = await opening();
 
-  if (surface === null) {
+  if (stage === null) {
     return await record({
-      consoleErrors,
-      durationMs: Math.round(performance.now() - startedAt),
+      consoleErrors: [],
       error: `could not open the ${flow.surface} surface: ${openError}`,
-      flow: name,
-      passed: false,
       seen: [],
-      surface: flow.surface,
       url: null,
     });
   }
 
-  const { page } = surface;
-
-  page.on("console", (message) => {
-    if (message.type() === "error") {
-      consoleErrors.push(message.text());
-    }
-  });
-  page.on("pageerror", (error) => consoleErrors.push(error.message));
-
   const settle = async () => {
     try {
-      const seen = await flow.run({
-        baseUrl: BASE_URL,
-        origin: surface.origin,
-        page,
-        slug: session.slug,
-        stamp: Date.now().toString(36),
-      });
-
-      return { error: null, seen };
+      return { error: null, seen: await stage.run() };
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error), seen: [] };
     }
   };
 
-  await page.screenshot({ caret: "initial", path: path.join(dir, "before.png") });
+  await stage.screenshot(path.join(dir, "before.png"), false);
 
   const outcome = await settle();
 
-  await page.screenshot({ caret: "initial", fullPage: true, path: path.join(dir, "after.png") });
-  await writeFile(path.join(dir, "a11y.txt"), await page.locator("body").ariaSnapshot());
+  await stage.screenshot(path.join(dir, "after.png"), true);
+  await writeFile(path.join(dir, "a11y.txt"), await stage.outline());
 
   const result = await record({
-    consoleErrors,
-    durationMs: Math.round(performance.now() - startedAt),
-    error: outcome.error,
-    flow: name,
-    passed: outcome.error === null,
-    seen: outcome.seen,
-    surface: flow.surface,
-    url: page.url(),
+    ...outcome,
+    consoleErrors: await stage.readErrors(),
+    url: stage.url(),
   });
 
-  await surface.close();
+  await stage.close();
 
   return result;
 };

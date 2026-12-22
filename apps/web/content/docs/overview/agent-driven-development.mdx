@@ -51,7 +51,7 @@ pnpm prove --list        # each flow, its route and the files behind it
 pnpm prove members-invite
 ```
 
-Each run writes what it saw to `.evidence/<flow>/` (`pnpm prove --help` lists the files), so a PR can cite what the change did on screen. It is evidence, not a test suite: CI does not run it. A browser agent of your own is for exploring; what you checked by hand becomes a flow in `scripts/prove/flows.ts`. The same command drives the desktop shell, through Playwright's Electron driver, and the extension, unpacked in Chromium; `--list` names each flow's surface. Mobile needs a simulator — see the matrix below.
+Each run writes what it saw to `.evidence/<flow>/` (`pnpm prove --help` lists the files), so a PR can cite what the change did on screen. It is evidence, not a test suite: CI does not run it. A browser agent of your own is for exploring; what you checked by hand becomes a flow in `scripts/prove/flows.ts`. The same command drives the desktop shell, through Playwright's Electron driver, the extension, unpacked in Chromium, and the Android release app, over adb; `--list` names each flow's surface. `pnpm prove:android` boots an emulator for the mobile flows. iOS needs a Mac and has no flows.
 
 ## OAuth without the internet
 
@@ -68,13 +68,13 @@ One gap: avatar uploads go to Vercel Blob, which has no local emulator. Without 
 
 ## What an agent can verify
 
-| Platform           | Dev command          | Runtime-verifiable by an agent         |
-| ------------------ | -------------------- | -------------------------------------- |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`   |
-| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`       |
-| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`   |
-| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup` |
-| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device          |
+| Platform           | Dev command          | Runtime-verifiable by an agent          |
+| ------------------ | -------------------- | --------------------------------------- |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`    |
+| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`        |
+| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`    |
+| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup`  |
+| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm prove mobile-todos` |
 
 ## The rest of the surface
 

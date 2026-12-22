@@ -1,0 +1,226 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { z } from "zod";
+
+import { androidHome, childEnv } from "../env.ts";
+import { adb, run, screencap, shell } from "./adb.ts";
+import { outlineOf, parseUiTree } from "./ui-tree.ts";
+
+const MOBILE_DIR = path.resolve(import.meta.dirname, "../../apps/mobile");
+const NATIVE_DIR = path.join(MOBILE_DIR, "android");
+const APK_DIR = path.join(NATIVE_DIR, "app/build/outputs/apk/release");
+
+const DEVICE_PORT = 3000;
+const DEVICE_ORIGIN = `http://localhost:${DEVICE_PORT}`;
+
+const ANY_WORDS = "";
+const SEEN_WITHIN_MS = 240_000;
+
+const RELEASE_OVER_HTTP = `<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:usesCleartextTraffic="true"/>
+</manifest>
+`;
+
+/** What a mobile flow drives: the app on a device, by the words on its screen. */
+export interface AndroidApp {
+  /** Waits until `text` is on screen and returns it. */
+  readonly see: (text: string) => Promise<string>;
+  /** Waits for `text`, then taps it. */
+  readonly tap: (text: string) => Promise<void>;
+  /** Waits until the app has handed the screen to another one, and returns that app's package. */
+  readonly leave: () => Promise<string>;
+  /** Opens a link in the app, as a browser's redirect does. */
+  readonly follow: (link: string) => Promise<void>;
+  /** Kills the app and starts it again: only what it stored survives. */
+  readonly restart: () => Promise<void>;
+}
+
+const requireDevice = async () => {
+  try {
+    if ((await shell("getprop sys.boot_completed")) === "1") {
+      return;
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
+
+    throw new Error(
+      `no Android device answered adb (${reason}). ` +
+        "Start an emulator or plug in a device: apps/mobile/AGENTS.md (Verifying) says how, cloud container included.",
+      { cause: error },
+    );
+  }
+
+  throw new Error("the Android device is still booting: wait for `sys.boot_completed`");
+};
+
+const build = async () => {
+  const releaseDir = path.join(NATIVE_DIR, "app/src/release");
+  const abi = await shell("getprop ro.product.cpu.abi");
+
+  try {
+    await run(
+      "pnpm",
+      ["exec", "expo", "prebuild", "--platform", "android", "--no-install", "--no-clean"],
+      {
+        cwd: MOBILE_DIR,
+        env: childEnv({ CI: "1" }),
+      },
+    );
+    await mkdir(releaseDir, { recursive: true });
+    await writeFile(path.join(releaseDir, "AndroidManifest.xml"), RELEASE_OVER_HTTP);
+    await run(
+      path.join(NATIVE_DIR, "gradlew"),
+      [
+        ":app:assembleRelease",
+        `-PreactNativeArchitectures=${abi}`,
+        ...["Analyze", "Report", ""].flatMap((step) => ["-x", `lintVital${step}Release`]),
+        "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m",
+      ],
+      {
+        cwd: NATIVE_DIR,
+        env: childEnv({ ANDROID_HOME: androidHome(), EXPO_PUBLIC_API_URL: DEVICE_ORIGIN }),
+      },
+    );
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+
+    throw new Error(`the Android release build failed: ${reason}`, { cause: error });
+  }
+
+  const built = z
+    .object({
+      applicationId: z.string(),
+      elements: z.tuple([z.object({ outputFile: z.string() })]),
+    })
+    .parse(JSON.parse(await readFile(path.join(APK_DIR, "output-metadata.json"), "utf-8")));
+
+  return {
+    apk: path.join(APK_DIR, built.elements[0].outputFile),
+    applicationId: built.applicationId,
+  };
+};
+
+const readScreen = async () => {
+  try {
+    return parseUiTree(await adb("exec-out", "uiautomator dump /dev/tty"));
+  } catch {
+    return [];
+  }
+};
+
+const deadlineFromNow = () => performance.now() + SEEN_WITHIN_MS;
+
+const find = async (text: string, deadline = deadlineFromNow()) => {
+  const shown = await readScreen();
+  const found = shown.find((node) => node.text.includes(text));
+
+  if (found !== undefined) {
+    return found;
+  }
+
+  if (performance.now() > deadline) {
+    const words = shown.map((node) => node.text).join(" | ");
+
+    throw new Error(
+      `"${text}" never came on screen; last saw: ${words === "" ? "nothing" : words}`,
+    );
+  }
+
+  return await find(text, deadline);
+};
+
+const foregroundPackage = async () => {
+  const focus = await shell("dumpsys window | grep mCurrentFocus");
+
+  return /(?<name>[\w.]+)\/[\w.$]+\}/u.exec(focus)?.groups?.name ?? null;
+};
+
+const waitToLeave = async (applicationId: string, deadline = deadlineFromNow()) => {
+  const shown = await foregroundPackage();
+
+  if (shown !== null && shown !== applicationId) {
+    return shown;
+  }
+
+  if (performance.now() > deadline) {
+    throw new Error("the app never opened another app");
+  }
+
+  return await waitToLeave(applicationId, deadline);
+};
+
+const quoted = (value: string) => `'${value.replaceAll("'", String.raw`'\''`)}'`;
+
+/**
+ * Builds the release app and installs it on the device adb reaches, wired to the dev server.
+ * `open` starts it with nothing stored, as a first launch does, and waits out the splash screen.
+ */
+export const installAndroidApp = async (baseUrl: string) => {
+  const { hostname, port } = new URL(baseUrl);
+
+  if (hostname !== "localhost") {
+    throw new Error(`mobile flows drive the local dev server, not ${baseUrl}`);
+  }
+
+  await requireDevice();
+
+  const { apk, applicationId } = await build();
+
+  await adb("install", "-r", apk);
+  await adb("reverse", `tcp:${DEVICE_PORT}`, `tcp:${port || "80"}`);
+
+  const start = async () => {
+    await shell(`am start -W -n ${applicationId}/.MainActivity`);
+  };
+
+  const app = {
+    follow: async (link) => {
+      await shell(`am start -W -a android.intent.action.VIEW -d ${quoted(link)} ${applicationId}`);
+    },
+    leave: async () => await waitToLeave(applicationId),
+    restart: async () => {
+      await shell(`am force-stop ${applicationId}`);
+      await start();
+    },
+    see: async (text) => {
+      const { text: seen } = await find(text);
+
+      return seen;
+    },
+    tap: async (text) => {
+      const { center } = await find(text);
+
+      await shell(`input tap ${center.x} ${center.y}`);
+    },
+  } satisfies AndroidApp;
+
+  return {
+    app,
+    open: async () => {
+      await shell(`pm clear ${applicationId}`);
+      await adb("logcat", "-c");
+      await start();
+      await find(ANY_WORDS);
+    },
+    outline: async () => outlineOf(await readScreen()),
+    readErrors: async () => {
+      const log = await adb(
+        "logcat",
+        "-d",
+        "-v",
+        "raw",
+        "-s",
+        "ReactNativeJS:E",
+        "AndroidRuntime:E",
+      );
+
+      return log.split("\n").filter((line) => line !== "" && !line.startsWith("---------"));
+    },
+    screenshot: async (file: string) => {
+      await writeFile(file, await screencap());
+    },
+    stop: async () => {
+      await shell(`am force-stop ${applicationId}`);
+    },
+  };
+};
