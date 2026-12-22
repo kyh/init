@@ -2,6 +2,22 @@
 
 **init** is an agent-first, multi-platform TypeScript starter: one typed stack (oRPC · better-auth · Drizzle · Postgres) shipping to web (Next.js), mobile (Expo), extension (WXT), and desktop (Electron). This is the one instruction file for every coding agent, meant to be run, not just read. Claude Code, Codex and the rest all load `AGENTS.md`, here and in the workspace directories that carry their own. Don't add a `CLAUDE.md` or `CLAUDE.local.md`: Claude Code then reads that file instead of this one.
 
+## How we work
+
+The same text in every kyh repo: change it in `kyh/init` first, then copy it out. A stricter rule
+elsewhere in this repo wins.
+
+- **Test what you changed, once, as you go.** Run the full `pnpm verify` once, before you push, not
+  before each commit. Re-run a passing check only when a later change could affect it. Don't
+  benchmark or compare old and new unless asked.
+- **Go deeper where a mistake is costly**: a schema change or migration, auth, payments, a release,
+  or a bug that is hard to reproduce. Check those as much as they need.
+- **Do what was asked.** List other problems you notice at the end, and leave them alone.
+- **When a request is unclear, pick a sensible default, say which, and keep going.** Ask first only
+  when a wrong guess would be hard to undo.
+- **Visual work gets a fresh reviewer.** Before you call it done, have a subagent that hasn't seen
+  the work critique screenshots of it. Fix what it finds, in two rounds at most.
+
 ## Quickstart (headless)
 
 ```sh
@@ -48,7 +64,7 @@ Created by `pnpm db:seed` with a personal organization and three sample todos. U
 
 ## Verify a change end-to-end
 
-Static gate (mirrors CI — run before every commit):
+Static gate (mirrors CI — run before every push):
 
 ```sh
 pnpm verify           # typecheck · lint · format · knip · test
@@ -80,9 +96,9 @@ Don't stop at typecheck/tests — exercise the actual flow and observe the resul
 | ------------------ | -------------------- | --------------------------------------- |
 | Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm e2e`, `pnpm smoke`      |
 | Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web` |
-| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm e2e desktop-shell`    |
-| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup`  |
-| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm e2e mobile-todos` |
+| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm e2e desktop-shell`      |
+| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup`    |
+| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm e2e mobile-todos`   |
 
 A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/e2e/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) e2e runs Electron as `nobody` through `setpriv`, sandbox on. A mobile flow builds the Android release app and drives it over adb, on any device or emulator adb reaches; `pnpm e2e:android` boots one, in a cloud session too (`apps/mobile/AGENTS.md` → Verifying). iOS needs a Mac and has no harness: say in the PR that it went unchecked.
 

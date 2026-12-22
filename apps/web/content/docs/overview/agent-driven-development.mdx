@@ -29,7 +29,7 @@ Sign-in is an emailed code, so `pnpm sign-in-code` mints one straight into the d
 
 ## Verifying a change
 
-**Static gate** — mirrors CI, run before every commit:
+**Static gate** — mirrors CI, run before every push:
 
 ```bash
 pnpm verify   # the steps are the `verify` script in package.json
@@ -61,10 +61,10 @@ One gap: avatar uploads go to Vercel Blob, which has no local emulator. Without 
 
 ## What an agent can verify
 
-| Platform           | Dev command          | Runtime-verifiable by an agent          |
-| ------------------ | -------------------- | --------------------------------------- |
+| Platform           | Dev command          | Runtime-verifiable by an agent        |
+| ------------------ | -------------------- | ------------------------------------- |
 | Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm e2e`, `pnpm smoke`    |
-| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`        |
+| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`      |
 | Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm e2e desktop-shell`    |
 | Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup`  |
 | Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm e2e mobile-todos` |
