@@ -148,6 +148,27 @@ const waitToLeave = async (applicationId: string, deadline = deadlineFromNow()) 
 
 const quoted = (value: string) => `'${value.replaceAll("'", String.raw`'\''`)}'`;
 
+const LAUNCH = "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER";
+
+const launcherActivity = async (applicationId: string) => {
+  const resolved = await shell(`cmd package resolve-activity --brief ${LAUNCH} ${applicationId}`);
+  const activity = resolved.split("\n").at(-1)?.trim();
+
+  if (activity === undefined || !activity.startsWith(`${applicationId}/`)) {
+    throw new Error(`${applicationId} has no activity to launch`);
+  }
+
+  return activity;
+};
+
+const startActivity = async (intent: string) => {
+  const said = await shell(`am start -W ${intent}`);
+
+  if (/^Error/mu.test(said)) {
+    throw new Error("Android could not start the app");
+  }
+};
+
 /**
  * Builds the release app under an id of its own and installs it on the device adb reaches, wired to
  * the dev server; the developer's own copy of the app is left alone.
@@ -167,15 +188,15 @@ export const installAndroidApp = async (baseUrl: string) => {
   await adb(["install", "-r", apk]);
   await adb(["reverse", `tcp:${DEVICE_PORT}`, `tcp:${port || "80"}`]);
 
+  const activity = await launcherActivity(applicationId);
+
   const start = async () => {
-    await shell(
-      `am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER ${applicationId}`,
-    );
+    await startActivity(`-n ${activity}`);
   };
 
   const app = {
     follow: async (link) => {
-      await shell(`am start -W -a android.intent.action.VIEW -d ${quoted(link)} ${applicationId}`);
+      await startActivity(`-a android.intent.action.VIEW -d ${quoted(link)} ${applicationId}`);
     },
     leave: async () => await waitToLeave(applicationId),
     restart: async () => {
