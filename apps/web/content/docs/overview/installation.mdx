@@ -1,7 +1,7 @@
 ---
 title: "Installation"
 description: "Prerequisites and the commands that take a fresh clone to a running local app"
-modified: 2026-12-21
+modified: 2026-12-22
 ---
 
 Get Init running locally in a few minutes.
@@ -43,7 +43,6 @@ Fill in as needed:
 
 - `POSTGRES_URL` - leave it out for local dev: `pnpm db:start` writes it into `.env.database`, which wins over `.env`
 - `BETTER_AUTH_SECRET` - generate with `openssl rand -base64 32`
-- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` - only for GitHub login
 - `BLOB_READ_WRITE_TOKEN` - only for avatar uploads (Vercel Blob). There's no local emulator, so leave it unset offline: the avatar route returns 501 with a pointer and the rest of the app is unaffected.
 
 ### 4. Database Setup

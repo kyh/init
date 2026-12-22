@@ -29,8 +29,8 @@
     "smoke": "dotenv -e .env.database -e .env -- node --test scripts/smoke.test.ts",
     "bootstrap": "node scripts/bootstrap.ts",
     "cli": "pnpm --silent -F @repo/cli build >/dev/null && node apps/cli/dist/init-cli.js",
-    "emulate": "npx emulate@0.14.0 --service github",
-    "prove": "dotenv -e .env.database -e .env -- node scripts/prove/prove.ts"
+    "prove": "dotenv -e .env.database -e .env -- node scripts/prove/prove.ts",
+    "prove:android": "node scripts/prove/android-emulator.ts"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.1",

@@ -320,10 +320,6 @@ const checkAgentTooling = () => {
     `  ${DIM}○ Workflow skills and a browser agent install at user level${RESET} ` +
       "(recommendations: .agents/skills/practices-development/SKILL.md)",
   );
-
-  if (fileExists("emulate.config.yaml")) {
-    console.log("  ✓ emulate.config.yaml present (run 'pnpm emulate' for offline GitHub OAuth)");
-  }
 };
 
 const main = async () => {

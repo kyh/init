@@ -19,7 +19,7 @@ Liveness: `curl -s localhost:3000/api/health` → `{"status":"ok"}`.
 
 ## Fresh clone & remote sessions
 
-Everything an agent needs is committed — all config, the `practices-*` skills (`.agents/skills/`, linked from `.claude/skills/`), and `emulate.config.yaml`. Personal tooling (workflow skills, a browser agent) installs at user level, not here: the `practices-development` skill lists what's recommended. Scaffold a new project, or bring up any clone, with the same two commands:
+Everything an agent needs is committed — all config and the `practices-*` skills (`.agents/skills/`, linked from `.claude/skills/`). Personal tooling (workflow skills, a browser agent) installs at user level, not here: the `practices-development` skill lists what's recommended. Scaffold a new project, or bring up any clone, with the same two commands:
 
 ```sh
 gh repo create my-app --template kyh/init --clone && cd my-app   # new project from the template
@@ -63,7 +63,7 @@ pnpm smoke            # SMOKE_URL=https://<preview>.vercel.app pnpm smoke for a 
 
 When calling better-auth from your own Node `fetch`, send an `Origin` header matching the app: Node sends `Sec-Fetch-Mode: cors`, which makes better-auth reject an Origin-less request with a 403 it doesn't log. `curl` sends neither, so it needs no such header.
 
-Evidence — drive the **real** UI (the site, the desktop shell or the extension) and keep what it showed:
+Evidence — drive the **real** UI (the site, the desktop shell, the extension or the Android app) and keep what it showed:
 
 ```sh
 pnpm prove --list         # the feature map: each flow, its route and the files behind it
@@ -74,19 +74,6 @@ Each flow starts signed in as the seeded user (or signs in itself), runs, and wr
 
 Don't stop at typecheck/tests — exercise the actual flow and observe the result.
 
-## OAuth without the internet
-
-Email codes (above) need no external service: without `RESEND_API_KEY` they land in the server log. To exercise the **GitHub** button offline, use [emulate](https://github.com/vercel-labs/emulate), a local OAuth provider (fixtures in `emulate.config.yaml`). Uncomment `NEXT_PUBLIC_GITHUB_EMULATOR_URL` in `.env` (bootstrap wrote it commented), then:
-
-```sh
-pnpm emulate     # GitHub emulator on :4000
-pnpm dev:web
-```
-
-With the var set, the shipped "Continue with GitHub" button routes through a dev-only `genericOAuth` provider aimed at the emulator — same button, no diverging prod path (unset ⇒ the real provider; see `packages/service/src/auth/auth.ts`). Open `/auth/login`, click the button, and the emulator's user-picker (octocat) completes sign-in — in the desktop shell's own window too, under `pnpm dev:desktop`.
-
-(Pure HTTP: `POST /api/auth/sign-in/social {"provider":"github"}` returns the authorize URL directly — the same flow the button triggers.)
-
 ## Platform matrix
 
 | Platform           | Dev command          | Agent-verifiable at runtime?            |
@@ -95,9 +82,9 @@ With the var set, the shipped "Continue with GitHub" button routes through a dev
 | Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web` |
 | Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`    |
 | Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup`  |
-| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device           |
+| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm prove mobile-todos` |
 
-A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/prove/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) prove runs Electron as `nobody` through `setpriv`, sandbox on. Mobile has no harness: verify with `pnpm typecheck` and `pnpm build`, and say in the PR that the runtime went unchecked.
+A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/prove/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) prove runs Electron as `nobody` through `setpriv`, sandbox on. A mobile flow builds the Android release app and drives it over adb, on any device or emulator adb reaches; `pnpm prove:android` boots one, in a cloud session too (`apps/mobile/AGENTS.md` → Verifying). iOS needs a Mac and has no harness: say in the PR that it went unchecked.
 
 ## Stack
 
@@ -152,7 +139,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 - **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: development, tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
 - **Lint is the rulebook.** `oxlint.config.ts` (ultracite presets plus `init/*` rules in `scripts/lint/init-plugin.ts`) enforces the type bans (`any`, `!`, `as`), the package walls, comments, test doubles and sleeps, env reads and the one auth call style; every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule there, not a sentence here. Make illegal states unrepresentable; a switch that names every case ends `default: return x satisfies never`. Every TypeScript file belongs to a tsconfig, or it lints with `error` types. What the config adds to the presets, and why, is in the `practices-tooling` skill.
 
-- **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, leaving GitHub (`packages/service/src/email/send-email.ts`).
+- **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, which leaves only Claude, where that is set up (`packages/service/src/email/send-email.ts`).
 - **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it; there are no migration files. `pnpm db:push-remote` prints the plan and waits for a typed `yes`, and agents are denied it. CI proves a second push is a no-op (`push:check`).
 - **Tests use real implementations.** A test sits beside its subject as `*.test.ts`; shared helpers live in `src/test-support/<name>.test-utils.ts`. A database test runs against a real, schema-pushed Postgres: gate its suite with `{ skip: dbSuiteSkip }`, call `resetDatabaseBeforeEach()`, insert rows through Drizzle and assert on what comes back and what is stored. Logic with many paths (a protocol client, a permission table) gets a `fast-check` property test against a model. See the `practices-testing` skill.
 - **Node runs the TypeScript.** Every script and test runs on plain `node` (`node file.ts`, `node --test`): no tsx, no loader, no build step. Syntax must be erasable (no enums, no parameter properties), and imports name the file (`.ts`/`.tsx`; lint enforces it everywhere but `apps/mobile`, whose Metro platform suffixes need extensionless imports).
@@ -172,7 +159,8 @@ pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
 pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
-pnpm prove <flow>     # Drive a feature on the site, desktop or extension; evidence in .evidence/ (--list, --all)
+pnpm prove <flow>     # Drive a feature on the site, desktop, extension or Android app; evidence in .evidence/ (--list, --all)
+pnpm prove:android    # Boot an Android emulator for the mobile flows (installs the SDK parts it lacks)
 pnpm build            # Build all packages
 pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
 pnpm lint             # oxlint (lint:fix to autofix)
@@ -189,7 +177,6 @@ pnpm db:seed          # Seed dev user (dev@init.local) + sample data
 pnpm sign-in-code     # Print a fresh sign-in code for dev@init.local (or the email given)
 pnpm -F @repo/db push:check   # Fail unless a second push would change nothing
 
-pnpm emulate          # Local GitHub OAuth emulator (offline auth tests)
 pnpm cli sign-in      # The command against pnpm dev:web (apps/cli; `pnpm cli --help` lists every procedure)
 pnpm -F @repo/desktop package  # Package and sign the desktop app locally (releases never run in CI)
 cd packages/ui && pnpm dlx shadcn@latest add <component>

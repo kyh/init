@@ -1,7 +1,7 @@
 ---
 title: "API"
 description: "How Init's contract-first oRPC API is structured, shared by every client, and extended"
-modified: 2026-12-21
+modified: 2026-12-22
 ---
 
 Init uses oRPC for end-to-end typesafe APIs shared by the web app, the mobile app and the command. This guide says how the API is structured, where each piece lives and how to extend it. The files it names are the source for exactly what they do; [oRPC's docs](https://orpc.dev/docs/getting-started) are the source for how oRPC works.
@@ -193,7 +193,7 @@ Branch on `code`. The contract bases declare the codes they raise with `.errors(
 
 ### Authentication
 
-Operations that need a session reference the `session` security scheme: the better-auth session cookie, obtained by signing in (`POST /api/auth/sign-in/email-otp` with a code, or GitHub sign-in in the app). It is first-party session auth - there are no API keys, OAuth clients, or scopes.
+Operations that need a session reference the `session` security scheme: the better-auth session cookie, obtained by signing in (`POST /api/auth/sign-in/email-otp` with an emailed code). It is first-party session auth - there are no API keys, OAuth clients, or scopes.
 
 ### Versioning and deprecation
 

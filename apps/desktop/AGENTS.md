@@ -8,9 +8,9 @@ A main process (`src/main`), a sandboxed preload (`src/preload`) and what the tw
 
 ## Security boundary
 
-`pinNavigation` (`window.ts`) holds every web contents the app creates: the web app's origin and the OAuth providers load in it, any other web page opens in the browser, a frame loads only an allowed origin, and no page gets a second window, a webview or a device permission. The renderer is `contextIsolation` + `sandbox`, no node.
+`pinNavigation` (`window.ts`) holds every web contents the app creates: only the web app's origin loads in it or in a frame, any other web page opens in the browser, and no page gets a second window, a webview or a device permission. The renderer is `contextIsolation` + `sandbox`, no node.
 
-The preload exposes `window.desktopBridge`, one function per command and event as Electron's context-isolation guide asks, only when the page is the web app's origin, and main answers a command only from the window's main frame on that origin, so an OAuth page gets no IPC. The web app reaches the shell only through `apps/web/src/lib/desktop-bridge.ts`, which parses every answer and event with zod: three update commands, the `update-state` event and the menu's `menu-action`.
+The preload exposes `window.desktopBridge`, one function per command and event as Electron's context-isolation guide asks, only when the page is the web app's origin, and main answers a command only from the window's main frame on that origin, so no other page gets IPC. The web app reaches the shell only through `apps/web/src/lib/desktop-bridge.ts`, which parses every answer and event with zod: three update commands, the `update-state` event and the menu's `menu-action`.
 
 ## Updates and packaging
 

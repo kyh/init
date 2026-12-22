@@ -8,6 +8,7 @@ import type { Browser, BrowserContext, Page } from "playwright-core";
 import { z } from "zod";
 
 import { chromiumPath } from "../env.ts";
+import { installAndroidApp } from "./android.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const DESKTOP_DIR = path.join(ROOT, "apps/desktop");
@@ -17,8 +18,8 @@ const DESKTOP_DEV_ORIGIN = "http://localhost:3000";
 
 const VIEWPORT = { height: 900, width: 1280 };
 
-/** Where a flow runs: the site in Chromium, the Electron shell, or the extension in Chromium. */
-export type SurfaceName = "web" | "desktop" | "extension";
+/** Where a page flow runs: the site in Chromium, the Electron shell, or the extension in Chromium. */
+export type PageSurfaceName = "web" | "desktop" | "extension";
 
 interface Surface {
   readonly page: Page;
@@ -233,6 +234,7 @@ const openExtension = async ({ clientIp, cookies, route }: OpenOptions) => {
  */
 export const surfaces = (baseUrl: string) => {
   let browser: Promise<Browser> | null = null;
+  let android: ReturnType<typeof installAndroidApp> | null = null;
   const builds = new Map<string, true>();
 
   const buildOnce = (filter: string) => {
@@ -252,7 +254,7 @@ export const surfaces = (baseUrl: string) => {
   };
 
   const open = async (
-    surface: SurfaceName,
+    surface: PageSurfaceName,
     route: string,
     cookies: readonly Cookie[] | null,
     clientIp: string,
@@ -284,7 +286,25 @@ export const surfaces = (baseUrl: string) => {
     }
   };
 
+  const openMobile = async () => {
+    android ??= installAndroidApp(baseUrl);
+
+    const installed = await android;
+
+    await installed.open();
+
+    return installed;
+  };
+
+  const uninstallMobile = async () => {
+    const installed = await android;
+
+    await installed?.uninstall();
+  };
+
   const close = async () => {
+    await Promise.allSettled([uninstallMobile()]);
+
     if (browser !== null) {
       const shared = await browser;
 
@@ -292,5 +312,5 @@ export const surfaces = (baseUrl: string) => {
     }
   };
 
-  return { close, open };
+  return { close, open, openMobile };
 };
