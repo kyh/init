@@ -5,26 +5,33 @@ import { orpc } from "#/utils/api.ts";
 
 export type Todo = RouterOutputs["todo"]["list"]["todos"][number];
 
-/** An organization's todos and every write to it; `busy(id)` is true while that row is saving. */
-export const useTodos = (slug: string) => {
+const useRefreshTodos = (slug: string) => {
   const queryClient = useQueryClient();
-  const list = useQuery(orpc.todo.list.queryOptions({ input: { slug } }));
 
-  const onSuccess = async () => {
+  return async () => {
     await queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) });
   };
+};
 
-  const create = useMutation(orpc.todo.create.mutationOptions({ onSuccess }));
+/** An organization's todos, and adding one. */
+export const useTodos = (slug: string) => {
+  const onSuccess = useRefreshTodos(slug);
+
+  return {
+    create: useMutation(orpc.todo.create.mutationOptions({ onSuccess })),
+    list: useQuery(orpc.todo.list.queryOptions({ input: { slug } })),
+  };
+};
+
+/** The writes to one todo. Each row holds its own, so rows save side by side. */
+export const useTodoWrites = (slug: string) => {
+  const onSuccess = useRefreshTodos(slug);
   const update = useMutation(orpc.todo.update.mutationOptions({ onSuccess }));
   const remove = useMutation(orpc.todo.delete.mutationOptions({ onSuccess }));
 
   return {
-    busy: (id: string) =>
-      (update.isPending && update.variables.id === id) ||
-      (remove.isPending && remove.variables.id === id),
-    create,
-    error: create.error ?? update.error ?? remove.error,
-    list,
+    busy: update.isPending || remove.isPending,
+    error: update.error ?? remove.error,
     remove,
     update,
   };

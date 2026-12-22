@@ -105,6 +105,8 @@ const CodeStep = ({ email, onBack }: { readonly email: string; readonly onBack: 
     },
   });
 
+  const verifying = verify.isPending || verify.isSuccess;
+
   const change = (next: string) => {
     setCode(next);
 
@@ -120,7 +122,7 @@ const CodeStep = ({ email, onBack }: { readonly email: string; readonly onBack: 
         <Text className="text-foreground">{email}</Text>.
       </Text>
       <CodeInput
-        disabled={verify.isPending || verify.isSuccess}
+        disabled={verifying || resend.isPending}
         invalid={verify.isError && code === ""}
         onChange={change}
         value={code}
@@ -130,9 +132,11 @@ const CodeStep = ({ email, onBack }: { readonly email: string; readonly onBack: 
         <Text className="text-muted-foreground text-center text-sm">Sent a new code.</Text>
       ) : null}
       <View className="flex-row justify-between">
-        <LinkButton onPress={onBack}>Use a different email</LinkButton>
+        <LinkButton disabled={verifying} onPress={onBack}>
+          Use a different email
+        </LinkButton>
         <LinkButton
-          disabled={resend.isPending}
+          disabled={verifying || resend.isPending}
           onPress={() => {
             verify.reset();
             resend.mutate();

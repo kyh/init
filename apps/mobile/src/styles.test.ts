@@ -21,6 +21,8 @@ const tokensAfter = (css: string, selector: RegExp) => {
 const web = await read("../../../packages/ui/src/styles/globals.css");
 const mobile = await read("styles.css");
 
+const UNUSED_ON_MOBILE = /^(?:chart|sidebar)/u;
+
 test("the tokens match the web's dark theme", () => {
   const expected = new Map([
     ...tokensAfter(web, /^:root \{/mu),
@@ -29,9 +31,12 @@ test("the tokens match the web's dark theme", () => {
 
   const actual = tokensAfter(mobile, /^:root \{/mu);
 
-  assert.ok(actual.size > 0);
-
-  for (const [name, value] of actual) {
-    assert.equal(value, expected.get(name), `--${name}`);
+  for (const name of expected.keys()) {
+    if (UNUSED_ON_MOBILE.test(name)) {
+      expected.delete(name);
+    }
   }
+
+  assert.ok(actual.size > 0);
+  assert.deepEqual(Object.fromEntries(actual), Object.fromEntries(expected));
 });

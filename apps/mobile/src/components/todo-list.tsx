@@ -6,7 +6,7 @@ import { Checkbox } from "#/components/checkbox.tsx";
 import { ConfirmDialog } from "#/components/confirm-dialog.tsx";
 import { PencilIcon, Trash2Icon } from "#/components/icon.ts";
 import { Input } from "#/components/input.tsx";
-import { useTodos } from "#/components/use-todos.ts";
+import { useTodos, useTodoWrites } from "#/components/use-todos.ts";
 import type { Todo } from "#/components/use-todos.ts";
 
 export const TodoListSkeleton = () => (
@@ -18,15 +18,21 @@ export const TodoListSkeleton = () => (
   </View>
 );
 
+const Problem = ({ error }: { readonly error: Error | null }) =>
+  error === null ? null : (
+    <Text accessibilityRole="alert" className="text-destructive text-sm">
+      {error.message}
+    </Text>
+  );
+
 interface TodoCardProps {
-  readonly busy: boolean;
-  readonly onDelete: () => void;
-  readonly onRename: (title: string, onSaved: () => void) => void;
-  readonly onToggle: () => void;
+  readonly slug: string;
   readonly todo: Todo;
 }
 
-const TodoCard = ({ busy, onDelete, onRename, onToggle, todo }: TodoCardProps) => {
+const TodoCard = ({ slug, todo }: TodoCardProps) => {
+  const { busy, error, remove, update } = useTodoWrites(slug);
+  const [deleting, setDeleting] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
 
   const stopEditing = () => {
@@ -40,7 +46,9 @@ const TodoCard = ({ busy, onDelete, onRename, onToggle, todo }: TodoCardProps) =
           checked={todo.completed}
           disabled={busy}
           label={`Mark ${todo.title} as ${todo.completed ? "incomplete" : "complete"}`}
-          onPress={onToggle}
+          onPress={() => {
+            update.mutate({ completed: !todo.completed, id: todo.id, slug });
+          }}
         />
         {draft === null ? (
           <View className="flex-1 gap-1">
@@ -68,7 +76,10 @@ const TodoCard = ({ busy, onDelete, onRename, onToggle, todo }: TodoCardProps) =
                 disabled={draft.trim() === ""}
                 loading={busy}
                 onPress={() => {
-                  onRename(draft.trim(), stopEditing);
+                  update.mutate(
+                    { id: todo.id, slug, title: draft.trim() },
+                    { onSuccess: stopEditing },
+                  );
                 }}
               >
                 Save
@@ -91,19 +102,39 @@ const TodoCard = ({ busy, onDelete, onRename, onToggle, todo }: TodoCardProps) =
           >
             <PencilIcon size={16} className="text-foreground" />
           </IconButton>
-          <IconButton disabled={busy} label={`Delete ${todo.title}`} onPress={onDelete}>
+          <IconButton
+            disabled={busy}
+            label={`Delete ${todo.title}`}
+            onPress={() => {
+              setDeleting(true);
+            }}
+          >
             <Trash2Icon size={16} className="text-foreground" />
           </IconButton>
         </View>
+      ) : null}
+      <Problem error={error} />
+      {deleting ? (
+        <ConfirmDialog
+          confirmLabel="Delete"
+          description="This action cannot be undone."
+          onCancel={() => {
+            setDeleting(false);
+          }}
+          onConfirm={() => {
+            setDeleting(false);
+            remove.mutate({ id: todo.id, slug });
+          }}
+          title={`Delete "${todo.title}"?`}
+        />
       ) : null}
     </View>
   );
 };
 
 export const TodoList = ({ slug }: { readonly slug: string }) => {
-  const { busy, create, error, list, remove, update } = useTodos(slug);
+  const { create, list } = useTodos(slug);
   const [title, setTitle] = useState("");
-  const [deleting, setDeleting] = useState<Todo | null>(null);
 
   if (list.isPending) {
     return <TodoListSkeleton />;
@@ -143,11 +174,7 @@ export const TodoList = ({ slug }: { readonly slug: string }) => {
         <Button loading={create.isPending} onPress={add}>
           Add
         </Button>
-        {error === null ? null : (
-          <Text accessibilityRole="alert" className="text-destructive text-sm">
-            {error.message}
-          </Text>
-        )}
+        <Problem error={create.error} />
       </View>
       {list.data.todos.length === 0 ? (
         <Text className="text-muted-foreground text-sm">
@@ -156,36 +183,9 @@ export const TodoList = ({ slug }: { readonly slug: string }) => {
       ) : (
         <View className="gap-3">
           {list.data.todos.map((todo) => (
-            <TodoCard
-              key={todo.id}
-              busy={busy(todo.id)}
-              onDelete={() => {
-                setDeleting(todo);
-              }}
-              onRename={(renamed, onSaved) => {
-                update.mutate({ id: todo.id, slug, title: renamed }, { onSuccess: onSaved });
-              }}
-              onToggle={() => {
-                update.mutate({ completed: !todo.completed, id: todo.id, slug });
-              }}
-              todo={todo}
-            />
+            <TodoCard key={todo.id} slug={slug} todo={todo} />
           ))}
         </View>
-      )}
-      {deleting === null ? null : (
-        <ConfirmDialog
-          confirmLabel="Delete"
-          description="This action cannot be undone."
-          onCancel={() => {
-            setDeleting(null);
-          }}
-          onConfirm={() => {
-            remove.mutate({ id: deleting.id, slug });
-            setDeleting(null);
-          }}
-          title={`Delete "${deleting.title}"?`}
-        />
       )}
     </View>
   );
