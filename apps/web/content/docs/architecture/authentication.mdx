@@ -1,23 +1,19 @@
 ---
 title: "Authentication"
 description: "better-auth with the Drizzle adapter: email and GitHub sign-in, sessions, and organizations with roles"
-modified: 2026-12-15
+modified: 2026-12-21
 ---
 
-Init uses [better-auth](https://better-auth.com) with the Drizzle adapter. One config file drives web and mobile.
+Init uses [better-auth](https://better-auth.com) with the Drizzle adapter. One config drives web, mobile and the command. This page says where each piece lives and why it is shaped that way; the code is the source for what it does, and better-auth's docs for how each plugin works.
 
 ## Overview
 
-better-auth handles:
-
-- **Email code** sign-in (`emailOTP`): one form signs in and signs up, no passwords
-- **GitHub OAuth** social login
+- **Email code** sign-in ([`emailOTP`](https://www.better-auth.com/docs/plugins/email-otp)): one form signs in and signs up, no passwords
+- **GitHub** sign-in, and an offline emulator for it in dev
 - **Sign in with Claude**, once the app has a Claude client
-- **Session management** via cookies (web) and SecureStore (mobile)
-- **Organizations** - every user gets a personal org, invites and roles included
-- **Admin** - user banning, impersonation, role management
-
-## Architecture
+- **Sessions** in cookies on the web and SecureStore on mobile
+- **Organizations**: every user gets a personal one, with invitations and roles
+- **Device sign-in** for the command, and **admin** and **Stripe** plugins
 
 ```mermaid
 graph TD
@@ -28,232 +24,31 @@ graph TD
     E --> F[Database Queries]
 ```
 
-### Key Components
+## Where it lives
 
-1. **Server config** - `packages/service/src/auth/auth.ts` defines the whole auth system
-2. **Route handler** - `apps/web/src/app/api/auth/[...all]/route.ts` mounts it
-3. **Web client** - `apps/web/src/lib/auth-client.ts`
-4. **Mobile client** - `apps/mobile/src/utils/auth.ts`
+| Piece                     | File                                                | Read it for                                                                                    |
+| ------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| The instance              | `packages/service/src/auth/auth.ts`                 | the plugins it turns on, the database hooks, lifetimes it promises (code, session, invitation) |
+| Base URL                  | `packages/service/src/auth/app-url.ts`              | `BETTER_AUTH_URL`, else the deployment's URL, else localhost                                   |
+| Client IP for rate limits | `packages/service/src/auth/client-ip.ts`            | which header is trusted, and where                                                             |
+| Route handler             | `apps/web/src/app/api/auth/[...all]/route.ts`       | how `/api/auth/*` mounts                                                                       |
+| Server-side session       | `apps/web/src/lib/auth-server.ts`                   | the per-request cached helpers server components call                                          |
+| oRPC context and guards   | `packages/service/src/orpc.ts`                      | `createORPCContext`, `requireSession`, `requireOrganization`                                   |
+| Web client                | `apps/web/src/lib/auth-client.ts`                   | client plugins, and why every call throws on failure                                           |
+| Mobile client             | `apps/mobile/src/utils/auth.ts`                     | the Expo plugin and SecureStore                                                                |
+| Sign-in form              | `apps/web/src/app/(auth)/_components/auth-form.tsx` | the two-step code form login and register share                                                |
+| Env keys                  | `packages/service/src/env.ts`, `.env.example`       | which keys exist and what an unset one turns off                                               |
 
-## Server Configuration
+## Why it is shaped this way
 
-The auth instance lives in `packages/service/src/auth/auth.ts`, built on first use by `getAuth()` so that importing the module (a build, a prerender) constructs nothing:
-
-```typescript
-// packages/service/src/auth/auth.ts
-const createAuth = () =>
-  betterAuth({
-    advanced: { ipAddress: clientIpOptionsOf(env) },
-    database: drizzleAdapter(db, {
-      provider: "pg",
-    }),
-    baseURL: APP_URL,
-    plugins: [
-      oAuthProxy({
-        currentURL: APP_URL,
-        productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
-      }),
-      expo(), // mobile support
-      emailOTP({ sendVerificationOTP }), // emailed six-digit sign-in codes
-      organization(), // multi-tenant orgs
-      admin(), // user management
-      nextCookies(), // Next.js cookie handling
-    ],
-    secret: env.BETTER_AUTH_SECRET,
-    socialProviders: {
-      github: {
-        clientId: env.GITHUB_CLIENT_ID,
-        clientSecret: env.GITHUB_CLIENT_SECRET,
-      },
-    },
-    trustedOrigins: [APP_URL, "expo://"],
-  });
-
-let instance: Auth | undefined;
-
-export const getAuth = () => {
-  instance ??= createAuth();
-
-  return instance;
-};
-```
-
-Notes:
-
-- `oAuthProxy` makes GitHub OAuth work on Vercel preview deployments - callbacks route through the production URL.
-- `emailOTP` emails a six-digit code (five minutes, three tries) and signs the address in, creating the account on first use. Its `sendVerificationOTP` sends only sign-in codes, and refuses when the deployment sends no email.
-- `nextCookies` sets session cookies from server actions and route handlers.
-- `env` is `packages/service/src/env.ts`, the one place the service reads `process.env`; a blank value reads as unset.
-- `APP_URL` (`auth/app-url.ts`) is `BETTER_AUTH_URL` when set, else the Vercel deployment's URL, else `http://localhost:$PORT`.
-- `clientIpOptionsOf` (`auth/client-ip.ts`) keys rate limits on `x-vercel-forwarded-for` on Vercel, the header Vercel sets on every request. Elsewhere better-auth's default `x-forwarded-for` applies: pin `advanced.ipAddress` to what your proxy guarantees.
-
-### Route Handler
-
-All auth endpoints mount under `/api/auth/*`:
-
-```typescript
-// apps/web/src/app/api/auth/[...all]/route.ts
-import { getAuth } from "@repo/service/auth/auth";
-import { toNextJsHandler } from "better-auth/next-js";
-
-export const { GET, POST } = toNextJsHandler(async (request) => await getAuth().handler(request));
-```
-
-### Database Hooks
-
-New users get a personal organization automatically. New sessions get an active organization:
-
-```typescript
-databaseHooks: {
-  user: {
-    create: {
-      after: async (user) => {
-        await createDefaultOrganization(user);
-      },
-    },
-  },
-  session: {
-    create: {
-      before: async (session) => {
-        return await setActiveOrganization(session);
-      },
-    },
-  },
-},
-```
-
-## Server-Side Session
-
-`apps/web/src/lib/auth-server.ts` exports cached helpers for server components:
-
-```typescript
-// Cached per-request with React cache()
-export const getSession = cache(
-  async () => await getAuth().api.getSession({ headers: await headers() }),
-);
-
-export const getOrganization = cache(async (query) =>
-  getAuth().api.getFullOrganization({ query, headers: await headers() }),
-);
-```
-
-Usage in a server component. The session is request data, so with Cache Components it's read under `<Suspense>` and the rest of the page prerenders:
-
-```tsx
-import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getSession } from "#/lib/auth-server.ts";
-
-const Welcome = async () => {
-  const session = await getSession();
-
-  if (!session) {
-    redirect("/auth/login");
-  }
-
-  return <div>Welcome {session.user.email}</div>;
-};
-
-const DashboardPage = () => (
-  <Suspense fallback={<div>Loading…</div>}>
-    <Welcome />
-  </Suspense>
-);
-```
-
-## oRPC Integration
-
-The oRPC context resolves the session from request headers:
-
-```typescript
-// packages/service/src/orpc.ts
-export const createORPCContext = async (opts: {
-  headers: Headers;
-  /** null means resolved and logged out; undefined triggers a lookup. */
-  session?: Session | null;
-}) => {
-  const session =
-    opts.session === undefined
-      ? await getAuth().api.getSession({ headers: opts.headers })
-      : opts.session;
-
-  return { db, session };
-};
-```
-
-The `requireSession` middleware guarantees a logged-in user. Routers whose contracts extend `protectedBase` apply it on the implementer - `os.<feature>.use(requireSession)` - so it runs before input validation:
-
-```typescript
-export const requireSession = base.middleware(({ context, next }) => {
-  if (!context.session?.user) {
-    throw new ORPCError("UNAUTHORIZED", {
-      message: "You must be logged in to access this resource",
-    });
-  }
-  return next({
-    context: {
-      // infers the `session` as non-nullable
-      session: { ...context.session, user: context.session.user },
-    },
-  });
-});
-```
-
-Organization membership is a layer on top: `requireOrganization` in `packages/service/src/orpc.ts` runs after `requireSession` and input validation, resolves the organization named by `input.slug` and proves the caller is a member before the handler runs - handlers get `context.organization` and `context.membership`.
-
-## Client Usage
-
-### Web
-
-```typescript
-// apps/web/src/lib/auth-client.ts
-import { adminClient, emailOTPClient, organizationClient } from "better-auth/client/plugins";
-import { createAuthClient } from "better-auth/react";
-
-export const authClient = createAuthClient({
-  plugins: [adminClient(), emailOTPClient(), organizationClient()],
-});
-```
-
-Sign in, sign up, and OAuth from any client component:
-
-```typescript
-import { authClient } from "#/lib/auth-client.ts";
-
-// Email code: send it, then sign in with it (signs up a new address)
-await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
-await authClient.signIn.emailOtp({ email, otp, name });
-
-// GitHub OAuth
-await authClient.signIn.social({ provider: "github", callbackURL: "/dashboard" });
-
-// Session hook
-const { data: session } = authClient.useSession();
-```
-
-The auth pages live in `apps/web/src/app/(auth)/` - login and register, both the same two-step code form. The shared form is `apps/web/src/app/(auth)/_components/auth-form.tsx`.
-
-### Mobile
-
-The Expo client stores sessions in SecureStore:
-
-```typescript
-// apps/mobile/src/utils/auth.ts
-import * as SecureStore from "expo-secure-store";
-import { expoClient } from "@better-auth/expo/client";
-import { createAuthClient } from "better-auth/react";
-
-export const authClient = createAuthClient({
-  baseURL: getBaseUrl(),
-  plugins: [
-    expoClient({
-      scheme: "expo",
-      storagePrefix: "expo",
-      storage: SecureStore,
-    }),
-  ],
-});
-```
+- **Built on first use.** `getAuth()` constructs the instance the first time it is called, so importing server code (a build, a prerender) constructs nothing. Never keep a module-level instance.
+- **Personal organization on sign-up.** A `user.create.after` hook gives every new user an organization, and a `session.create.before` hook sets the active one, so every session lands in an organization.
+- **Preview deployments.** `oAuthProxy` routes OAuth callbacks through the production URL, so GitHub sign-in works on Vercel previews.
+- **Email off means codes off in production.** `sendVerificationOTP` sends only sign-in codes, and a production deployment without email refuses them rather than log them (`packages/service/src/email/send-email.ts`).
+- **One call style on the client.** The web client is created with `fetchOptions: { throw: true }`: every call returns data or throws, and `authFailureOf` reads the server's message. Lint rejects per-call `fetchOptions`.
+- **Session as request data.** Under Cache Components, read `getSession()` inside `<Suspense>` so the rest of the page prerenders ([Queries → Rendering](/docs/build/queries)).
+- **Guards run in order.** `requireSession` runs on the implementer, before input validation; `requireOrganization` runs after it, resolves `input.slug` and proves membership, so handlers get `context.organization` and `context.membership` ([API](/docs/architecture/api)).
+- **Client IP.** On Vercel, rate limits key on `x-vercel-forwarded-for`; elsewhere better-auth's default applies, so pin `advanced.ipAddress` to what your proxy guarantees.
 
 ## Command sign-in (device code)
 
@@ -285,21 +80,6 @@ stateDiagram-v2
 
 `apps/cli/src/device-sign-in.test.ts` checks the polling against a model of this chart over a thousand random runs of answers, and fails if a code the command handles is missing from it.
 
-## Environment Variables
-
-```
-# Generate with `openssl rand -base64 32`
-BETTER_AUTH_SECRET=your-secret
-
-# GitHub OAuth app (https://github.com/settings/developers)
-GITHUB_CLIENT_ID=your-client-id
-GITHUB_CLIENT_SECRET=your-client-secret
-
-# Claude OAuth app (https://platform.claude.com/customers/oauth-apps)
-CLAUDE_CLIENT_ID=clid_...
-CLAUDE_CLIENT_SECRET=your-client-secret
-```
-
 ## Sign in with Claude
 
 [Sign in with Claude](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude) lets a person sign up or sign in with their Claude account. Anthropic is the OpenID provider; the app receives the name and email address the person approves, never their Claude credentials. The login page shows Claude's own button only when both keys are set.
@@ -315,40 +95,21 @@ To turn it on:
 
 ## Customization
 
-### Adding OAuth Providers
+### Adding a sign-in provider
 
-Add to `socialProviders` in `packages/service/src/auth/auth.ts`:
+Follow better-auth's page for the provider ([social providers](https://www.better-auth.com/docs/concepts/oauth)) and add it beside `github` in `auth.ts`. Its keys go in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together: lint rejects `process.env` outside an `env.ts`, and `env.test.ts` fails if the three disagree.
 
-```typescript
-socialProviders: {
-  github: { ... },
-  google: {
-    clientId: env.GOOGLE_CLIENT_ID ?? "",
-    clientSecret: env.GOOGLE_CLIENT_SECRET ?? "",
-  },
-},
-```
+### Schema changes
 
-Declare both keys in the schema in `packages/service/src/env.ts` (and `turbo.json` `globalEnv`, `.env.example`): lint rejects `process.env` outside an `env.ts`. Then call `authClient.signIn.social({ provider: "google" })`.
+The auth tables in `packages/db/src/drizzle-schema-auth.ts` are maintained by hand; the warning at its top says what a CLI regeneration would drop. After changing plugins, compare the tables against [better-auth's schema for each plugin](https://www.better-auth.com/docs/concepts/database), keep every table on `pgTable.withRLS`, and run `pnpm db:push`.
 
-### Schema Changes
-
-Auth tables are generated. After changing plugins, regenerate:
-
-```bash
-cd packages/db && pnpm generate:auth-schema
-```
-
-Then declare each table through `pgTable.withRLS` again (see the note in `packages/db/src/drizzle-schema-auth.ts`) and run `pnpm db:push`.
-
-## Security Notes
+## Security notes
 
 - Validate all inputs with Zod at oRPC boundaries
-- Authorization lives in oRPC procedures, not the database - always check org membership in routers
-- Never commit secrets; use different GitHub OAuth apps for dev and prod
+- Authorization lives in oRPC procedures, not the database: always check organization membership in routers
+- Never commit secrets; use separate OAuth apps for dev and prod
 
-## Next Steps
+## Next steps
 
-1. **Database setup** - Learn about [database architecture](/docs/architecture/database)
-2. **API development** - Build [oRPC procedures](/docs/architecture/api)
-3. **Social auth** - Add more OAuth providers
+1. [Database architecture](/docs/architecture/database)
+2. [oRPC procedures](/docs/architecture/api)

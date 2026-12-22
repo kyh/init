@@ -59,8 +59,8 @@ const Page = () => (
           <div className="flex h-full flex-col gap-6 p-8">
             <div>Drive</div>
             <div className="text-muted-foreground space-y-3">
-              <p>Your agent opens the real web app and clicks through the actual UI.</p>
-              <p className="font-mono text-sm">agent-browser open</p>
+              <p>Your agent clicks through the real web app and keeps screenshots as proof.</p>
+              <p className="font-mono text-sm">pnpm prove todos</p>
             </div>
           </div>
           <div className="flex h-full flex-col gap-6 p-8">

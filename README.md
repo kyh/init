@@ -11,7 +11,7 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 
 ## Getting Started
 
-**Prerequisites**: [Node.js 26](https://nodejs.org), [pnpm 12](https://pnpm.io), macOS on Apple silicon or Linux for the local database (the Supabase CLI runs Postgres natively)
+**Prerequisites**: [pnpm](https://pnpm.io/installation) at the version `packageManager` names in `package.json` (pnpm installs the Node that `devEngines.runtime` names), and a platform the Supabase CLI's [native runtime](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) supports, for the local database
 
 ```sh
 pnpm install
@@ -28,6 +28,7 @@ apps/
   mobile/      # Expo/React Native mobile app
   extension/   # WXT Chrome extension
   desktop/     # Electron desktop app
+  cli/         # The init-cli command: the contract's procedures from a shell
 packages/
   permissions/ # Client-safe auth helpers: role permissions, slugify
   contract/    # oRPC contract shared by server and clients
@@ -50,22 +51,7 @@ packages/
 
 ## Scripts
 
-| Command                         | Description                                    |
-| ------------------------------- | ---------------------------------------------- |
-| `pnpm dev`                      | Run all apps                                   |
-| `pnpm dev:web`                  | Run Next.js only                               |
-| `pnpm dev:mobile`               | Run Expo only                                  |
-| `pnpm dev:extension`            | Run Chrome extension only                      |
-| `pnpm dev:desktop`              | Run the desktop app, with the web app it opens |
-| `pnpm build`                    | Build all packages                             |
-| `pnpm -F @repo/desktop package` | Bundle the desktop app (`.app`/`.dmg` on Mac)  |
-| `pnpm typecheck`                | Type check all packages (tsc)                  |
-| `pnpm lint`                     | Lint all packages (oxlint)                     |
-| `pnpm format`                   | Check formatting (oxfmt)                       |
-| `pnpm db:start`                 | Start local Postgres (Supabase)                |
-| `pnpm db:stop`                  | Stop local Postgres                            |
-| `pnpm db:push`                  | Push Drizzle schema (dev and test databases)   |
-| `pnpm db:reset`                 | Reset and push schema                          |
+Every command, and what each gate proves, is in [`AGENTS.md` → Commands](./AGENTS.md#commands). `pnpm run` lists the scripts themselves.
 
 ## License
 

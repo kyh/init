@@ -1,7 +1,7 @@
 ---
 title: "Database"
 description: "Postgres with Drizzle ORM: local Supabase in development, schema push, and authorization in oRPC"
-modified: 2026-12-15
+modified: 2026-12-21
 ---
 
 Init uses Postgres with Drizzle ORM for type-safe queries - local Supabase in development (Postgres as a native process), a Supabase project in production by default. This guide covers the setup, schema, and development workflow.
@@ -10,7 +10,7 @@ Init uses Postgres with Drizzle ORM for type-safe queries - local Supabase in de
 
 The stack:
 
-- **Postgres** - Postgres 17 from the Supabase CLI locally, a Supabase project (or any Postgres) in production
+- **Postgres** - from the Supabase CLI locally (the major `packages/db/supabase/config.toml` names), a Supabase project (or any Postgres) in production
 - **Drizzle ORM** - Type-safe queries over postgres.js
 - **drizzle-kit push** - Schema sync, no migration files
 - **RLS deny-by-default** - Authorization lives in oRPC, not the database
@@ -29,36 +29,7 @@ graph TB
 
 ## Client
 
-One server-side client, shared by the API and better-auth:
-
-```typescript
-// packages/db/src/drizzle-client.ts
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-
-import { relations } from "./drizzle-relations.ts";
-import { postgresUrl } from "./env.ts";
-
-const client = postgres(
-  // Locally `pnpm db:start` writes POSTGRES_URL; the fallback only lets code that
-  // never queries (a build, a unit test) import this
-  postgresUrl() ?? "postgresql://postgres:postgres@127.0.0.1:1/postgres",
-  {
-    // A serverless instance releases its pooler slots once idle
-    idle_timeout: 10,
-    max: 10,
-    // POSTGRES_URL is the pooled URL in production, and transaction-mode
-    // poolers do not support server-side prepared statements
-    prepare: false,
-  },
-);
-
-export const db = drizzle({ client, relations });
-
-export type Db = typeof db;
-export type DbTransaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
-export type DbExecutor = Db | DbTransaction; // what a query helper takes
-```
+One server-side client, shared by the API and better-auth: `packages/db/src/drizzle-client.ts`. It is postgres.js with `prepare: false`, because production's `POSTGRES_URL` is a transaction-mode pooler, and a small capped pool that a serverless instance releases when idle. Its comments say why each option is set; [postgres.js](https://github.com/porsager/postgres) documents them.
 
 `POSTGRES_URL` is the only connection env var the app reads; locally, `pnpm db:start` writes it into `.env.database`. `drizzle-kit` alone prefers `POSTGRES_URL_NON_POOLING` when set.
 
@@ -68,70 +39,25 @@ Two schema files and one relation graph:
 
 - `packages/db/src/drizzle-relations.ts` - `defineRelations` over both schema files; it powers `db.query.*` and is how the better-auth adapter finds its tables
 - `packages/db/src/drizzle-schema.ts` - application tables (`waitlist`, `todo`)
-- `packages/db/src/drizzle-schema-auth.ts` - better-auth generated tables (`user`, `session`, `account`, `verification`, `organization`, `member`, `invitation`)
+- `packages/db/src/drizzle-schema-auth.ts` - better-auth's tables, maintained by hand (the warning at its top says why)
 
 ### Application Tables
 
-```typescript
-// packages/db/src/drizzle-schema.ts
-// Unnamed columns take snake_case SQL names from this creator (organizationId -> organization_id)
-const pgTable = pgTableCreator((name) => name, "snake_case");
-
-export const waitlist = pgTable.withRLS("waitlist", (t) => ({
-  id: t.uuid().notNull().primaryKey().defaultRandom(),
-  userId: t.text().references(() => user.id, { onDelete: "set null" }),
-  source: t.text(),
-  email: t.text().notNull().unique(),
-}));
-
-export const todo = pgTable.withRLS(
-  "todo",
-  (t) => ({
-    id: t.uuid().notNull().primaryKey().defaultRandom(),
-    organizationId: t
-      .text()
-      .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
-    title: t.text().notNull(),
-    description: t.text(),
-    completed: t.boolean().notNull().default(false),
-    createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-  }),
-  (table) => [index("todo_organization_id_idx").on(table.organizationId)],
-);
-```
+`waitlist` and `todo` in `packages/db/src/drizzle-schema.ts` are the two templates: [Data Modelling](/docs/build/database) walks through the choices each one makes. Unnamed columns take snake_case SQL names from the file's `pgTableCreator`.
 
 ### Row Level Security
 
 Every table is declared through `pgTable.withRLS` with no policies - deny by default. The app never hands Postgres to untrusted clients, so it's defense in depth rather than the primary control: it means a connection made with a non-owner role reads nothing by default. That includes Supabase's Data API, which serves the `public` schema to the `anon` and `authenticated` roles while it's on; the app doesn't use it, so turn it off ([Deployment](/docs/launch/deployment#database-supabase)). Authorization lives in oRPC. The server's Drizzle connection is unaffected: the table owner bypasses RLS.
 
-If you regenerate the auth schema, declare every table through `pgTable.withRLS` again.
+The auth tables follow the same rule; keep it when you edit them.
 
 ### Auth Tables
 
-Generated from the better-auth config - don't hand-edit:
-
-```bash
-cd packages/db && pnpm generate:auth-schema
-```
+Hand-maintained: after changing better-auth plugins, compare `drizzle-schema-auth.ts` against [better-auth's schema for each plugin](https://www.better-auth.com/docs/concepts/database) and push.
 
 ## Configuration
 
-```typescript
-// packages/db/drizzle.config.ts
-export default {
-  schema: ["./src/drizzle-schema-auth.ts", "./src/drizzle-schema.ts"],
-  out: "./drizzle",
-  dialect: "postgresql",
-  dbCredentials: {
-    // POSTGRES_URL_NON_POOLING ?? POSTGRES_URL - drizzle-kit needs a direct connection.
-    // lock_timeout=5s: a push that cannot take its lock fails instead of queueing queries behind it
-    url: withLockTimeout(url),
-  },
-  schemaFilter: ["public"],
-} satisfies Config;
-```
+`packages/db/drizzle.config.ts`: both schema files, the `public` schema only, and a direct connection (`POSTGRES_URL_NON_POOLING` when set) with a short `lock_timeout`, so a push that can't take its lock fails instead of queueing queries behind it.
 
 ## Development Workflow
 
@@ -143,7 +69,7 @@ pnpm db:stop          # Stop local Postgres
 pnpm db:push          # Push schema to the local dev and test databases
 pnpm db:push-remote   # Print the plan for production (.env.production.local), push once you type yes
 pnpm -F @repo/db push:check  # Fail unless a second push would change nothing
-pnpm db:reset         # Reset local database, then push schema
+pnpm db:reset         # Reset local database, push the schema, re-seed
 ```
 
 ### Adding a Table
@@ -178,41 +104,11 @@ Types flow automatically - no codegen step.
 
 ## Query Patterns
 
-```typescript
-// Relational query
-const todos = await db.query.todo.findMany({
-  where: { organizationId: organization.id },
-  orderBy: { createdAt: "desc" },
-});
-
-// Insert
-const [created] = await db.insert(todo).values({ organizationId, title }).returning();
-
-// Update
-await db
-  .update(todo)
-  .set({ completed: true, updatedAt: new Date() })
-  .where(and(eq(todo.id, id), eq(todo.organizationId, organizationId)));
-
-// Delete
-await db.delete(todo).where(eq(todo.id, id));
-
-// Upsert-ish: ignore conflicts
-await db.insert(waitlist).values(input).onConflictDoNothing({ target: waitlist.email });
-```
-
-Infer types from the schema:
-
-```typescript
-import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
-
-type Todo = InferSelectModel<typeof todo>;
-type NewTodo = InferInsertModel<typeof todo>;
-```
+`packages/service/src/todo/todo-router.ts` is the working reference: a relational `db.query.todo.findMany`, insert with `.returning()`, update and delete scoped by both `id` and `organizationId`. `waitlist-router.ts` shows `onConflictDoNothing`. Drizzle's own pages cover each call: [relational queries](https://orm.drizzle.team/docs/rqb-v2), [insert](https://orm.drizzle.team/docs/insert), [update](https://orm.drizzle.team/docs/update), [delete](https://orm.drizzle.team/docs/delete). Types come from the schema (`$inferSelect`, `$inferInsert`), never by hand.
 
 ## Local Postgres
 
-Local Supabase, from the Supabase CLI that `pnpm install` brings in. `packages/db/supabase/config.toml` turns on its stack backend (`[experimental] stack`, CLI 2.119+), whose native runtime runs Postgres as a plain process on macOS 14+ (Apple silicon) and Linux (glibc 2.35+). The config runs Postgres alone: the app uses none of Supabase's other services.
+Local Supabase, from the Supabase CLI that `pnpm install` brings in. `packages/db/supabase/config.toml` turns on its stack backend, whose native runtime runs Postgres as a plain process ([Docker and native runtimes](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) says which CLI and platforms support it). The config runs Postgres alone: the app uses none of Supabase's other services.
 
 ```bash
 pnpm db:start      # Start this branch's database; write its URL, and the test database's, into .env.database
@@ -222,11 +118,11 @@ pnpm -F db status  # What the CLI is running for this checkout
 pnpm -F db studio  # Drizzle Studio, to browse data
 ```
 
-The CLI keeps one database per checkout **and git branch**, each with its own port from 20000 up, so clones, worktrees and parallel agents never share data or fight over a port. That's why the config pins no port: a pinned one makes a second branch's database fail to bind. `pnpm db:start` is two stock CLI calls: `supabase start --runtime native`, then `supabase status --env --override-name DB_URL=POSTGRES_URL` into `.env.database`, which the `with-env` scripts load before `.env`. A branch you haven't used before starts empty - `pnpm db:push && pnpm db:seed` there.
+The CLI keeps one database per checkout **and git branch**, each on its own port, so clones, worktrees and parallel agents never share data or fight over a port. That's why the config pins no port: a pinned one makes a second branch's database fail to bind. `pnpm db:start` is stock CLI calls (the `start` script in `packages/db/package.json`): start the native runtime, then write its URL, and the test database's, into `.env.database`, which the `with-env` scripts load before `.env`. A branch you haven't used before starts empty - `pnpm db:push && pnpm db:seed` there.
 
 - The first start downloads Postgres (~400 MB, cached in `~/.supabase/cache`); later starts take seconds.
 - Postgres refuses to run as root. Cloud sessions run as root, so the SessionStart hook in `.claude/settings.json` creates a `supabase-postgres` system user and exports `SUPABASE_NATIVE_POSTGRES_USER` for the session; elsewhere as root, the CLI's error says how.
-- Intel Macs and Windows aren't supported: the native runtime needs Apple silicon or Linux.
+- Platforms the native runtime doesn't support can't run the local database: see [Docker and native runtimes](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes), or point `POSTGRES_URL` at a hosted Postgres.
 - Keep `major_version` in `config.toml` the same as production's (`SHOW server_version;`).
 
 ## Best Practices
@@ -234,14 +130,14 @@ The CLI keeps one database per checkout **and git branch**, each with its own po
 - **Scope by organization** - Multi-tenant tables reference `organization.id` and get an index on it
 - **Check membership in oRPC** - RLS won't save you; procedures must verify org access
 - **Use relational queries** - `db.query.x.findMany({ with })` beats N+1s
-- **Let the pooler pool** - Don't tune postgres.js connection counts; the pooler handles it
+- **Let the pooler pool** - Keep the client's pool small; production's pooler does the pooling
 
 ## Troubleshooting
 
 **Connection errors**
 
 ```bash
-pnpm db:start       # Start this branch's database and point .env at it
+pnpm db:start       # Start this branch's database and point .env.database at it
 pnpm -F db status   # What is running for this checkout?
 ```
 

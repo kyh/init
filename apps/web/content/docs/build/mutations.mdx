@@ -1,30 +1,14 @@
 ---
 title: "Data Mutations"
 description: "Write through oRPC procedures with Zod validation, organization checks and targeted TanStack Query invalidation"
-modified: 2026-12-15
+modified: 2026-12-21
 ---
 
 Writes go through oRPC procedures: Zod validates, `requireOrganization` proves org membership, TanStack Query refreshes the cache. The todo list and waitlist form are the two reference implementations.
 
 ## Server Side
 
-Every mutation is a contract with a Zod input (`packages/contract/src/todo/todo-contract.ts`), implemented with an ownership check:
-
-```typescript
-// packages/service/src/todo/todo-router.ts
-create: authed.create.use(requireOrganization) // authed = os.todo.use(requireSession).handler(async ({ context, input }) => {
-  const [createdTodo] = await context.db
-    .insert(todo)
-    .values({ organizationId: context.organization.id, title: input.title })
-    .returning();
-
-  if (!createdTodo) {
-    throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "Todo was not created" });
-  }
-
-  return { todo: createdTodo };
-}),
-```
+Every mutation is a contract with a Zod input (`packages/contract/src/todo/todo-contract.ts`), implemented with an ownership check. Read `create`, `update` and `delete` in `packages/service/src/todo/todo-router.ts` beside the rules below.
 
 Rules the todo router demonstrates:
 
@@ -218,15 +202,7 @@ The server still validates - client-side is UX, server-side is the guarantee.
 
 ## Idempotent Writes
 
-For writes that may repeat (signups, upserts), absorb the conflict instead of erroring:
-
-```typescript
-// packages/service/src/waitlist/waitlist-router.ts
-await context.db
-  .insert(waitlist)
-  .values({ ...input })
-  .onConflictDoNothing({ target: waitlist.email });
-```
+For writes that may repeat (signups, upserts), absorb the conflict instead of erroring: `join` in `packages/service/src/waitlist/waitlist-router.ts` inserts with Drizzle's [`onConflictDoNothing`](https://orm.drizzle.team/docs/insert#on-conflict-do-nothing) on the unique `email`.
 
 ## Next Steps
 

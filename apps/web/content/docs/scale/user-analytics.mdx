@@ -1,14 +1,14 @@
 ---
 title: "User Analytics"
 description: "Init ships no analytics by design: how Vercel Analytics, PostHog and others slot in when you need them"
-modified: 2026-10-27
+modified: 2026-12-21
 ---
 
 Init ships no analytics - by design. Pick a tool when you have users; here's how the pieces slot in.
 
 ## Start: Vercel Analytics
 
-Zero-config traffic and Web Vitals if you deploy to Vercel:
+Zero-config traffic and Web Vitals if you deploy to Vercel ([quickstart](https://vercel.com/docs/analytics/quickstart)):
 
 ```bash
 pnpm -F @repo/web add @vercel/analytics
@@ -26,7 +26,7 @@ Covers "is anyone visiting" and "is it fast". It won't tell you what users do.
 
 ## Product Analytics: PostHog
 
-When you need funnels, retention, and feature usage:
+When you need funnels, retention, and feature usage ([PostHog's Next.js guide](https://posthog.com/docs/libraries/next-js)):
 
 ```bash
 pnpm -F @repo/web add posthog-js
@@ -70,7 +70,7 @@ const handler = new RPCHandler(appRouter, {
       // capture(context.session?.user.id, path.join("."))
       return result;
     },
-    // ...the existing onError interceptor
+    logUnexpectedErrors, // already there
   ],
 });
 ```
@@ -82,7 +82,7 @@ Keep it fire-and-forget - analytics must never fail a request.
 ## Privacy
 
 - Track ids, not emails - `user.id` is enough to join against your database later
-- `robots.txt` already declares AI-usage signals (`Content-Signal`); add a privacy policy before adding trackers
+- Update the privacy policy (`apps/web/content/pages/privacy.mdx`) in the same change that adds a tracker: it says what the code does, and today it says there are none
 - EU users? Prefer server-side capture or a cookieless config
 
 ## Next Steps

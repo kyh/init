@@ -34,8 +34,43 @@ const openHydrated = async (page: Page, url: string) => {
 
 const DASHBOARD = "apps/web/src/app/(dashboard)/dashboard/[slug]";
 
+const AUTH_FORM = "apps/web/src/app/(auth)/_components/auth-form.tsx";
+
+const signInThroughForm = async (page: Page, email: string) => {
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  const sent = await see(page, "We sent a");
+  await page.locator("input[autocomplete='one-time-code']").fill(mintSignInCode(email));
+
+  return sent;
+};
+
 /** Every flow `pnpm prove` can drive, by name. `pnpm prove --list` prints this map. */
 export const FLOWS = {
+  "account-profile": {
+    files: ["apps/web/src/app/(dashboard)/dashboard/account/_components/profile-form.tsx"],
+    route: "/dashboard/account",
+    run: async ({ baseUrl, page, stamp }) => {
+      await openHydrated(page, `${baseUrl}/dashboard/account`);
+      await page.getByRole("textbox", { name: "Name" }).fill(`Proved ${stamp}`);
+      await page.getByRole("button", { name: "Update Profile" }).click();
+
+      return [await see(page, "Profile successfully updated")];
+    },
+    signsInItself: false,
+    summary: "Change your display name from the account page",
+  },
+  billing: {
+    files: [`${DASHBOARD}/billing/page.tsx`, `${DASHBOARD}/billing/_components/billing-plan.tsx`],
+    route: "/dashboard/<slug>/billing",
+    run: async ({ baseUrl, page, slug }) => {
+      await openHydrated(page, `${baseUrl}/dashboard/${slug}/billing`);
+
+      return [await see(page, "Upgrade to Pro")];
+    },
+    signsInItself: false,
+    summary: "See the plan and the owner's upgrade button (checkout itself needs Stripe keys)",
+  },
   "device-approve": {
     files: [
       "apps/web/src/app/(auth)/auth/device/_components/device-form.tsx",
@@ -59,6 +94,38 @@ export const FLOWS = {
     },
     signsInItself: false,
     summary: "Approve a command's sign-in code on the site",
+  },
+  "invitation-accept": {
+    files: [
+      "apps/web/src/app/(auth)/auth/invitation/[id]/page.tsx",
+      "apps/web/src/app/(auth)/auth/invitation/[id]/_components/invitation-actions.tsx",
+      AUTH_FORM,
+    ],
+    route: "/auth/invitation/<id>",
+    run: async ({ baseUrl, page, stamp }) => {
+      const email = `joiner-${stamp}@example.com`;
+
+      const response = await page.request.post(`${baseUrl}/api/auth/organization/invite-member`, {
+        data: { email, role: "member" },
+        headers: { origin: baseUrl },
+      });
+
+      if (!response.ok()) {
+        throw new Error(`invite failed: HTTP ${response.status()} ${await response.text()}`);
+      }
+
+      const { id } = z.object({ id: z.string() }).parse(await response.json());
+
+      await page.context().clearCookies();
+      await openHydrated(page, `${baseUrl}/auth/invitation/${id}`);
+      const sent = await signInThroughForm(page, email);
+      const invited = await see(page, "Join ");
+      await page.getByRole("button", { name: "Accept invitation" }).click();
+
+      return [sent, invited, await see(page, "Invitation accepted")];
+    },
+    signsInItself: false,
+    summary: "Open an invitation signed out, sign in as the invitee and accept it",
   },
   "members-invite": {
     files: [
@@ -100,24 +167,57 @@ export const FLOWS = {
     signsInItself: false,
     summary: "Rename the organization from its settings",
   },
+  register: {
+    files: ["apps/web/src/app/(auth)/auth/register/page.tsx", AUTH_FORM],
+    route: "/auth/register",
+    run: async ({ baseUrl, page, stamp }) => {
+      await openHydrated(page, `${baseUrl}/auth/register`);
+      const sent = await signInThroughForm(page, `newcomer-${stamp}@example.com`);
+      await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
+
+      return [sent, await see(page, "You haven't created any todos yet")];
+    },
+    signsInItself: true,
+    summary: "Sign up a new address with a code and land in its own empty organization",
+  },
   "sign-in": {
-    files: [
-      "apps/web/src/app/(auth)/_components/auth-form.tsx",
-      "packages/ui/src/components/otp-input.tsx",
-    ],
+    files: [AUTH_FORM, "packages/ui/src/components/otp-input.tsx"],
     route: "/auth/login",
     run: async ({ baseUrl, page }) => {
       await openHydrated(page, `${baseUrl}/auth/login`);
-      await page.getByRole("textbox", { name: "Email" }).fill(SEEDED_EMAIL);
-      await page.getByRole("button", { name: "Continue with email" }).click();
-      const sent = await see(page, "We sent a");
-      await page.locator("input[autocomplete='one-time-code']").fill(mintSignInCode(SEEDED_EMAIL));
+      const sent = await signInThroughForm(page, SEEDED_EMAIL);
       await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
 
       return [sent, await see(page, "Read AGENTS.md")];
     },
     signsInItself: true,
     summary: "Sign in with an emailed code and land on the seeded todos",
+  },
+  "todo-finish": {
+    files: [
+      `${DASHBOARD}/(home)/_components/todo-list.tsx`,
+      `${DASHBOARD}/(home)/_components/use-todos.ts`,
+    ],
+    route: "/dashboard/<slug>",
+    run: async ({ baseUrl, page, slug, stamp }) => {
+      const title = `Finish ${stamp}`;
+
+      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+      await page.getByRole("textbox", { name: "Todo title" }).fill(title);
+      await page.getByRole("button", { exact: true, name: "Add" }).click();
+      await see(page, title);
+      const row = page.getByRole("listitem").filter({ hasText: title });
+
+      await row.getByRole("checkbox", { name: "Mark todo as complete" }).click();
+      const completed = "Mark todo as incomplete";
+      await row.getByRole("checkbox", { name: completed }).waitFor({ timeout: SEEN_WITHIN_MS });
+      await page.getByRole("button", { name: `Delete ${title}` }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+
+      return [completed, await see(page, "Todo deleted")];
+    },
+    signsInItself: false,
+    summary: "Complete a todo, then delete it after confirming",
   },
   todos: {
     files: [

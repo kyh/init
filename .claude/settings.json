@@ -8,9 +8,9 @@
       "Bash(pnpm db:seed *)",
       "Bash(pnpm verify *)",
       "Bash(pnpm smoke *)",
+      "Bash(pnpm prove *)",
       "Bash(pnpm sign-in-code *)",
-      "Bash(pnpm emulate *)",
-      "Bash(agent-browser *)"
+      "Bash(pnpm emulate *)"
     ],
     "deny": ["Bash(*push-remote*)", "Bash(*push:remote*)", "Read(.env.production*)"]
   },

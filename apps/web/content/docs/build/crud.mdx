@@ -1,10 +1,10 @@
 ---
 title: "CRUD"
 description: "Add a complete feature, from database table to oRPC router to UI, following the todo reference implementation"
-modified: 2026-10-27
+modified: 2026-12-21
 ---
 
-Add a complete feature to Init: database table → API router → UI. The todo feature is the reference implementation - this guide builds a `post` feature the same way. Copy the pattern, rename the nouns.
+Add a complete feature to Init: database table → API router → UI. The todo feature is the reference implementation, and the source of truth when this page and it disagree - this guide builds a `post` feature the same way. Copy the pattern, rename the nouns.
 
 The full path touches four packages:
 
@@ -207,8 +207,8 @@ import { Suspense } from "react";
 
 import { PageHeader } from "#/components/header.tsx";
 import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
-import { resolveOrganizationPage } from "../_components/organization-page";
-import { PostList } from "./_components/post-list";
+import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { PostList } from "./_components/post-list.tsx";
 
 const Posts = async ({ params }: Pick<PageProps<"/dashboard/[slug]/posts">, "params">) => {
   // Redirects a signed-out visitor to login, back to this page afterwards
@@ -322,6 +322,14 @@ pnpm -F @repo/service test
 
 The first suite needs no database and runs everywhere. The second runs against the database `TEST_POSTGRES_URL` names, emptied before each test, and is reported skipped without one. `todo-router.test.ts` covers tenant scoping, updates and missing rows the same way; `auth/orpc-middleware.test.ts` covers missing organizations and non-members.
 
+## 9. Prove It
+
+Types and router tests don't show the page works. Add a flow beside `todos` in `scripts/prove/flows.ts` (route, files, and the words on screen that prove it), run it against `pnpm dev:web`, and cite `.evidence/<flow>/` in the PR:
+
+```bash
+pnpm prove posts
+```
+
 ## Ship It Everywhere
 
 Nothing else to do. The mobile app (`apps/mobile/src/utils/api.ts`) types its client with the same `ContractClient`, so `orpc.post.list` works there too. The extension and desktop shells open the web app itself, so they get the feature for free.
@@ -336,6 +344,7 @@ Nothing else to do. The mobile app (`apps/mobile/src/utils/api.ts`) types its cl
 - Router mounted in `root-router.ts`
 - Page prefetches; client uses `useSuspenseQuery`
 - Tests cover the unauthorized paths
+- A `pnpm prove` flow drives the page, and the PR cites its evidence
 
 ## Next Steps
 
