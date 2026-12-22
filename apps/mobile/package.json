@@ -6,7 +6,8 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "clean": "git clean -xdf .cache .expo .turbo android ios node_modules",
+    "build": "expo export --platform android --platform ios --no-bytecode && node scripts/check-bundle.ts",
+    "clean": "git clean -xdf .cache .expo .turbo android dist ios node_modules",
     "dev": "expo start",
     "dev:android": "expo start --android",
     "dev:ios": "expo start --ios",
