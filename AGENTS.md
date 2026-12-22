@@ -89,15 +89,15 @@ With the var set, the shipped "Continue with GitHub" button routes through a dev
 
 ## Platform matrix
 
-| Platform           | Dev command          | Agent-verifiable at runtime?                             |
-| ------------------ | -------------------- | -------------------------------------------------------- |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`                     |
-| Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web`                  |
-| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`, as a non-root user |
-| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup`                   |
-| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device                            |
+| Platform           | Dev command          | Agent-verifiable at runtime?            |
+| ------------------ | -------------------- | --------------------------------------- |
+| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm prove`, `pnpm smoke`    |
+| Command (CLI)      | `pnpm cli`           | **Yes** — run it against `pnpm dev:web` |
+| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm prove desktop-shell`    |
+| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm prove extension-popup`  |
+| Mobile (Expo)      | `pnpm dev:mobile`    | No — needs a simulator/device           |
 
-A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/prove/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so a container runs desktop flows as a regular user. Mobile has no harness: verify with `pnpm typecheck` and `pnpm build`, and say in the PR that the runtime went unchecked.
+A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/prove/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) prove runs Electron as `nobody` through `setpriv`, sandbox on. Mobile has no harness: verify with `pnpm typecheck` and `pnpm build`, and say in the PR that the runtime went unchecked.
 
 ## Stack
 
