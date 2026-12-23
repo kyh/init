@@ -24,7 +24,7 @@ const seed = async () => {
   const membership = await db.query.member.findFirst({ where: { userId } });
 
   if (!membership) {
-    throw new Error("dev user has no organization — the signup hook did not run");
+    throw new Error("dev user has no organization — the session hook did not run");
   }
 
   const { organizationId } = membership;

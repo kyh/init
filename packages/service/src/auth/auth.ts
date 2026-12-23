@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import type { User } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
 import { stripe } from "@better-auth/stripe";
@@ -7,8 +6,7 @@ import { COMMAND_CLIENT_ID, COMMAND_DEVICE_PATH } from "@repo/contract/command/c
 import { ac, roles, hasPermission } from "@repo/permissions";
 import { FALLBACK_ORGANIZATION_SLUG, slugify } from "@repo/permissions/slug";
 import { db } from "@repo/db/drizzle-client";
-import { session as sessionSchema, user as userSchema } from "@repo/db/drizzle-schema-auth";
-import { betterAuth, logger } from "better-auth";
+import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware, formCsrfMiddleware } from "better-auth/api";
 import {
@@ -20,7 +18,6 @@ import {
   oAuthProxy,
   organization,
 } from "better-auth/plugins";
-import { and, eq, isNull } from "drizzle-orm";
 import { Stripe } from "stripe";
 
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
@@ -63,7 +60,7 @@ const MAX_SLUG_ATTEMPTS = 3;
 const slugFor = async (baseSlug: string, attempt: number) =>
   attempt === 1 ? await generateAvailableSlug(baseSlug) : `${baseSlug}-${randomUUID().slice(0, 8)}`;
 
-const createPersonalOrganization = async (user: User, attempt = 1) => {
+const createPersonalOrganization = async (user: { id: string; name: string }, attempt = 1) => {
   const slug = await slugFor(slugify(user.name) || FALLBACK_ORGANIZATION_SLUG, attempt);
 
   try {
@@ -86,37 +83,25 @@ const createPersonalOrganization = async (user: User, attempt = 1) => {
   }
 };
 
-const createRequiredOrganization = async (user: User) => {
-  try {
-    return await createPersonalOrganization(user);
-  } catch (error) {
-    await db.delete(userSchema).where(eq(userSchema.id, user.id));
-    throw error;
+const activeOrganizationIdOf = async (userId: string) => {
+  const user = await db.query.user.findFirst({
+    where: { id: userId },
+    with: { members: { limit: 1 } },
+  });
+
+  if (!user) {
+    throw new Error(`No user ${userId} to start a session for`);
   }
-};
 
-const createDefaultOrganization = async (user: User) => {
-  const createdOrganization = await createRequiredOrganization(user);
+  const [membership] = user.members;
 
-  try {
-    await db
-      .update(sessionSchema)
-      .set({ activeOrganizationId: createdOrganization.id })
-      .where(and(eq(sessionSchema.userId, user.id), isNull(sessionSchema.activeOrganizationId)));
-  } catch (error) {
-    logger.error("Failed to set the active organization on the signup session", error);
+  if (membership) {
+    return membership.organizationId;
   }
-};
 
-const setActiveOrganization = async (session: { userId: string }) => {
-  const firstOrg = await db.query.member.findFirst({ where: { userId: session.userId } });
+  const created = await createPersonalOrganization(user);
 
-  return {
-    data: {
-      ...session,
-      activeOrganizationId: firstOrg?.organizationId,
-    },
-  };
+  return created.id;
 };
 
 // WARNING: better-auth checks no origin on a code's sign-in and answers success when its sender throws.
@@ -153,14 +138,10 @@ const createAuth = () =>
     databaseHooks: {
       session: {
         create: {
-          before: async (session) => await setActiveOrganization(session),
-        },
-      },
-      user: {
-        create: {
-          after: async (user) => {
-            await createDefaultOrganization(user);
-          },
+          // WARNING: create the organization here, not in user.create.after: a server that dies mid-sign-up never runs that again, and the next sign-in does run this.
+          before: async (session) => ({
+            data: { activeOrganizationId: await activeOrganizationIdOf(session.userId) },
+          }),
         },
       },
     },

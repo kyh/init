@@ -41,7 +41,7 @@ graph TD
 ## Why it is shaped this way
 
 - **Built on first use.** `getAuth()` constructs the instance the first time it is called, so importing server code (a build, a prerender) constructs nothing. Never keep a module-level instance.
-- **Personal organization on sign-up.** A `user.create.after` hook gives every new user an organization, and a `session.create.before` hook sets the active one, so every session lands in an organization.
+- **Every session lands in an organization.** A `session.create.before` hook sets the active organization, and creates a personal one for a person who has none: on sign-up, or on the next sign-in when a sign-up died halfway.
 - **Preview deployments.** `oAuthProxy` routes OAuth callbacks through the production URL, so provider sign-in works on Vercel previews.
 - **Email off means codes off in production.** `sendVerificationOTP` sends only sign-in codes, and a production deployment without email refuses them rather than log them (`packages/service/src/email/send-email.ts`).
 - **One call style on the client.** The web client is created with `fetchOptions: { throw: true }`: every call returns data or throws, and `authFailureOf` reads the server's message. Lint rejects per-call `fetchOptions`.
