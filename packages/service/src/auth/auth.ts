@@ -23,6 +23,7 @@ import { Stripe } from "stripe";
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
+import { keepOneCheckout } from "./checkout.ts";
 import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { isSlugCollision } from "./utils.ts";
@@ -120,8 +121,10 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
   }
 });
 
-const createAuth = () =>
-  betterAuth({
+const createAuth = () => {
+  const stripeClient = new Stripe(env.STRIPE_SECRET_KEY);
+
+  return betterAuth({
     advanced: {
       defaultCookieAttributes: {
         sameSite: "lax",
@@ -133,7 +136,7 @@ const createAuth = () =>
     database: drizzleAdapter(db, {
       provider: "pg",
     }),
-    hooks: { before: guardSignInCodes },
+    hooks: { after: keepOneCheckout(stripeClient), before: guardSignInCodes },
     session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
     databaseHooks: {
       session: {
@@ -187,7 +190,7 @@ const createAuth = () =>
       admin(),
       stripe({
         createCustomerOnSignUp: false,
-        stripeClient: new Stripe(env.STRIPE_SECRET_KEY),
+        stripeClient,
         stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
         subscription: {
           authorizeReference: async ({ user, referenceId }) => {
@@ -219,6 +222,7 @@ const createAuth = () =>
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins,
   });
+};
 
 type Auth = ReturnType<typeof createAuth>;
 

@@ -1,0 +1,70 @@
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import type { Stripe } from "stripe";
+import { z } from "zod";
+
+const CHECKOUT_LIFETIME_SECONDS = 24 * 60 * 60;
+
+const ENDED = new Set(["canceled", "incomplete_expired"]);
+
+const paidSchema = z.object({ subscription: z.object({ status: z.string() }) });
+
+const isSubscribed = (checkout: Stripe.Checkout.Session) => {
+  const paid = paidSchema.safeParse(checkout);
+
+  return paid.success && !ENDED.has(paid.data.subscription.status);
+};
+
+const checkoutSchema = z.object({ client_reference_id: z.string(), id: z.string() });
+
+/**
+ * Leaves `checkout` the only one its organization can pay: expires the others still open, and
+ * throws when one is paid already. A person's Stripe customer is their own, so the organization's
+ * checkouts are found by reference, not by customer; Stripe expires each a day after it opened.
+ */
+export const closeOtherCheckouts = async (
+  stripe: Stripe,
+  checkout: z.infer<typeof checkoutSchema>,
+) => {
+  const others: Stripe.Checkout.Session[] = [];
+
+  const recent = stripe.checkout.sessions.list({
+    created: { gte: Math.floor(Date.now() / 1000) - CHECKOUT_LIFETIME_SECONDS },
+    expand: ["data.subscription"],
+    limit: 100,
+  });
+
+  for await (const other of recent) {
+    if (other.client_reference_id === checkout.client_reference_id && other.id !== checkout.id) {
+      others.push(other);
+    }
+  }
+
+  if (others.some(isSubscribed)) {
+    throw APIError.from("BAD_REQUEST", {
+      code: "ALREADY_SUBSCRIBED_PLAN",
+      message: "This organization has just subscribed. Reload the page to see its plan.",
+    });
+  }
+
+  const open = others.filter((other) => other.status === "open");
+
+  await Promise.all(open.map(async (other) => await stripe.checkout.sessions.expire(other.id)));
+};
+
+/**
+ * `hooks.after` for better-auth: the Stripe plugin opens a new checkout on every upgrade until one
+ * is paid. Its page is handed out only once no other can be paid, so two tabs or two admins cannot
+ * both subscribe one organization.
+ */
+export const keepOneCheckout = (stripe: Stripe) =>
+  createAuthMiddleware(async (ctx) => {
+    if (ctx.path !== "/subscription/upgrade") {
+      return;
+    }
+
+    const opened = checkoutSchema.safeParse(ctx.context.returned);
+
+    if (opened.success) {
+      await closeOtherCheckouts(stripe, opened.data);
+    }
+  });
