@@ -15,7 +15,7 @@
     "zip:firefox": "pnpm with-env wxt zip -b firefox",
     "clean": "git clean -xdf .cache .turbo .output .wxt node_modules",
     "generate": "wxt prepare",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "postinstall": "wxt prepare",
     "test": "node --test \"src/**/*.test.ts\"",
     "with-env": "dotenv -e ../../.env --"

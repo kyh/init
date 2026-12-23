@@ -14,7 +14,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "test": "node --test \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@better-auth/expo": "catalog:",

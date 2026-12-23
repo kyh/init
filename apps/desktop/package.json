@@ -12,7 +12,7 @@
     "dev": "pnpm with-env electron-vite dev --watch",
     "package": "electron-vite build && electron-builder",
     "test": "node --test \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "with-env": "dotenv -e ../../.env --"
   },
   "devDependencies": {
