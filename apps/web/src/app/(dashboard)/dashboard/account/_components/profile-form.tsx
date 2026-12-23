@@ -20,8 +20,6 @@ import { z } from "zod";
 import type { Session } from "@repo/service/auth/auth";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
-const avatarResponseSchema = z.object({ url: z.string() });
-
 type ToastId = string | number | undefined;
 
 interface ProfileFormProps {
@@ -44,18 +42,13 @@ const storeProfileImage = async (file: File | null) => {
   if (!response.ok) {
     throw new Error(file === null ? "Failed to remove profile image" : await response.text());
   }
-
-  return file === null ? "" : avatarResponseSchema.parse(await response.json()).url;
 };
 
 const useProfileImage = () => {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: async (file: File | null) =>
-      await authClient.updateUser({
-        image: await storeProfileImage(file),
-      }),
+    mutationFn: storeProfileImage,
     networkMode: "always",
     onError: (error, _file, toastId: ToastId) => {
       toast.error(authFailureOf(error).message, { id: toastId });
