@@ -62,6 +62,7 @@ stateDiagram-v2
     Waiting --> Waiting: server_error
     Waiting --> Waiting: slow_down (interval + 5 s)
     Waiting --> Waiting: HTTP 429 (interval + 5 s)
+    Waiting --> Waiting: no answer (interval + 5 s)
     Waiting --> CheckSession: access_token granted
     Waiting --> TurnedDown: access_denied
     Waiting --> RanOut: expired_token
