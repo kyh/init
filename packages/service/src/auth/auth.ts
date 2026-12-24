@@ -19,6 +19,7 @@ import {
   organization,
 } from "better-auth/plugins";
 import { Stripe } from "stripe";
+import { z } from "zod";
 
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
@@ -121,6 +122,8 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
   }
 });
 
+const organizationCustomerSchema = z.object({ customerType: z.literal("organization") });
+
 interface Billing {
   proPriceId: string;
   stripeClient: Stripe;
@@ -198,7 +201,19 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
         stripeClient,
         stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
         subscription: {
-          authorizeReference: async ({ action, user, referenceId }) => {
+          authorizeReference: async ({ action, user, referenceId }, ctx) => {
+            // WARNING: without customerType the plugin bills the caller for the organization's subscription.
+            if (
+              ![ctx.body, ctx.query].some(
+                (input) => organizationCustomerSchema.safeParse(input).success,
+              )
+            ) {
+              throw APIError.from("BAD_REQUEST", {
+                code: "ORGANIZATION_CUSTOMER_REQUIRED",
+                message: "Reload the page to manage this organization's billing.",
+              });
+            }
+
             const membership = await db.query.member.findFirst({
               where: { organizationId: referenceId, userId: user.id },
             });

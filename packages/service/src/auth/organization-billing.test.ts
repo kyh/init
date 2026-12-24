@@ -163,6 +163,23 @@ describe("organization billing", { skip: dbSuiteSkip }, () => {
     );
   });
 
+  test("refuses a call that would bill the person for the organization", async () => {
+    const { auth, customers } = createStripe();
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+
+    for (const customerType of [undefined, "user"] as const) {
+      // oxlint-disable-next-line no-await-in-loop -- one refusal at a time, so a failure names its payload
+      await assertRefused(
+        auth.api.upgradeSubscription({ body: { ...upgradeOf(acme.id), customerType }, headers }),
+        "ORGANIZATION_CUSTOMER_REQUIRED",
+      );
+    }
+
+    assert.deepEqual(customers, []);
+    assert.deepEqual(await db.query.subscription.findMany(), []);
+  });
+
   test("a member sees the plan but cannot change it, and an outsider sees nothing", async () => {
     const { auth, customers } = createStripe();
     const acme = await createOrganization("acme");
