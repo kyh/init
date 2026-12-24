@@ -195,7 +195,17 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
         invitationExpiresIn: INVITATION_HOURS * 60 * 60,
         organizationHooks: {
           // WARNING: the plugin refuses only a live subscription, and an open checkout can still be paid. Close them before, to refuse when one was paid, and after, for one opened meanwhile.
-          afterDeleteOrganization: closeCheckouts,
+          afterDeleteOrganization: async (data) => {
+            try {
+              await closeCheckouts(data);
+            } catch (error) {
+              // WARNING: never rethrow: the organization is gone, so its deletion would be reported as failed and could not be retried.
+              console.error(
+                `[billing] Check Stripe for checkouts of deleted organization ${data.organization.id}`,
+                error,
+              );
+            }
+          },
           beforeDeleteOrganization: closeCheckouts,
         },
         roles,

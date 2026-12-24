@@ -324,6 +324,25 @@ describe("organization billing", { skip: dbSuiteSkip }, () => {
     );
   });
 
+  test("a deletion stands when Stripe fails after it, and the log names the organization", async (t) => {
+    const { auth, during } = createStripe();
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+    const { mock } = t.mock.method(console, "error", () => {});
+    during.set("GET /v1/subscriptions", async () => {
+      await Promise.resolve();
+      during.set(`GET ${CHECKOUT_PATH}`, async () => {
+        await Promise.reject(new Error("Stripe is down"));
+      });
+    });
+
+    await auth.api.deleteOrganization({ body: { organizationId: acme.id }, headers });
+
+    assert.deepEqual(await db.query.organization.findMany(), []);
+    assert.match(String(mock.calls[0]?.arguments[0]), new RegExp(acme.id, "u"));
+  });
+
   test("an organization whose checkout was just paid cannot be deleted", async () => {
     const { auth, checkouts } = createStripe();
     const acme = await createOrganization("acme");
