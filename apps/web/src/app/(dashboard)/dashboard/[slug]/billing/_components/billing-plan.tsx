@@ -17,7 +17,9 @@ interface BillingPlanProps {
 const useSubscriptions = (organizationId: string) =>
   useQuery({
     queryFn: async () =>
-      await authClient.subscription.list({ query: { referenceId: organizationId } }),
+      await authClient.subscription.list({
+        query: { customerType: "organization", referenceId: organizationId },
+      }),
     queryKey: ["subscriptions", organizationId],
   });
 
@@ -31,11 +33,13 @@ const useStripeRedirect = (organizationId: string, slug: string) => {
       destination === "checkout"
         ? await authClient.subscription.upgrade({
             cancelUrl: returnUrl,
+            customerType: "organization",
             plan: "pro",
             referenceId: organizationId,
             successUrl: returnUrl,
           })
         : await authClient.subscription.billingPortal({
+            customerType: "organization",
             referenceId: organizationId,
             returnUrl,
           }),
@@ -52,7 +56,7 @@ const useStripeRedirect = (organizationId: string, slug: string) => {
 };
 
 export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProps) => {
-  const { data: subscriptions, isPending } = useSubscriptions(organizationId);
+  const { data: subscriptions, isError, isPending } = useSubscriptions(organizationId);
   const { go, redirecting } = useStripeRedirect(organizationId, slug);
 
   const subscription = subscriptions?.find(
@@ -61,6 +65,10 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
 
   if (isPending) {
     return <p className="text-muted-foreground text-sm">Loading subscription…</p>;
+  }
+
+  if (isError && !subscriptions) {
+    return <p className="text-muted-foreground text-sm">Couldn&apos;t load the subscription.</p>;
   }
 
   return (

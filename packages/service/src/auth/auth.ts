@@ -121,10 +121,14 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
   }
 });
 
-const createAuth = () => {
-  const stripeClient = new Stripe(env.STRIPE_SECRET_KEY);
+interface Billing {
+  proPriceId: string;
+  stripeClient: Stripe;
+}
 
-  return betterAuth({
+/** The app's better-auth, billing through the Stripe it is given. Everything but a test wants `getAuth`. */
+export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
+  betterAuth({
     advanced: {
       defaultCookieAttributes: {
         sameSite: "lax",
@@ -190,21 +194,24 @@ const createAuth = () => {
       admin(),
       stripe({
         createCustomerOnSignUp: false,
+        organization: { enabled: true },
         stripeClient,
         stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
         subscription: {
-          authorizeReference: async ({ user, referenceId }) => {
+          authorizeReference: async ({ action, user, referenceId }) => {
             const membership = await db.query.member.findFirst({
               where: { organizationId: referenceId, userId: user.id },
             });
 
-            return hasPermission(membership?.role, { billing: ["manage"] });
+            return action === "list-subscription"
+              ? membership !== undefined
+              : hasPermission(membership?.role, { billing: ["manage"] });
           },
           enabled: true,
           plans: [
             {
               name: "pro",
-              priceId: env.STRIPE_PRO_PRICE_ID,
+              priceId: proPriceId,
             },
           ],
         },
@@ -213,7 +220,10 @@ const createAuth = () => {
       nextCookies(),
     ],
     rateLimit: {
-      customRules: { "/device/token": { max: 20, window: 60 } },
+      customRules: {
+        "/device/token": { max: 20, window: 60 },
+        "/subscription/list": { max: 60, window: 60 },
+      },
       enabled: true,
       max: 10,
       storage: "database",
@@ -222,7 +232,6 @@ const createAuth = () => {
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins,
   });
-};
 
 type Auth = ReturnType<typeof createAuth>;
 
@@ -232,7 +241,10 @@ let instance: Auth | undefined;
 
 /** better-auth, built on first use, so importing this module (a build, a prerender) constructs nothing. */
 export const getAuth = () => {
-  instance ??= createAuth();
+  instance ??= createAuth({
+    proPriceId: env.STRIPE_PRO_PRICE_ID,
+    stripeClient: new Stripe(env.STRIPE_SECRET_KEY),
+  });
 
   return instance;
 };

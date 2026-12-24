@@ -53,7 +53,8 @@ describe("organizationRouter.get", { skip: dbSuiteSkip }, () => {
 
     const result = await caller.get({ slug: "acme" });
 
-    assert.deepEqual(result.organization, acme);
+    const { stripeCustomerId: _private, ...visible } = acme;
+    assert.deepEqual(result.organization, visible);
     assert.deepEqual(result.organizationMetadata, { personal: false });
     assert.deepEqual(result.currentUserMember, membership);
     assert.deepEqual(result.invitations, [pending]);

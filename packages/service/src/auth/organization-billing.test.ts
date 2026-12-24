@@ -1,0 +1,222 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { describe, test } from "node:test";
+import { db } from "@repo/db/drizzle-client";
+import { APIError } from "better-auth/api";
+import { Stripe } from "stripe";
+
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
+import {
+  addMember,
+  createOrganization,
+  createSignedInContext,
+} from "../test-support/organization.test-utils.ts";
+import { createAuth } from "./auth.ts";
+
+const PRICE = "price_pro";
+const PORTAL_PATH = "/v1/billing_portal/sessions";
+
+interface Customer {
+  id: string;
+  metadata: Record<string, string>;
+  name: string | null;
+}
+
+const listOf = (data: unknown[]) => Response.json({ data, has_more: false, object: "list" });
+
+const metadataOf = (form: URLSearchParams) =>
+  Object.fromEntries(
+    [...form].flatMap(([key, value]) => {
+      const name = /^metadata\[(?<name>\w+)\]$/u.exec(key)?.groups?.name;
+
+      return name === undefined ? [] : [[name, value]];
+    }),
+  );
+
+const createStripe = (subscriptions: { status: string }[] = []) => {
+  const customers: Customer[] = [];
+
+  const answer = async (request: Request) => {
+    const { pathname } = new URL(request.url);
+    const form = new URLSearchParams(await request.text());
+
+    if (request.method === "GET") {
+      const customer = customers.find(({ id }) => pathname === `/v1/customers/${id}`);
+
+      if (customer) {
+        return Response.json(customer);
+      }
+
+      return pathname === `/v1/prices/${PRICE}`
+        ? Response.json({ id: PRICE, recurring: { usage_type: "licensed" } })
+        : listOf(pathname === "/v1/subscriptions" ? subscriptions : []);
+    }
+
+    if (pathname === "/v1/checkout/sessions" || pathname === PORTAL_PATH) {
+      return Response.json({
+        client_reference_id: form.get("client_reference_id"),
+        customer: form.get("customer"),
+        id: `cs_${randomUUID()}`,
+        url: `https://stripe.example${pathname}/${form.get("customer")}`,
+      });
+    }
+
+    const known = customers.find(({ id }) => pathname === `/v1/customers/${id}`);
+    const customer = known ?? { id: `cus_${randomUUID()}`, metadata: metadataOf(form), name: null };
+    customer.name = form.get("name");
+
+    if (!known) {
+      customers.push(customer);
+    }
+
+    return Response.json(customer);
+  };
+
+  const stripeClient = new Stripe("sk_test_placeholder", {
+    httpClient: Stripe.createFetchHttpClient(
+      async (input, init) => await answer(new Request(input, init)),
+    ),
+    maxNetworkRetries: 0,
+  });
+
+  return { auth: createAuth({ proPriceId: PRICE, stripeClient }), customers };
+};
+
+const joinAs = async (organizationId: string, email: string, role: string) => {
+  const context = await createSignedInContext(email);
+  await addMember(context, organizationId, role);
+
+  return new Headers({ authorization: `Bearer ${context.session.session.token}` });
+};
+
+const billing = (referenceId: string) => ({ customerType: "organization", referenceId }) as const;
+
+const upgradeOf = (referenceId: string) => ({
+  ...billing(referenceId),
+  cancelUrl: "/billing",
+  plan: "pro",
+  successUrl: "/billing",
+});
+
+const assertRefused = async (call: Promise<unknown>, code: string) => {
+  await assert.rejects(call, (error) => error instanceof APIError && error.body?.code === code);
+};
+
+describe("organization billing", { skip: dbSuiteSkip }, () => {
+  resetDatabaseBeforeEach();
+
+  test("the first upgrade makes the organization the Stripe customer, not the person", async () => {
+    const { auth, customers } = createStripe();
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+
+    const [customer, ...others] = customers;
+    assert.ok(customer);
+    assert.deepEqual(others, []);
+    assert.equal(customer.name, "acme");
+    assert.deepEqual(customer.metadata, { customerType: "organization", organizationId: acme.id });
+
+    const stored = await db.query.organization.findFirst({ where: { id: acme.id } });
+    const people = await db.query.user.findMany();
+    const [subscription] = await db.query.subscription.findMany();
+    assert.equal(stored?.stripeCustomerId, customer.id);
+    assert.equal(subscription?.stripeCustomerId, customer.id);
+    assert.equal(subscription?.referenceId, acme.id);
+    assert.deepEqual(
+      people.map(({ stripeCustomerId }) => stripeCustomerId),
+      [null],
+    );
+  });
+
+  test("another admin's portal opens the organization's customer", async () => {
+    const { auth, customers } = createStripe();
+    const acme = await createOrganization("acme");
+    const owner = await joinAs(acme.id, "owner@acme.example", "owner");
+    const admin = await joinAs(acme.id, "admin@acme.example", "admin");
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers: owner });
+
+    const portal = await auth.api.createBillingPortal({
+      body: { ...billing(acme.id), returnUrl: "/billing" },
+      headers: admin,
+    });
+
+    assert.equal(portal.url, `https://stripe.example${PORTAL_PATH}/${customers[0]?.id}`);
+  });
+
+  test("one person's two organizations are two customers", async () => {
+    const { auth, customers } = createStripe();
+    const acme = await createOrganization("acme");
+    const globex = await createOrganization("globex");
+    const person = await createSignedInContext("owner@acme.example");
+    await addMember(person, acme.id);
+    await addMember(person, globex.id);
+    const headers = new Headers({ authorization: `Bearer ${person.session.session.token}` });
+
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+    await auth.api.upgradeSubscription({ body: upgradeOf(globex.id), headers });
+
+    assert.deepEqual(
+      customers.map(({ metadata }) => metadata.organizationId),
+      [acme.id, globex.id],
+    );
+  });
+
+  test("a member sees the plan but cannot change it, and an outsider sees nothing", async () => {
+    const { auth, customers } = createStripe();
+    const acme = await createOrganization("acme");
+    const globex = await createOrganization("globex");
+    const member = await joinAs(acme.id, "member@acme.example", "member");
+    const outsider = await joinAs(globex.id, "owner@globex.example", "owner");
+    const query = billing(acme.id);
+
+    assert.deepEqual(await auth.api.listActiveSubscriptions({ headers: member, query }), []);
+    await assertRefused(
+      auth.api.listActiveSubscriptions({ headers: outsider, query }),
+      "UNAUTHORIZED",
+    );
+
+    for (const headers of [member, outsider]) {
+      // oxlint-disable-next-line no-await-in-loop -- one refusal at a time, so a failure names its caller
+      await assertRefused(
+        auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers }),
+        "UNAUTHORIZED",
+      );
+    }
+
+    assert.deepEqual(customers, []);
+  });
+
+  test("an organization with a live subscription cannot be deleted; once it ends, it can", async () => {
+    const subscription = { status: "active" };
+    const { auth } = createStripe([subscription]);
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+    const deletion = { body: { organizationId: acme.id }, headers };
+
+    await assertRefused(
+      auth.api.deleteOrganization(deletion),
+      "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
+    );
+    subscription.status = "canceled";
+    await auth.api.deleteOrganization(deletion);
+
+    assert.deepEqual(await db.query.organization.findMany(), []);
+  });
+
+  test("renaming the organization renames its Stripe customer", async () => {
+    const { auth, customers } = createStripe();
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+
+    await auth.api.updateOrganization({
+      body: { data: { name: "Acme Inc" }, organizationId: acme.id },
+      headers,
+    });
+
+    assert.equal(customers[0]?.name, "Acme Inc");
+  });
+});

@@ -102,8 +102,12 @@ export const organization = pgTable.withRLS(
     metadata: text("metadata"),
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
+    stripeCustomerId: text("stripe_customer_id"),
   },
-  (table) => [uniqueIndex("organization_slug_uidx").on(table.slug)],
+  (table) => [
+    uniqueIndex("organization_slug_uidx").on(table.slug),
+    index("organization_stripeCustomerId_idx").on(table.stripeCustomerId),
+  ],
 );
 
 export const member = pgTable.withRLS(

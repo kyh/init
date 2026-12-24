@@ -18,8 +18,9 @@ const checkoutSchema = z.object({ client_reference_id: z.string(), id: z.string(
 
 /**
  * Leaves `checkout` the only one its organization can pay: expires the others still open, and
- * throws when one is paid already. A person's Stripe customer is their own, so the organization's
- * checkouts are found by reference, not by customer; Stripe expires each a day after it opened.
+ * throws when one is paid already. They are found by reference, not by customer: two admins who
+ * start its first checkout at once can each create a customer for it. Stripe expires each checkout
+ * a day after it opened.
  */
 export const closeOtherCheckouts = async (
   stripe: Stripe,
