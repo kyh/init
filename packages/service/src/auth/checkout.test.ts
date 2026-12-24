@@ -73,6 +73,22 @@ describe("closeOtherCheckouts", () => {
     assert.deepEqual(statusesOf(checkouts), { cs_1: "expired", cs_2: "open", cs_theirs: "open" });
   });
 
+  test("without a checkout to keep, expires every one the organization has open", async () => {
+    const checkouts = [
+      checkoutOf("cs_2"),
+      checkoutOf("cs_1"),
+      checkoutOf("cs_theirs", { client_reference_id: "org-2" }),
+    ];
+
+    await closeOtherCheckouts(stripeWith(checkouts), { client_reference_id: ORGANIZATION });
+
+    assert.deepEqual(statusesOf(checkouts), {
+      cs_1: "expired",
+      cs_2: "expired",
+      cs_theirs: "open",
+    });
+  });
+
   test("refuses a checkout once the first is paid, before Stripe's webhook has told the app", async () => {
     const stripe = stripeWith([checkoutOf("cs_2"), checkoutOf("cs_1", paidWith("active"))]);
 

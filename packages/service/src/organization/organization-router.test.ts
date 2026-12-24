@@ -53,7 +53,8 @@ describe("organizationRouter", { skip: dbSuiteSkip }, () => {
 
     const result = await caller.get({ slug: "acme" });
 
-    assert.deepEqual(result.organization, acme);
+    const { stripeCustomerId: _private, ...visible } = acme;
+    assert.deepEqual(result.organization, visible);
     assert.deepEqual(result.organizationMetadata, { personal: false });
     assert.deepEqual(result.currentUserMember, membership);
     assert.deepEqual(result.invitations, [pending]);
@@ -109,6 +110,8 @@ describe("organizationRouter", { skip: dbSuiteSkip }, () => {
     await createOwner("globex");
     const caller = createRouterClient(organizationRouter, { context });
 
-    assert.deepEqual(await caller.list(), { organizations: [acme, initech] });
+    const { stripeCustomerId: _acmeCustomer, ...visibleAcme } = acme;
+    const { stripeCustomerId: _initechCustomer, ...visibleInitech } = initech;
+    assert.deepEqual(await caller.list(), { organizations: [visibleAcme, visibleInitech] });
   });
 });

@@ -19,11 +19,12 @@ import {
   organization,
 } from "better-auth/plugins";
 import { Stripe } from "stripe";
+import { z } from "zod";
 
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
-import { keepOneCheckout } from "./checkout.ts";
+import { closeOtherCheckouts, keepOneCheckout } from "./checkout.ts";
 import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { isSlugCollision } from "./utils.ts";
@@ -121,8 +122,22 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
   }
 });
 
-const createAuth = () => {
-  const stripeClient = new Stripe(env.STRIPE_SECRET_KEY);
+const organizationCustomerSchema = z.object({ customerType: z.literal("organization") });
+
+const stripeCustomerSchema = z.object({ stripeCustomerId: z.string() });
+
+interface Billing {
+  proPriceId: string;
+  stripeClient: Stripe;
+}
+
+/** The app's better-auth, billing through the Stripe it is given. Everything but a test wants `getAuth`. */
+export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
+  const closeCheckouts = async ({ organization: deleting }: { organization: { id: string } }) => {
+    if (stripeCustomerSchema.safeParse(deleting).success) {
+      await closeOtherCheckouts(stripeClient, { client_reference_id: deleting.id });
+    }
+  };
 
   return betterAuth({
     advanced: {
@@ -178,6 +193,21 @@ const createAuth = () => {
       organization({
         ac,
         invitationExpiresIn: INVITATION_HOURS * 60 * 60,
+        organizationHooks: {
+          // WARNING: the plugin refuses only a live subscription, and an open checkout can still be paid. Close them before, to refuse when one was paid, and after, for one opened meanwhile.
+          afterDeleteOrganization: async (data) => {
+            try {
+              await closeCheckouts(data);
+            } catch (error) {
+              // WARNING: never rethrow: the organization is gone, so its deletion would be reported as failed and could not be retried.
+              console.error(
+                `[billing] Check Stripe for checkouts of deleted organization ${data.organization.id}`,
+                error,
+              );
+            }
+          },
+          beforeDeleteOrganization: closeCheckouts,
+        },
         roles,
         sendInvitationEmail: async (data) => {
           await sendEmail({
@@ -190,21 +220,32 @@ const createAuth = () => {
       admin(),
       stripe({
         createCustomerOnSignUp: false,
+        organization: { enabled: true },
         stripeClient,
         stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
         subscription: {
-          authorizeReference: async ({ user, referenceId }) => {
+          authorizeReference: async ({ action, user, referenceId }, ctx) => {
+            // WARNING: without customerType the plugin bills the caller for the organization's subscription.
+            if (!organizationCustomerSchema.safeParse({ ...ctx.query, ...ctx.body }).success) {
+              throw APIError.from("BAD_REQUEST", {
+                code: "ORGANIZATION_CUSTOMER_REQUIRED",
+                message: "Reload the page to manage this organization's billing.",
+              });
+            }
+
             const membership = await db.query.member.findFirst({
               where: { organizationId: referenceId, userId: user.id },
             });
 
-            return hasPermission(membership?.role, { billing: ["manage"] });
+            return action === "list-subscription"
+              ? membership !== undefined
+              : hasPermission(membership?.role, { billing: ["manage"] });
           },
           enabled: true,
           plans: [
             {
               name: "pro",
-              priceId: env.STRIPE_PRO_PRICE_ID,
+              priceId: proPriceId,
             },
           ],
         },
@@ -213,7 +254,10 @@ const createAuth = () => {
       nextCookies(),
     ],
     rateLimit: {
-      customRules: { "/device/token": { max: 20, window: 60 } },
+      customRules: {
+        "/device/token": { max: 20, window: 60 },
+        "/subscription/list": { max: 60, window: 60 },
+      },
       enabled: true,
       max: 10,
       storage: "database",
@@ -232,7 +276,10 @@ let instance: Auth | undefined;
 
 /** better-auth, built on first use, so importing this module (a build, a prerender) constructs nothing. */
 export const getAuth = () => {
-  instance ??= createAuth();
+  instance ??= createAuth({
+    proPriceId: env.STRIPE_PRO_PRICE_ID,
+    stripeClient: new Stripe(env.STRIPE_SECRET_KEY),
+  });
 
   return instance;
 };

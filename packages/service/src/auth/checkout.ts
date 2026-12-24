@@ -1,3 +1,4 @@
+import { db } from "@repo/db/drizzle-client";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { Stripe } from "stripe";
 import { z } from "zod";
@@ -17,13 +18,14 @@ const isSubscribed = (checkout: Stripe.Checkout.Session) => {
 const checkoutSchema = z.object({ client_reference_id: z.string(), id: z.string() });
 
 /**
- * Leaves `checkout` the only one its organization can pay: expires the others still open, and
- * throws when one is paid already. A person's Stripe customer is their own, so the organization's
- * checkouts are found by reference, not by customer; Stripe expires each a day after it opened.
+ * Leaves `checkout` the only one its organization can pay, or none when it has no `id`: expires the
+ * others still open, and throws when one is paid already. They are found by reference, not by customer: two admins who
+ * start its first checkout at once can each create a customer for it. Stripe expires each checkout
+ * a day after it opened.
  */
 export const closeOtherCheckouts = async (
   stripe: Stripe,
-  checkout: z.infer<typeof checkoutSchema>,
+  checkout: { client_reference_id: string; id?: string },
 ) => {
   const others: Stripe.Checkout.Session[] = [];
 
@@ -54,7 +56,8 @@ export const closeOtherCheckouts = async (
 /**
  * `hooks.after` for better-auth: the Stripe plugin opens a new checkout on every upgrade until one
  * is paid. Its page is handed out only once no other can be paid, so two tabs or two admins cannot
- * both subscribe one organization.
+ * both subscribe one organization. Nor is it handed out once the organization is gone: one deleted
+ * while its checkout was opening had nothing to expire yet.
  */
 export const keepOneCheckout = (stripe: Stripe) =>
   createAuthMiddleware(async (ctx) => {
@@ -64,7 +67,21 @@ export const keepOneCheckout = (stripe: Stripe) =>
 
     const opened = checkoutSchema.safeParse(ctx.context.returned);
 
-    if (opened.success) {
-      await closeOtherCheckouts(stripe, opened.data);
+    if (!opened.success) {
+      return;
     }
+
+    const { client_reference_id: organizationId, id } = opened.data;
+    const organization = await db.query.organization.findFirst({ where: { id: organizationId } });
+
+    if (!organization) {
+      await stripe.checkout.sessions.expire(id);
+
+      throw APIError.from("BAD_REQUEST", {
+        code: "ORGANIZATION_NOT_FOUND",
+        message: "This organization has been deleted.",
+      });
+    }
+
+    await closeOtherCheckouts(stripe, opened.data);
   });
