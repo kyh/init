@@ -51,6 +51,7 @@ const EmailStep = ({ onSent }: { readonly onSent: (email: string) => void }) => 
 
       return parsed.data;
     },
+    networkMode: "always",
     onSuccess: onSent,
   });
 
@@ -95,11 +96,13 @@ const CodeStep = ({ email, onBack }: { readonly email: string; readonly onBack: 
     mutationFn: async () => {
       await sendCode(email);
     },
+    networkMode: "always",
   });
 
   const verify = useMutation({
     mutationFn: async (otp: string) =>
       await authClient.signIn.emailOtp({ email, name: nameFromEmail(email), otp }),
+    networkMode: "always",
     onError: () => {
       setCode("");
     },

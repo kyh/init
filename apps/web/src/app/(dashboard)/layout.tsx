@@ -33,7 +33,7 @@ const SessionSidebar = async () => {
     return redirect("/auth/login");
   }
 
-  return <Sidebar user={session.user} />;
+  return <Sidebar email={session.user.email} />;
 };
 
 const Layout = (props: LayoutProps<"/">) => (

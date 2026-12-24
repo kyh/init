@@ -4,11 +4,11 @@ import { useEffect } from "react";
 import { Button } from "@repo/ui/components/button";
 
 interface ErrorBoundaryProps {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }
 
-const DashboardError = ({ error, reset }: ErrorBoundaryProps) => {
+const DashboardError = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -19,7 +19,13 @@ const DashboardError = ({ error, reset }: ErrorBoundaryProps) => {
         <h1 className="text-xl font-semibold">Couldn&apos;t load this page</h1>
         <p className="text-muted-foreground">Something went wrong fetching your data.</p>
       </div>
-      <Button onClick={reset}>Try again</Button>
+      <Button
+        onClick={() => {
+          retry();
+        }}
+      >
+        Try again
+      </Button>
     </main>
   );
 };

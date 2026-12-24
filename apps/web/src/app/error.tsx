@@ -4,11 +4,11 @@ import { useEffect } from "react";
 import { Button } from "@repo/ui/components/button";
 
 interface ErrorBoundaryProps {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }
 
-const ErrorBoundary = ({ error, reset }: ErrorBoundaryProps) => {
+const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -22,7 +22,13 @@ const ErrorBoundary = ({ error, reset }: ErrorBoundaryProps) => {
           console.
         </p>
       </div>
-      <Button onClick={reset}>Try again</Button>
+      <Button
+        onClick={() => {
+          retry();
+        }}
+      >
+        Try again
+      </Button>
     </main>
   );
 };

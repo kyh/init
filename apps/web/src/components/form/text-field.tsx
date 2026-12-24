@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import {
   Field,
   FieldContent,
@@ -38,12 +39,13 @@ export const TextField = ({
   errorClassName,
   ...inputProps
 }: TextFieldProps) => {
+  const id = useId();
   const field = useFieldContext<string>();
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
   const input = (
     <Input
-      id={field.name}
+      id={id}
       name={field.name}
       value={field.state.value}
       onBlur={field.handleBlur}
@@ -58,7 +60,7 @@ export const TextField = ({
 
   return (
     <Field data-invalid={isInvalid} className={cn("gap-1", className)}>
-      <FieldLabel htmlFor={field.name} className={labelClassName}>
+      <FieldLabel htmlFor={id} className={labelClassName}>
         {label}
       </FieldLabel>
       <FieldContent>

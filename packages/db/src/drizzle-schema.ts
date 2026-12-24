@@ -1,8 +1,8 @@
-import { index, pgTableCreator } from "drizzle-orm/pg-core";
+import { index, snakeCase } from "drizzle-orm/pg-core";
 
 import { organization, user } from "./drizzle-schema-auth.ts";
 
-const pgTable = pgTableCreator((name) => name, "snake_case");
+const pgTable = snakeCase.table;
 
 export const waitlist = pgTable.withRLS(
   "waitlist",

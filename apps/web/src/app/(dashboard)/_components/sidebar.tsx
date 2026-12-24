@@ -12,7 +12,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@repo/ui/components/dialog";
 import {
   DropdownMenu,
@@ -20,6 +19,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -44,13 +44,12 @@ import {
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
-import type { Session } from "@repo/service/auth/auth";
 import { NavLink } from "#/components/nav.tsx";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 interface UserDropdownProps {
   slug?: string;
-  user: Session["user"];
+  email: string;
   organizations: Organization[];
 }
 
@@ -98,7 +97,7 @@ const useSetActiveOrganization = () =>
     },
   });
 
-const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
+const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
   const [isOrganizationsDialogOpen, setIsOrganizationsDialogOpen] = useState(false);
 
   const createOrganization = useCreateOrganization(() => {
@@ -135,7 +134,7 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
         <DropdownMenuTrigger className="mt-auto cursor-pointer">
           <Avatar className="size-9">
             <AvatarFallback className="animate-in fade-in uppercase">
-              {user.email.slice(0, 1)}
+              {email.slice(0, 1)}
             </AvatarFallback>
           </Avatar>
         </DropdownMenuTrigger>
@@ -143,15 +142,15 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
           <DropdownMenuGroup>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col gap-1">
-                <p className="text-sm leading-none font-medium">{user.email}</p>
+                <p className="text-sm leading-none font-medium">{email}</p>
               </div>
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuItem render={<Link href="/dashboard/account" />}>
+            <DropdownMenuLinkItem render={<Link href="/dashboard/account" />}>
               Account Settings
-            </DropdownMenuItem>
+            </DropdownMenuLinkItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
@@ -159,7 +158,7 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
               <DropdownMenuSubTrigger>Switch Organizations</DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-h-[300px] max-w-56 overflow-y-auto">
                 {organizations.map((org) => (
-                  <DropdownMenuItem
+                  <DropdownMenuLinkItem
                     key={org.id}
                     render={
                       <Link
@@ -184,16 +183,18 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
                         slug === org.slug ? "opacity-100" : "opacity-0",
                       )}
                     />
-                  </DropdownMenuItem>
+                  </DropdownMenuLinkItem>
                 ))}
                 <DropdownMenuSeparator />
-                <DialogTrigger
-                  nativeButton={false}
-                  render={<DropdownMenuItem className="flex w-full gap-2" />}
+                <DropdownMenuItem
+                  className="flex w-full gap-2"
+                  onClick={() => {
+                    setIsOrganizationsDialogOpen(true);
+                  }}
                 >
                   <PlusIcon className="size-4" />
                   Create an Organization
-                </DialogTrigger>
+                </DropdownMenuItem>
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           </DropdownMenuGroup>
@@ -249,10 +250,10 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
 };
 
 interface SidebarProps {
-  user: Session["user"];
+  email: string;
 }
 
-export const Sidebar = ({ user }: SidebarProps) => {
+export const Sidebar = ({ email }: SidebarProps) => {
   const params = useParams<{ slug: string | undefined }>();
 
   const { data: organizations } = authClient.useListOrganizations();
@@ -290,7 +291,7 @@ export const Sidebar = ({ user }: SidebarProps) => {
           </NavLink>
         ))}
       </div>
-      <UserDropdown slug={params.slug} user={user} organizations={organizations ?? []} />
+      <UserDropdown slug={params.slug} email={email} organizations={organizations ?? []} />
     </nav>
   );
 };
