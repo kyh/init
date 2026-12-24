@@ -124,10 +124,16 @@ describe(`smoke → ${BASE_URL}`, () => {
     );
   });
 
-  test("/mcp passes MCPJam conformance on both protocol eras", async () => {
-    const failed = await mcpConformance(url("/mcp"));
+  describe("/mcp", () => {
+    let failed: readonly string[] = [];
 
-    assert.deepEqual(failed, [], `MCPJam failed on ${failed.join(", ")}`);
+    before(async () => {
+      failed = await mcpConformance(url("/mcp"));
+    });
+
+    test("passes MCPJam conformance on both protocol eras", () => {
+      assert.deepEqual(failed, [], `MCPJam failed on ${failed.join(", ")}`);
+    });
   });
 
   test("the authenticated dashboard renders the seeded todos", async () => {

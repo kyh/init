@@ -47,8 +47,16 @@ const see = async (page: Page, text: string) => {
   return text;
 };
 
+const CONTROLS_HYDRATED = `(() => {
+  const controls = [...document.querySelectorAll("button, input")];
+
+  return controls.length > 0 && controls.every((control) =>
+    Object.keys(control).some((key) => key.startsWith("__reactProps$")));
+})()`;
+
 const openHydrated = async (page: Page, url: string) => {
-  await page.goto(url, { waitUntil: "networkidle" });
+  await page.goto(url);
+  await page.waitForFunction(CONTROLS_HYDRATED, undefined, { timeout: SEEN_WITHIN_MS });
 };
 
 const DASHBOARD = "apps/web/src/app/(dashboard)/dashboard/[slug]";
