@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { invalidateOrganizations } from "#/app/(dashboard)/_components/use-account.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 interface InvitationActionsProps {
@@ -16,6 +17,7 @@ type InvitationResponse = "accept" | "decline";
 
 const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationActionsProps) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: async (response: InvitationResponse) =>
@@ -30,7 +32,7 @@ const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationAc
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
-    onSuccess: (_data, response) => {
+    onSuccess: async (_data, response) => {
       if (response === "decline") {
         toast.success("Invitation declined");
         router.replace("/dashboard");
@@ -44,6 +46,7 @@ const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationAc
           ? "/dashboard"
           : `/dashboard/${organizationSlug}`,
       );
+      await invalidateOrganizations(queryClient);
     },
   });
 

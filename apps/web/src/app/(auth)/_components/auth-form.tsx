@@ -8,7 +8,7 @@ import { Button } from "@repo/ui/components/button";
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
 import { OTPInput } from "@repo/ui/components/otp-input";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { z } from "zod";
 
@@ -107,9 +107,13 @@ const CodeStep = ({
   onBack: () => void;
 }) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const leave = async () => {
-    router.replace(await nextPath);
+  const leaveWithCleanCache = async () => {
+    const path = await nextPath;
+    queryClient.removeQueries();
+    router.refresh();
+    router.replace(path);
   };
 
   const resend = useMutation({
@@ -152,7 +156,7 @@ const CodeStep = ({
             }
           }}
           onSuccess={() => {
-            void leave();
+            void leaveWithCleanCache();
           }}
         />
       </Field>

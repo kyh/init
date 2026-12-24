@@ -1,6 +1,5 @@
 "use client";
 
-import type { Organization } from "better-auth/plugins/organization";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -31,7 +30,7 @@ import { FieldGroup } from "@repo/ui/components/field";
 import { Logo } from "@repo/ui/components/logo";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   CheckIcon,
@@ -45,18 +44,26 @@ import {
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
-import type { Session } from "@repo/service/auth/auth";
+import type { RouterOutputs } from "@repo/contract";
+import {
+  invalidateAccount,
+  invalidateOrganizations,
+  useAccount,
+  useOrganizations,
+} from "#/app/(dashboard)/_components/use-account.ts";
+import { discardSlug } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 import { NavLink } from "#/components/nav.tsx";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 interface UserDropdownProps {
   slug?: string;
-  user: Session["user"];
-  organizations: Organization[];
+  user: RouterOutputs["account"]["get"]["user"];
+  organizations: RouterOutputs["organization"]["list"]["organizations"];
 }
 
 const useCreateOrganization = (onCreated: () => void) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (name: string) =>
@@ -69,10 +76,16 @@ const useCreateOrganization = (onCreated: () => void) => {
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
-    onSuccess: (created) => {
+    onSuccess: async (created) => {
       onCreated();
+
+      if (discardSlug(queryClient, created.slug)) {
+        router.refresh();
+      }
+
       router.push(`/dashboard/${created.slug}`);
       toast.success("Organization created successfully");
+      await invalidateOrganizations(queryClient);
     },
   });
 };
@@ -89,15 +102,21 @@ const useSignOut = () =>
     },
   });
 
-const useSetActiveOrganization = () =>
-  useMutation({
+const useSetActiveOrganization = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
     mutationFn: async (organizationId: string) =>
       await authClient.organization.setActive({ organizationId }),
     networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
+    onSuccess: async () => {
+      await invalidateAccount(queryClient);
+    },
   });
+};
 
 const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
   const [isOrganizationsDialogOpen, setIsOrganizationsDialogOpen] = useState(false);
@@ -316,20 +335,25 @@ export const SidebarSkeleton = () => (
   </SidebarFrame>
 );
 
-interface SidebarProps {
-  user: Session["user"];
-}
-
-export const Sidebar = ({ user }: SidebarProps) => {
+export const Sidebar = () => {
   const params = useParams<{ slug: string | undefined }>();
 
-  const { data: organizations } = authClient.useListOrganizations();
-  const { data: activeOrganization } = authClient.useActiveOrganization();
+  const {
+    data: { activeOrganizationId, user },
+  } = useAccount();
+
+  const {
+    data: { organizations },
+  } = useOrganizations();
+
+  const fallback =
+    organizations.find((organization) => organization.id === activeOrganizationId) ??
+    organizations[0];
 
   return (
     <SidebarFrame>
-      <SidebarPages slug={params.slug ?? activeOrganization?.slug ?? organizations?.[0]?.slug} />
-      <UserDropdown slug={params.slug} user={user} organizations={organizations ?? []} />
+      <SidebarPages slug={params.slug ?? fallback?.slug} />
+      <UserDropdown slug={params.slug} user={user} organizations={organizations} />
     </SidebarFrame>
   );
 };

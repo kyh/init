@@ -91,6 +91,7 @@ export const generateOpenAPIDocument = async () => {
       },
       servers: [{ url: `${siteConfig.url}${OPENAPI_PREFIX}` }],
       tags: [
+        { description: "The caller's own profile.", name: "Account" },
         {
           description: "The caller's organizations and their membership.",
           name: "Organization",

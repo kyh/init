@@ -6,10 +6,10 @@ import { useQueryClient } from "@tanstack/react-query";
 
 interface ErrorBoundaryProps {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }
 
-const DashboardError = ({ error, reset }: ErrorBoundaryProps) => {
+const DashboardError = ({ error, retry }: ErrorBoundaryProps) => {
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -25,7 +25,7 @@ const DashboardError = ({ error, reset }: ErrorBoundaryProps) => {
       <Button
         onClick={() => {
           queryClient.removeQueries({ predicate: (query) => query.state.status === "error" });
-          reset();
+          retry();
         }}
       >
         Try again

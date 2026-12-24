@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "#/lib/auth-server.ts";
+import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 
 import { Sidebar, SidebarSkeleton } from "./_components/sidebar.tsx";
 
@@ -18,7 +19,14 @@ const SessionSidebar = async () => {
     return redirect("/auth/login");
   }
 
-  return <Sidebar user={session.user} />;
+  prefetch(orpc.account.get.queryOptions());
+  prefetch(orpc.organization.list.queryOptions());
+
+  return (
+    <HydrateClient>
+      <Sidebar />
+    </HydrateClient>
+  );
 };
 
 const Layout = (props: LayoutProps<"/">) => (

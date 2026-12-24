@@ -14,10 +14,11 @@ import {
 import { Button } from "@repo/ui/components/button";
 import { FieldGroup } from "@repo/ui/components/field";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import type { RouterOutputs } from "@repo/contract";
+import { invalidateOrganizations } from "#/app/(dashboard)/_components/use-account.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
 import { hasPermission } from "@repo/permissions";
@@ -27,6 +28,7 @@ type Organization = RouterOutputs["organization"]["get"]["organization"];
 
 const useDeleteOrganization = (organizationId: string) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () =>
@@ -37,15 +39,17 @@ const useDeleteOrganization = (organizationId: string) => {
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Organization successfully deleted");
       router.replace("/dashboard");
+      await invalidateOrganizations(queryClient);
     },
   });
 };
 
 const useLeaveOrganization = (organizationId: string) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () =>
@@ -56,9 +60,10 @@ const useLeaveOrganization = (organizationId: string) => {
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Organization successfully left");
       router.replace("/dashboard");
+      await invalidateOrganizations(queryClient);
     },
   });
 };
@@ -253,8 +258,12 @@ export const DeleteOrganizationForm = ({ slug }: DeleteOrganizationFormProps) =>
   }
 
   if (canDeleteOrganization) {
-    return <Delete organization={organizationData.organization} />;
+    return (
+      <Delete key={organizationData.organization.id} organization={organizationData.organization} />
+    );
   }
 
-  return <Leave organization={organizationData.organization} />;
+  return (
+    <Leave key={organizationData.organization.id} organization={organizationData.organization} />
+  );
 };

@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import {
   Field,
@@ -13,13 +12,13 @@ import {
 import { Input } from "@repo/ui/components/input";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImageIcon } from "lucide-react";
 import { TextFieldSkeleton } from "#/components/form/text-field-skeleton.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
-import type { Session } from "@repo/service/auth/auth";
+import { invalidateAccount, useAccount } from "#/app/(dashboard)/_components/use-account.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 type ToastId = string | number | undefined;
@@ -57,10 +56,6 @@ export const ProfileFormSkeleton = () => (
   </div>
 );
 
-interface ProfileFormProps {
-  user: Session["user"];
-}
-
 const formDataOf = (file: File) => {
   const formData = new FormData();
   formData.append("file", file);
@@ -80,7 +75,7 @@ const storeProfileImage = async (file: File | null) => {
 };
 
 const useProfileImage = () => {
-  const router = useRouter();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: storeProfileImage,
@@ -89,20 +84,20 @@ const useProfileImage = () => {
       toast.error(authFailureOf(error).message, { id: toastId });
     },
     onMutate: (file) => (file === null ? undefined : toast.loading("Uploading profile image...")),
-    onSuccess: (_data, file, toastId: ToastId) => {
+    onSuccess: async (_data, file, toastId: ToastId) => {
       toast.success(
         file === null
           ? "Profile image removed successfully"
           : "Profile image uploaded successfully",
         { id: toastId },
       );
-      router.refresh();
+      await invalidateAccount(queryClient);
     },
   });
 };
 
-const useDisplayName = () => {
-  const router = useRouter();
+const useDisplayName = (onSaved: (name: string) => void) => {
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (name: string) => await authClient.updateUser({ name }),
@@ -110,17 +105,21 @@ const useDisplayName = () => {
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
-    onSuccess: () => {
+    onSuccess: async (_data, name) => {
       toast.success("Profile successfully updated");
-      router.refresh();
+      await invalidateAccount(queryClient);
+      onSaved(name);
     },
   });
 };
 
-export const ProfileForm = ({ user }: ProfileFormProps) => {
+export const ProfileForm = () => {
+  const {
+    data: { user },
+  } = useAccount();
+
   const profileImage = useProfileImage();
   const imageAction = profileImage.isPending ? profileImage.variables : undefined;
-  const displayName = useDisplayName();
 
   const form = useAppForm({
     defaultValues: {
@@ -134,6 +133,10 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
         displayName: z.string().min(1, "Name is required"),
       }),
     },
+  });
+
+  const displayName = useDisplayName((name) => {
+    form.reset({ displayName: name });
   });
 
   const image = user.image ?? "";

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getSession } from "#/lib/auth-server.ts";
+import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 
 import { PageHeader } from "#/components/header.tsx";
 import { AppearanceForm } from "./_components/appearance-form.tsx";
@@ -13,7 +14,13 @@ const Profile = async () => {
     return redirect("/auth/login?nextPath=/dashboard/account");
   }
 
-  return <ProfileForm user={session.user} />;
+  prefetch(orpc.account.get.queryOptions());
+
+  return (
+    <HydrateClient>
+      <ProfileForm />
+    </HydrateClient>
+  );
 };
 
 const Page = () => (

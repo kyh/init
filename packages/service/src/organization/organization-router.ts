@@ -27,4 +27,10 @@ export const organizationRouter = {
       organizationMetadata: authMetadataSchema.parse(organization.metadata ?? "{}"),
     };
   }),
+  list: authed.list.handler(async ({ context }) => ({
+    organizations: await context.db.query.organization.findMany({
+      orderBy: { createdAt: "asc" },
+      where: { members: { userId: context.session.user.id } },
+    }),
+  })),
 };

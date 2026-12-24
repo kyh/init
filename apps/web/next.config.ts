@@ -49,7 +49,7 @@ const config: NextConfig = {
   agentRules: false,
   cacheComponents: true,
   experimental: {
-    staleTimes: { dynamic: 300 },
+    staleTimes: { dynamic: Infinity, static: Infinity },
   },
   headers: () => {
     const link = [

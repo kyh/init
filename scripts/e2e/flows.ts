@@ -312,12 +312,23 @@ export const FLOWS = {
       await openHydrated(page, `${baseUrl}/dashboard/${slug}/settings`);
       await page.getByRole("textbox", { name: "Organization Name" }).fill(`E2E org ${stamp}`);
       await page.getByRole("button", { name: "Update Organization" }).click();
+      const updated = await see(page, "Organization successfully updated");
 
-      return [await see(page, "Organization successfully updated")];
+      const changeUrl = async (to: string) => {
+        await page.getByRole("textbox", { name: "Organization URL" }).fill(to);
+        await page.getByRole("button", { name: "Update Organization" }).click();
+        await page.waitForURL(`${baseUrl}/dashboard/${to}/settings`, { timeout: SEEN_WITHIN_MS });
+        await page.getByRole("textbox", { name: "Organization URL" }).waitFor();
+      };
+
+      await changeUrl(`e2e-${stamp}`);
+      await changeUrl(slug);
+
+      return [updated, `settings still loads after its URL changed to e2e-${stamp} and back`];
     },
     signsInItself: false,
     surface: "web",
-    summary: "Rename the organization from its settings",
+    summary: "Rename the organization from its settings, then change its URL and change it back",
   },
   "page-revisit": {
     files: [
