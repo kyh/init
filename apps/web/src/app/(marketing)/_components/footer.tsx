@@ -5,9 +5,7 @@ export const Footer = () => (
     <div className="mx-auto max-w-7xl border-x border-b border-border p-8 lg:border-b-0">
       <div className="text-muted-foreground">Init.</div>
       <div className="mt-28 grid grid-cols-1 lg:grid-cols-2">
-        <p className="mt-4 text-xl font-light text-secondary-foreground">
-          Accelerate building modern applications
-        </p>
+        <p className="mt-4 text-secondary-foreground">Accelerate building modern applications</p>
         <div className="mt-4 grid gap-2 md:grid-cols-2">
           <ul>
             <li>

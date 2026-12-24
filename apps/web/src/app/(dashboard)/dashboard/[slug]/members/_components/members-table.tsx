@@ -160,7 +160,7 @@ const createColumns = (slug: string, userId: string, canManageMembers: boolean) 
                 {displayName.slice(0, 1)}
               </AvatarFallback>
             </Avatar>
-            <span>{displayName}</span>
+            <span className="font-medium">{displayName}</span>
             {isSelf && <Badge variant="outline">You</Badge>}
           </span>
         );
