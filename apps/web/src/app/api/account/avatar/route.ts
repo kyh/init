@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Files } from "files-sdk";
 import { vercelBlob } from "files-sdk/vercel-blob";
+import { getAuth } from "@repo/service/auth/auth";
+import { avatarPrefix, removeAvatars } from "#/app/api/account/avatar/stored-avatars.ts";
 import { getSession } from "#/lib/auth-server.ts";
 import { blobToken } from "#/lib/env.ts";
 
@@ -49,32 +51,8 @@ const requireBlobToken = () =>
 // WARNING: build per request, after requireBlobToken; the adapter checks credentials on construction, so a module-scope instance fails `next build` without a token.
 const blobFiles = () => new Files({ adapter: vercelBlob({ addRandomSuffix: false }) });
 
-const avatarPrefix = (userId: string) => `avatars/${userId}/`;
-
-const SWEEP_GRACE_MS = 5 * 60 * 1000;
-
-const isStale = (item: { key: string; lastModified?: number }, keepKey?: string) => {
-  if (keepKey === undefined) {
-    return true;
-  }
-
-  const cutoff = Date.now() - SWEEP_GRACE_MS;
-
-  return item.key !== keepKey && (item.lastModified ?? 0) < cutoff;
-};
-
-const removeAvatars = async (files: Files, userId: string, keepKey?: string) => {
-  const stale: string[] = [];
-
-  for await (const item of files.listAll({ prefix: avatarPrefix(userId) })) {
-    if (isStale(item, keepKey)) {
-      stale.push(item.key);
-    }
-  }
-
-  if (stale.length > 0) {
-    await files.delete(stale);
-  }
+const saveProfileImage = async (request: Request, image: string | null) => {
+  await getAuth().api.updateUser({ body: { image }, headers: request.headers });
 };
 
 export const POST = async (request: Request) => {
@@ -112,14 +90,12 @@ export const POST = async (request: Request) => {
   const key = `${avatarPrefix(userId)}${randomUUID()}.${imageType.extension}`;
   const files = blobFiles();
 
-  let url: string;
-
   try {
     const uploaded = await files.upload(key, new Blob([bytes]), {
       contentType: imageType.contentType,
     });
 
-    url = await files.url(uploaded.key);
+    await saveProfileImage(request, await files.url(uploaded.key));
   } catch (error) {
     console.error("Avatar upload failed:", error);
 
@@ -127,15 +103,15 @@ export const POST = async (request: Request) => {
   }
 
   try {
-    await removeAvatars(files, userId, key);
+    await removeAvatars(files, userId, { keepKey: key, replaced: session.user.image });
   } catch (error) {
     console.error("Avatar cleanup failed, leaving orphaned blobs:", error);
   }
 
-  return Response.json({ url });
+  return new Response(null, { status: 204 });
 };
 
-export const DELETE = async () => {
+export const DELETE = async (request: Request) => {
   const session = await getSession();
 
   if (!session) {
@@ -148,7 +124,8 @@ export const DELETE = async () => {
     return missingToken;
   }
 
-  await removeAvatars(blobFiles(), session.user.id);
+  await saveProfileImage(request, null);
+  await removeAvatars(blobFiles(), session.user.id, { replaced: session.user.image });
 
   return new Response(null, { status: 204 });
 };

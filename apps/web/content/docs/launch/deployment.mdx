@@ -67,7 +67,7 @@ Supabase Branching gives a branch your schema but none of production's data, and
 
 ## Avatar Storage (Vercel Blob)
 
-Create a Blob store in the Vercel dashboard (Storage → Create → Blob) and add `BLOB_READ_WRITE_TOKEN` to the project. Uploads go through `/api/account/avatar`, which checks the better-auth session, caps size at 1MB, and derives the stored Content-Type from the file's magic bytes rather than the client-supplied MIME type.
+Create a Blob store in the Vercel dashboard (Storage → Create → Blob) and add `BLOB_READ_WRITE_TOKEN` to the project. Uploads go through `/api/account/avatar`, which checks the better-auth session, caps size at 1MB, and derives the stored Content-Type from the file's magic bytes rather than the client-supplied MIME type. It saves the picture on the user before it deletes the one it replaced, so a profile never points at a deleted file.
 
 There is no local emulator for Blob. Without the token that one route returns 501 with a pointer; the rest of the app is unaffected, so local development doesn't need a store.
 

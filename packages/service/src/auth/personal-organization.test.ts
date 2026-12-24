@@ -26,17 +26,10 @@ describe("personal organization on sign-up", { skip: dbSuiteSkip }, () => {
       user.members.map((member) => member.organization?.slug ?? "<no organization>"),
     );
 
-    for (const [index, outcome] of settled.entries()) {
-      const user = users.find((candidate) => candidate.email === emails.at(index));
-
-      if (outcome.status === "fulfilled") {
-        assert.ok(user, `${emails.at(index)} signed up but has no user row`);
-        assert.equal(user.members.length, 1);
-      } else {
-        assert.equal(user, undefined, `${emails.at(index)} failed but kept a user row`);
-      }
-    }
-
+    assert.deepEqual(
+      users.map((user) => user.members.length),
+      emails.map(() => 1),
+    );
     assert.equal(new Set(slugs).size, slugs.length, `slugs collide: ${slugs.join(", ")}`);
     assert.deepEqual(
       settled.map((outcome) => outcome.status),

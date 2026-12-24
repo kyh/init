@@ -8,16 +8,124 @@ import { Input } from "@repo/ui/components/input";
 import { cn } from "cn";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 
-import { useTodos } from "#/app/(dashboard)/dashboard/[slug]/(home)/_components/use-todos.ts";
+import {
+  useTodos,
+  useTodoWrites,
+} from "#/app/(dashboard)/dashboard/[slug]/(home)/_components/use-todos.ts";
 import type { Todo } from "#/app/(dashboard)/dashboard/[slug]/(home)/_components/use-todos.ts";
+
+interface TodoRowProps {
+  slug: string;
+  todo: Todo;
+}
+
+const TodoRow = ({ slug, todo }: TodoRowProps) => {
+  const { pending, rename, toggle, remove } = useTodoWrites(slug, todo);
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const handleSaveEdit = async () => {
+    if (draft !== null && (await rename(draft))) {
+      setDraft(null);
+    }
+  };
+
+  return (
+    <li className="border-border bg-background rounded-lg border p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <Checkbox
+            checked={todo.completed}
+            onCheckedChange={toggle}
+            aria-label={todo.completed ? "Mark todo as incomplete" : "Mark todo as complete"}
+            disabled={pending !== null}
+          />
+          {draft === null ? (
+            <div className="flex flex-col gap-1">
+              <span
+                className={cn(
+                  "text-base font-medium",
+                  todo.completed && "text-muted-foreground line-through",
+                )}
+              >
+                {todo.title}
+              </span>
+              <span className="text-muted-foreground text-xs">
+                {todo.completed ? "Completed" : "Pending"}
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Input
+                value={draft}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                }}
+                aria-label="Edit todo title"
+                disabled={pending === "update"}
+              />
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    void handleSaveEdit();
+                  }}
+                  loading={pending === "update"}
+                >
+                  Save
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setDraft(null);
+                  }}
+                  disabled={pending === "update"}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+        {draft === null && (
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              onClick={() => {
+                setDraft(todo.title);
+              }}
+              disabled={pending !== null}
+              aria-label={`Edit ${todo.title}`}
+            >
+              <PencilIcon className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              onClick={remove}
+              loading={pending === "delete"}
+              aria-label={`Delete ${todo.title}`}
+            >
+              <Trash2Icon className="size-4" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </li>
+  );
+};
 
 interface TodoListProps {
   slug: string;
 }
 
 export const TodoList = ({ slug }: TodoListProps) => {
-  const { todos, creating, create, rename, toggle, remove, pending } = useTodos(slug);
-  const [editing, setEditing] = useState<Pick<Todo, "id" | "title"> | null>(null);
+  const { todos, creating, create } = useTodos(slug);
   const [newTitle, setNewTitle] = useState("");
 
   const handleCreate = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -25,12 +133,6 @@ export const TodoList = ({ slug }: TodoListProps) => {
 
     if (await create(newTitle)) {
       setNewTitle("");
-    }
-  };
-
-  const handleSaveEdit = async () => {
-    if (editing && (await rename(editing.id, editing.title))) {
-      setEditing(null);
     }
   };
 
@@ -61,106 +163,9 @@ export const TodoList = ({ slug }: TodoListProps) => {
         </p>
       ) : (
         <ul className="space-y-3">
-          {todos.map((todo) => {
-            const isEditing = editing?.id === todo.id;
-            const rowPending = pending(todo.id);
-
-            return (
-              <li key={todo.id} className="border-border bg-background rounded-lg border p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-3">
-                    <Checkbox
-                      checked={todo.completed}
-                      onCheckedChange={() => {
-                        toggle(todo);
-                      }}
-                      aria-label={
-                        todo.completed ? "Mark todo as incomplete" : "Mark todo as complete"
-                      }
-                      disabled={rowPending !== null}
-                    />
-                    {isEditing ? (
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <Input
-                          value={editing.title}
-                          onChange={(event) => {
-                            setEditing({ id: todo.id, title: event.target.value });
-                          }}
-                          aria-label="Edit todo title"
-                          disabled={rowPending === "update"}
-                        />
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => {
-                              void handleSaveEdit();
-                            }}
-                            loading={rowPending === "update"}
-                          >
-                            Save
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setEditing(null);
-                            }}
-                            disabled={rowPending === "update"}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-1">
-                        <span
-                          className={cn(
-                            "text-base font-medium",
-                            todo.completed && "text-muted-foreground line-through",
-                          )}
-                        >
-                          {todo.title}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {todo.completed ? "Completed" : "Pending"}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                  {!isEditing && (
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => {
-                          setEditing({ id: todo.id, title: todo.title });
-                        }}
-                        disabled={rowPending !== null}
-                        aria-label={`Edit ${todo.title}`}
-                      >
-                        <PencilIcon className="size-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => {
-                          remove(todo);
-                        }}
-                        loading={rowPending === "delete"}
-                        aria-label={`Delete ${todo.title}`}
-                      >
-                        <Trash2Icon className="size-4" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </li>
-            );
-          })}
+          {todos.map((todo) => (
+            <TodoRow key={todo.id} slug={slug} todo={todo} />
+          ))}
         </ul>
       )}
     </div>

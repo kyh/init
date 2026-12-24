@@ -158,6 +158,7 @@ const listeners = new Set<Listener>();
 const initialConfirmDialog: ConfirmDialogState<ConfirmOptions> = {
   confirming: false,
   content: null,
+  id: 0,
   open: false,
 };
 
@@ -189,7 +190,7 @@ const store = {
 };
 
 const confirm = async () => {
-  const { content } = store.state;
+  const { content, id } = store.state;
 
   if (content === null || !store.dispatch({ type: "confirm" })) {
     return;
@@ -203,7 +204,7 @@ const confirm = async () => {
     ok = false;
   }
 
-  store.dispatch({ ok, type: "settle" });
+  store.dispatch({ id, ok, type: "settle" });
 };
 
 const dismiss = () => {

@@ -5,6 +5,7 @@ import { db } from "@repo/db/drizzle-client";
 import { sql } from "drizzle-orm";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
+import { createSignedInContext } from "../test-support/organization.test-utils.ts";
 import { signInWithCode } from "./sign-in-code.ts";
 
 const organizationsOf = async (token: string | null) => {
@@ -32,25 +33,41 @@ describe("active organization", { skip: dbSuiteSkip }, () => {
     assert.equal(active, personal);
   });
 
-  test("keeps the user when the sign-up session backfill fails", async () => {
-    const blocked = "grace@example.com";
+  test("is a new personal organization when the sign-up that made the user never finished", async () => {
+    const stranded = await createSignedInContext("grace@example.com");
+    const { token } = await signInWithCode("grace@example.com", "Grace");
+    const { active, personal } = await organizationsOf(token);
+    assert.equal(active, personal);
+
+    const memberships = await db.query.member.findMany({
+      where: { userId: stranded.session.user.id },
+    });
+
+    assert.deepEqual(
+      memberships.map((membership) => membership.role),
+      ["owner"],
+    );
+  });
+
+  test("lets a sign-up whose organization could not be created finish on the next sign-in", async () => {
     await db.execute(sql`
-      create function reject_session_update() returns trigger language plpgsql
-      as $$ begin raise exception 'session updates rejected'; end $$
+      create function reject_organization() returns trigger language plpgsql
+      as $$ begin raise exception 'organizations rejected'; end $$
     `);
     await db.execute(sql`
-      create trigger reject_session_update before update on session
-      for each row execute function reject_session_update()
+      create trigger reject_organization before insert on organization
+      for each row execute function reject_organization()
     `);
 
     try {
-      await signInWithCode(blocked, "Grace");
+      await assert.rejects(signInWithCode("grace@example.com", "Grace"));
     } finally {
-      await db.execute(sql`drop trigger reject_session_update on session`);
-      await db.execute(sql`drop function reject_session_update()`);
+      await db.execute(sql`drop trigger reject_organization on organization`);
+      await db.execute(sql`drop function reject_organization()`);
     }
 
-    const { token } = await signInWithCode(blocked, "Grace");
+    assert.deepEqual(await db.query.session.findMany(), []);
+    const { token } = await signInWithCode("grace@example.com", "Grace");
     const { active, personal } = await organizationsOf(token);
     assert.equal(active, personal);
   });
