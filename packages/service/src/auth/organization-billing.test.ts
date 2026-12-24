@@ -11,6 +11,7 @@ import {
   createOrganization,
   createSignedInContext,
 } from "../test-support/organization.test-utils.ts";
+import { APP_URL } from "./app-url.ts";
 import { createAuth } from "./auth.ts";
 
 const PRICE = "price_pro";
@@ -175,6 +176,20 @@ describe("organization billing", { skip: dbSuiteSkip }, () => {
         "ORGANIZATION_CUSTOMER_REQUIRED",
       );
     }
+
+    headers.set("content-type", "application/json");
+    headers.set("origin", APP_URL);
+
+    const conflicting = await auth.handler(
+      new Request(`${APP_URL}/api/auth/subscription/upgrade?customerType=organization`, {
+        body: JSON.stringify({ ...upgradeOf(acme.id), customerType: "user" }),
+        headers,
+        method: "POST",
+      }),
+    );
+
+    assert.equal(conflicting.status, 400);
+    assert.match(await conflicting.text(), /ORGANIZATION_CUSTOMER_REQUIRED/u);
 
     assert.deepEqual(customers, []);
     assert.deepEqual(await db.query.subscription.findMany(), []);

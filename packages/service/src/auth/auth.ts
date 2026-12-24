@@ -203,11 +203,7 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
         subscription: {
           authorizeReference: async ({ action, user, referenceId }, ctx) => {
             // WARNING: without customerType the plugin bills the caller for the organization's subscription.
-            if (
-              ![ctx.body, ctx.query].some(
-                (input) => organizationCustomerSchema.safeParse(input).success,
-              )
-            ) {
+            if (!organizationCustomerSchema.safeParse({ ...ctx.query, ...ctx.body }).success) {
               throw APIError.from("BAD_REQUEST", {
                 code: "ORGANIZATION_CUSTOMER_REQUIRED",
                 message: "Reload the page to manage this organization's billing.",
