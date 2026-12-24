@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { PageHeader } from "#/components/header.tsx";
+import { PageHeader, SectionHeader } from "#/components/header.tsx";
 import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 import { resolveOrganizationPage } from "../_components/organization-page.ts";
 import { InvitationsTable } from "./_components/invitations-table.tsx";
@@ -9,24 +9,17 @@ import { MembersTable, MembersTableSkeleton } from "./_components/members-table.
 
 const MembersSection = (props: { children: React.ReactNode }) => (
   <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
-    <div>
-      <h2 className="text-primary text-base leading-7 font-light">Members</h2>
-      <p className="text-muted-foreground mt-1 text-sm leading-6">
-        Manage the members of your organization.
-      </p>
-    </div>
+    <SectionHeader title="Members" description="Manage the members of your organization." />
     <div className="md:col-span-2">{props.children}</div>
   </div>
 );
 
 const InvitationsSection = (props: { children: React.ReactNode }) => (
   <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
-    <div>
-      <h2 className="text-primary text-base leading-7 font-light">Pending Invites</h2>
-      <p className="text-muted-foreground mt-1 text-sm leading-6">
-        Manage the pending invitations to your organization.
-      </p>
-    </div>
+    <SectionHeader
+      title="Pending Invites"
+      description="Manage the pending invitations to your organization."
+    />
     <div className="space-y-3 md:col-span-2">{props.children}</div>
   </div>
 );

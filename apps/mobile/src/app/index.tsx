@@ -14,7 +14,7 @@ const Index = () => {
     <View className="bg-background p-safe flex-1">
       <View className="h-20 flex-row items-center gap-4 px-5">
         <Logo />
-        <Text accessibilityRole="header" className="text-foreground flex-1 text-xl">
+        <Text accessibilityRole="header" className="text-foreground flex-1 text-xl font-medium">
           Todos
         </Text>
         {session === null ? null : <AccountMenu email={session.user.email} />}

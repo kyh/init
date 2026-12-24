@@ -63,7 +63,7 @@ const useStripeRedirect = (organizationId: string, slug: string) => {
 
 export const BillingPlanSkeleton = () => (
   <div className="space-y-4">
-    <Skeleton className="h-5 w-12" />
+    <Skeleton className="h-6 w-12" />
     <Skeleton className="h-9 w-32" />
   </div>
 );
@@ -84,7 +84,7 @@ export const BillingPlan = ({ slug }: BillingPlanProps) => {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium capitalize">{subscription?.plan ?? "Free"}</span>
+        <span className="text-base font-medium capitalize">{subscription?.plan ?? "Free"}</span>
         {subscription && (
           <Badge className="capitalize" variant="secondary">
             {subscription.status}

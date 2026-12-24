@@ -5,6 +5,7 @@ import { COMMAND_DEVICE_PATH } from "@repo/contract/command/command-sign-in";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { z } from "zod";
 
+import { AuthHeader } from "#/app/(auth)/_components/auth-header.tsx";
 import { getSession } from "#/lib/auth-server.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
@@ -33,10 +34,10 @@ const Device = async ({ searchParams }: Pick<PageProps<"/auth/device">, "searchP
 
   return (
     <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-      <div className="flex flex-col text-center">
-        <h1 className="text-lg font-light">Sign in the {siteConfig.name} command?</h1>
-        <p className="text-muted-foreground text-sm">You are signed in as {session.user.email}.</p>
-      </div>
+      <AuthHeader
+        title={`Sign in the ${siteConfig.name} command?`}
+        description={`You are signed in as ${session.user.email}.`}
+      />
       <DeviceForm code={code ?? ""} />
     </div>
   );
@@ -44,8 +45,8 @@ const Device = async ({ searchParams }: Pick<PageProps<"/auth/device">, "searchP
 
 const DeviceSkeleton = () => (
   <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-    <div className="flex flex-col items-center text-center">
-      <h1 className="text-lg font-light">Sign in the {siteConfig.name} command?</h1>
+    <div className="flex flex-col items-center gap-1 text-center">
+      <h1 className="text-xl font-medium text-balance">Sign in the {siteConfig.name} command?</h1>
       <Skeleton className="h-5 w-64" />
     </div>
     <DeviceFormSkeleton />

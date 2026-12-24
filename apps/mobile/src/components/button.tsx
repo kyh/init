@@ -64,7 +64,7 @@ export const LinkButton = ({ children, disabled = false, onPress }: LinkButtonPr
     onPress={onPress}
     className={`h-8 justify-center px-2.5 ${disabled ? "opacity-50" : "active:opacity-60"}`}
   >
-    <Text className="text-primary text-sm font-medium">{children}</Text>
+    <Text className="text-muted-foreground text-sm">{children}</Text>
   </Pressable>
 );
 

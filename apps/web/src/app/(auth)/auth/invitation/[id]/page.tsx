@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@repo/service/auth/auth";
 import { Skeleton } from "@repo/ui/components/skeleton";
+import { AuthHeader } from "#/app/(auth)/_components/auth-header.tsx";
 import { getSession } from "#/lib/auth-server.ts";
 
 import { InvitationActions } from "./_components/invitation-actions.tsx";
@@ -25,24 +26,21 @@ const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "
 
   if (!invitation || invitation.status !== "pending") {
     return (
-      <div className="mx-auto flex w-full flex-col justify-center space-y-4 text-center sm:w-[350px]">
-        <h1 className="text-lg font-light">Invitation not found</h1>
-        <p className="text-muted-foreground text-sm">
-          This invitation is invalid, expired, or was sent to a different email address. You are
-          signed in as {session.user.email}.
-        </p>
+      <div className="mx-auto flex w-full flex-col justify-center sm:w-[350px]">
+        <AuthHeader
+          title="Invitation not found"
+          description={`This invitation is invalid, expired, or was sent to a different email address. You are signed in as ${session.user.email}.`}
+        />
       </div>
     );
   }
 
   return (
     <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-      <div className="flex flex-col text-center">
-        <h1 className="text-lg font-light">Join {invitation.organizationName}</h1>
-        <p className="text-muted-foreground text-sm">
-          {invitation.inviterEmail} invited you to join as {invitation.role}.
-        </p>
-      </div>
+      <AuthHeader
+        title={`Join ${invitation.organizationName}`}
+        description={`${invitation.inviterEmail} invited you to join as ${invitation.role}.`}
+      />
       <InvitationActions
         invitationId={invitation.id}
         organizationSlug={invitation.organizationSlug}
@@ -53,7 +51,7 @@ const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "
 
 const InvitationSkeleton = () => (
   <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col items-center gap-1">
       <Skeleton className="h-7 w-48" />
       <Skeleton className="h-5 w-64" />
     </div>

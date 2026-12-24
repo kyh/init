@@ -17,8 +17,8 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
       <body className="bg-background text-foreground font-sans antialiased">
         <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-8 text-center">
           <div className="space-y-2">
-            <h1 className="text-2xl font-semibold">Something went wrong</h1>
-            <p className="text-muted-foreground">The application failed to load.</p>
+            <h1 className="text-xl font-medium">Something went wrong</h1>
+            <p className="text-muted-foreground text-sm">The application failed to load.</p>
           </div>
           <button
             type="button"

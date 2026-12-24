@@ -16,8 +16,8 @@ const PERMISSIONS = [
 const notARole = fc.string().filter((role) => !ROLES.some((known) => known === role));
 
 describe("hasPermission", () => {
-  it("fails closed for any role the app does not define", () => {
-    fc.assert(
+  it("fails closed for any role the app does not define", async () => {
+    await fc.assert(
       fc.property(
         fc.option(notARole, { nil: undefined }),
         fc.constantFrom(...PERMISSIONS),
@@ -28,8 +28,8 @@ describe("hasPermission", () => {
     );
   });
 
-  it("never lets a member do what an admin cannot", () => {
-    fc.assert(
+  it("never lets a member do what an admin cannot", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...PERMISSIONS), (permission) => {
         assert.ok(!hasPermission("member", permission) || hasPermission("admin", permission));
         assert.ok(!hasPermission("admin", permission) || hasPermission("owner", permission));

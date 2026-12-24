@@ -275,7 +275,8 @@ const PAGES = [
   { exact: false, icon: SettingsIcon, label: "Settings", path: "/settings" },
 ];
 
-const PAGE_LINK_CLASS_NAME = "group flex flex-col items-center gap-1 p-2 text-xs";
+const PAGE_LINK_CLASS_NAME =
+  "group text-muted-foreground hover:text-foreground data-[state=active]:text-foreground flex flex-col items-center gap-1 p-2 text-xs transition";
 
 const SidebarFrame = (props: { children: React.ReactNode }) => (
   <nav className="sticky top-0 flex h-dvh w-[80px] flex-col items-center overflow-x-hidden overflow-y-auto px-4 py-[26px]">
