@@ -12,7 +12,17 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@repo/ui/components/dropdown-menu";
-import { AutoTable, autoTableFeatures } from "@repo/ui/components/table";
+import { Skeleton } from "@repo/ui/components/skeleton";
+import {
+  AutoTable,
+  autoTableFeatures,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@repo/ui/components/table";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTable } from "@tanstack/react-table";
@@ -199,6 +209,39 @@ const createColumns = (slug: string, userId: string, canManageMembers: boolean) 
 
   return columns;
 };
+
+const SKELETON_COLUMNS = ["Email", "Role", "Joined at"];
+
+export const MembersTableSkeleton = () => (
+  <div className="rounded-md border">
+    <Table>
+      <TableHeader>
+        <TableRow>
+          {["Name", ...SKELETON_COLUMNS].map((column) => (
+            <TableHead key={column}>
+              <Skeleton className="h-4 w-12" />
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>
+            <div className="flex items-center gap-4">
+              <Skeleton className="size-9 rounded-full" />
+              <Skeleton className="h-5 w-24" />
+            </div>
+          </TableCell>
+          {SKELETON_COLUMNS.map((column) => (
+            <TableCell key={column}>
+              <Skeleton className="h-5 w-16" />
+            </TableCell>
+          ))}
+        </TableRow>
+      </TableBody>
+    </Table>
+  </div>
+);
 
 interface MembersTableProps {
   slug: string;

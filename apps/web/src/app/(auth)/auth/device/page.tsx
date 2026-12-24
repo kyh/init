@@ -9,7 +9,7 @@ import { AuthHeader } from "#/app/(auth)/_components/auth-header.tsx";
 import { getSession } from "#/lib/auth-server.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
-import { DeviceForm } from "./_components/device-form.tsx";
+import { DeviceForm, DeviceFormSkeleton } from "./_components/device-form.tsx";
 
 export const metadata: Metadata = {
   title: "Sign in the command",
@@ -44,10 +44,12 @@ const Device = async ({ searchParams }: Pick<PageProps<"/auth/device">, "searchP
 };
 
 const DeviceSkeleton = () => (
-  <div className="mx-auto flex w-full flex-col items-center justify-center space-y-6 sm:w-[350px]">
-    <Skeleton className="h-6 w-48" />
-    <Skeleton className="h-4 w-64" />
-    <Skeleton className="h-9 w-full" />
+  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+    <div className="flex flex-col items-center gap-1 text-center">
+      <h1 className="text-xl font-medium text-balance">Sign in the {siteConfig.name} command?</h1>
+      <Skeleton className="h-5 w-64" />
+    </div>
+    <DeviceFormSkeleton />
   </div>
 );
 

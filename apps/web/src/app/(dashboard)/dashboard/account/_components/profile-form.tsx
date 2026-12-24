@@ -2,7 +2,6 @@
 
 import { useId } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import {
   Field,
@@ -12,21 +11,56 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field";
 import { Input } from "@repo/ui/components/input";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImageIcon } from "lucide-react";
+import { TextFieldSkeleton } from "#/components/form/text-field-skeleton.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
+import {
+  invalidateAccount,
+  renameAccount,
+  useAccount,
+} from "#/app/(dashboard)/_components/use-account.ts";
+import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 type ToastId = string | number | undefined;
 
-interface ProfileFormProps {
-  email: string;
-  image: string;
-  name: string;
-}
+const NAME_FIELD = {
+  description: "This is the name that will be displayed on your profile and in emails.",
+  label: "Name",
+};
+
+const EMAIL_FIELD = {
+  description: "Please contact support if you need to change your email address.",
+  label: "Email",
+};
+
+const IMAGE_HINT = (
+  <p className="text-muted-foreground mt-2 text-xs leading-5">JPG, GIF or PNG. 1MB max.</p>
+);
+
+export const ProfileFormSkeleton = () => (
+  <div className="space-y-8">
+    <div className="flex items-center gap-x-8">
+      <Skeleton className="size-24 flex-none rounded-none" />
+      <div>
+        <Skeleton className="h-9 w-40" />
+        {IMAGE_HINT}
+      </div>
+    </div>
+    <div className="flex flex-col gap-6">
+      <TextFieldSkeleton {...NAME_FIELD} />
+      <TextFieldSkeleton {...EMAIL_FIELD} />
+    </div>
+    <div className="flex justify-end">
+      <Skeleton className="h-9 w-29" />
+    </div>
+  </div>
+);
 
 const formDataOf = (file: File) => {
   const formData = new FormData();
@@ -47,7 +81,7 @@ const storeProfileImage = async (file: File | null) => {
 };
 
 const useProfileImage = () => {
-  const router = useRouter();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: storeProfileImage,
@@ -56,40 +90,49 @@ const useProfileImage = () => {
       toast.error(authFailureOf(error).message, { id: toastId });
     },
     onMutate: (file) => (file === null ? undefined : toast.loading("Uploading profile image...")),
-    onSuccess: (_data, file, toastId: ToastId) => {
+    onSuccess: async (_data, file, toastId: ToastId) => {
       toast.success(
         file === null
           ? "Profile image removed successfully"
           : "Profile image uploaded successfully",
         { id: toastId },
       );
-      router.refresh();
+      await invalidateAccount(queryClient);
     },
   });
 };
 
-const useDisplayName = () =>
-  useMutation({
+const useDisplayName = (onSaved: (name: string) => void) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
     mutationFn: async (name: string) => await authClient.updateUser({ name }),
     networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
-    onSuccess: () => {
+    onSuccess: async (_data, name) => {
       toast.success("Profile successfully updated");
+      renameAccount(queryClient, name);
+      onSaved(name);
+      await invalidateAccount(queryClient);
     },
   });
+};
 
-export const ProfileForm = ({ email, image, name }: ProfileFormProps) => {
+export const ProfileForm = () => {
+  const {
+    data: { user },
+  } = throwPermanentError(useAccount());
+
   const imageInputId = useId();
   const emailId = useId();
   const profileImage = useProfileImage();
   const imageAction = profileImage.isPending ? profileImage.variables : undefined;
-  const displayName = useDisplayName();
 
   const form = useAppForm({
     defaultValues: {
-      displayName: name,
+      displayName: user.name,
     },
     onSubmit: ({ value }) => {
       displayName.mutate(value.displayName);
@@ -101,6 +144,11 @@ export const ProfileForm = ({ email, image, name }: ProfileFormProps) => {
     },
   });
 
+  const displayName = useDisplayName((name) => {
+    form.reset({ displayName: name });
+  });
+
+  const image = user.image ?? "";
   const hasImage = image !== "";
 
   return (
@@ -170,7 +218,7 @@ export const ProfileForm = ({ email, image, name }: ProfileFormProps) => {
               </Button>
             )}
           </div>
-          <p className="text-muted-foreground mt-2 text-xs leading-5">JPG, GIF or PNG. 1MB max.</p>
+          {IMAGE_HINT}
         </div>
       </div>
       <FieldGroup className="gap-6">
@@ -180,22 +228,14 @@ export const ProfileForm = ({ email, image, name }: ProfileFormProps) => {
             onBlur: z.string().min(1, "Name is required"),
           }}
         >
-          {(field) => (
-            <field.TextField
-              label="Name"
-              placeholder="Your name"
-              description="This is the name that will be displayed on your profile and in emails."
-            />
-          )}
+          {(field) => <field.TextField {...NAME_FIELD} placeholder="Your name" />}
         </form.AppField>
         <Field className="gap-1">
-          <FieldLabel htmlFor={emailId}>Email</FieldLabel>
+          <FieldLabel htmlFor={emailId}>{EMAIL_FIELD.label}</FieldLabel>
           <FieldContent>
-            <Input id={emailId} placeholder="Email" value={email} disabled />
+            <Input id={emailId} placeholder="Email" value={user.email} disabled />
           </FieldContent>
-          <FieldDescription>
-            Please contact support if you need to change your email address.
-          </FieldDescription>
+          <FieldDescription>{EMAIL_FIELD.description}</FieldDescription>
         </Field>
       </FieldGroup>
       <footer className="flex justify-end">

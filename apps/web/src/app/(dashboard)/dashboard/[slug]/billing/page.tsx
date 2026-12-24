@@ -1,30 +1,24 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getOrganizationBySlug } from "#/lib/auth-server.ts";
 import { Skeleton } from "@repo/ui/components/skeleton";
 
-import { hasPermission } from "@repo/permissions";
 import { PageHeader, SectionHeader } from "#/components/header.tsx";
+import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 import { resolveOrganizationPage } from "../_components/organization-page.ts";
-import { BillingHistory, BillingPlan } from "./_components/billing-plan.tsx";
+import { BillingHistory, BillingPlan, BillingPlanSkeleton } from "./_components/billing-plan.tsx";
 
 interface SectionProps extends Pick<PageProps<"/dashboard/[slug]/billing">, "params"> {
-  section: typeof BillingPlan | typeof BillingHistory;
+  section: React.ComponentType<{ slug: string }>;
 }
 
 const BillingSection = async ({ params, section: Section }: SectionProps) => {
-  const { session, slug } = await resolveOrganizationPage(params, "/billing");
+  const { slug } = await resolveOrganizationPage(params, "/billing");
+  prefetch(orpc.organization.get.queryOptions({ input: { slug } }));
 
-  const organization = await getOrganizationBySlug(slug).catch(() => null);
-
-  if (!organization) {
-    return redirect("/dashboard");
-  }
-
-  const role = organization.members.find((member) => member.userId === session.user.id)?.role;
-  const canManage = hasPermission(role, { billing: ["manage"] });
-
-  return <Section organizationId={organization.id} slug={slug} canManage={canManage} />;
+  return (
+    <HydrateClient>
+      <Section slug={slug} />
+    </HydrateClient>
+  );
 };
 
 const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
@@ -37,7 +31,7 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
           description="Manage your subscription and billing details."
         />
         <div className="md:col-span-2">
-          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <Suspense fallback={<BillingPlanSkeleton />}>
             <BillingSection params={params} section={BillingPlan} />
           </Suspense>
         </div>
@@ -48,7 +42,7 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
           description="Download invoices and view your order history."
         />
         <div className="space-y-3 md:col-span-2">
-          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <Suspense fallback={<Skeleton className="h-9 w-44" />}>
             <BillingSection params={params} section={BillingHistory} />
           </Suspense>
         </div>

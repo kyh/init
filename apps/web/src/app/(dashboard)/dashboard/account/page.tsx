@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Skeleton } from "@repo/ui/components/skeleton";
 import { getSession } from "#/lib/auth-server.ts";
+import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 
 import { PageHeader, SectionHeader } from "#/components/header.tsx";
 import { AppearanceForm } from "./_components/appearance-form.tsx";
-import { ProfileForm } from "./_components/profile-form.tsx";
+import { ProfileForm, ProfileFormSkeleton } from "./_components/profile-form.tsx";
 
 const Profile = async () => {
   const session = await getSession();
@@ -14,9 +14,13 @@ const Profile = async () => {
     return redirect("/auth/login?nextPath=/dashboard/account");
   }
 
-  const { email, image, name } = session.user;
+  prefetch(orpc.account.get.queryOptions());
 
-  return <ProfileForm email={email} image={image ?? ""} name={name} />;
+  return (
+    <HydrateClient>
+      <ProfileForm />
+    </HydrateClient>
+  );
 };
 
 const Page = () => (
@@ -29,7 +33,7 @@ const Page = () => (
           description="Use a permanent address where you can receive mail."
         />
         <div className="md:col-span-2">
-          <Suspense fallback={<Skeleton className="h-48 w-full" />}>
+          <Suspense fallback={<ProfileFormSkeleton />}>
             <Profile />
           </Suspense>
         </div>

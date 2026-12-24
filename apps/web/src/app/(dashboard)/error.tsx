@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@repo/ui/components/button";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface ErrorBoundaryProps {
   error: unknown;
@@ -9,6 +10,8 @@ interface ErrorBoundaryProps {
 }
 
 const DashboardError = ({ error, retry }: ErrorBoundaryProps) => {
+  const queryClient = useQueryClient();
+
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -21,6 +24,7 @@ const DashboardError = ({ error, retry }: ErrorBoundaryProps) => {
       </div>
       <Button
         onClick={() => {
+          queryClient.removeQueries({ predicate: (query) => query.state.status === "error" });
           retry();
         }}
       >

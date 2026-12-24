@@ -1,6 +1,5 @@
 "use client";
 
-import type { Organization } from "better-auth/plugins/organization";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -29,8 +28,9 @@ import {
 import { Button } from "@repo/ui/components/button";
 import { FieldGroup } from "@repo/ui/components/field";
 import { Logo } from "@repo/ui/components/logo";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   CheckIcon,
@@ -44,17 +44,26 @@ import {
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
+import type { RouterOutputs } from "@repo/contract";
+import {
+  invalidateAccount,
+  invalidateOrganizations,
+  useAccount,
+  useOrganizations,
+} from "#/app/(dashboard)/_components/use-account.ts";
+import { discardSlug } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 import { NavLink } from "#/components/nav.tsx";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 interface UserDropdownProps {
   slug?: string;
   email: string;
-  organizations: Organization[];
+  organizations: RouterOutputs["organization"]["list"]["organizations"];
 }
 
 const useCreateOrganization = (onCreated: () => void) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (name: string) =>
@@ -67,10 +76,16 @@ const useCreateOrganization = (onCreated: () => void) => {
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
-    onSuccess: (created) => {
+    onSuccess: async (created) => {
       onCreated();
+
+      if (discardSlug(queryClient, created.slug)) {
+        router.refresh();
+      }
+
       router.push(`/dashboard/${created.slug}`);
       toast.success("Organization created successfully");
+      await invalidateOrganizations(queryClient);
     },
   });
 };
@@ -87,15 +102,21 @@ const useSignOut = () =>
     },
   });
 
-const useSetActiveOrganization = () =>
-  useMutation({
+const useSetActiveOrganization = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
     mutationFn: async (organizationId: string) =>
       await authClient.organization.setActive({ organizationId }),
     networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
+    onSuccess: async () => {
+      await invalidateAccount(queryClient);
+    },
   });
+};
 
 const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
   const [isOrganizationsDialogOpen, setIsOrganizationsDialogOpen] = useState(false);
@@ -249,49 +270,92 @@ const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
   );
 };
 
-interface SidebarProps {
-  email: string;
-}
+const PAGES = [
+  { exact: true, icon: CheckSquareIcon, label: "Todos", path: "" },
+  { exact: false, icon: Users2Icon, label: "Members", path: "/members" },
+  { exact: false, icon: CreditCardIcon, label: "Billing", path: "/billing" },
+  { exact: false, icon: SettingsIcon, label: "Settings", path: "/settings" },
+];
 
-export const Sidebar = ({ email }: SidebarProps) => {
-  const params = useParams<{ slug: string | undefined }>();
+const PAGE_LINK_CLASS_NAME =
+  "group text-muted-foreground hover:text-foreground data-[state=active]:text-foreground flex flex-col items-center gap-1 p-2 text-xs transition";
 
-  const { data: organizations } = authClient.useListOrganizations();
-  const { data: activeOrganization } = authClient.useActiveOrganization();
+const SidebarFrame = (props: { children: React.ReactNode }) => (
+  <nav className="sticky top-0 flex h-dvh w-[80px] flex-col items-center overflow-x-hidden overflow-y-auto px-4 py-[26px]">
+    {props.children}
+  </nav>
+);
 
-  const rootUrl = `/dashboard/${params.slug ?? activeOrganization?.slug}`;
-
-  const pageLinks = [
-    { exact: true, href: rootUrl, icon: CheckSquareIcon, label: "Todos" },
-    { href: `${rootUrl}/members`, icon: Users2Icon, label: "Members" },
-    { href: `${rootUrl}/billing`, icon: CreditCardIcon, label: "Billing" },
-    { href: `${rootUrl}/settings`, icon: SettingsIcon, label: "Settings" },
-  ];
+const SidebarPages = ({ slug }: { slug?: string }) => {
+  const rootUrl = slug === undefined ? undefined : `/dashboard/${slug}`;
+  const logo = <Logo className="bg-muted text-primary size-10 rounded-lg" />;
 
   return (
-    <nav className="sticky top-0 flex h-dvh w-[80px] flex-col items-center overflow-x-hidden overflow-y-auto px-4 py-[26px]">
-      <div className="flex flex-col">
-        <div className="flex justify-center pb-2">
+    <div className="flex flex-col">
+      <div className="flex justify-center pb-2">
+        {rootUrl === undefined ? (
+          logo
+        ) : (
           <NavLink href={rootUrl}>
-            <Logo className="bg-muted text-primary size-10 rounded-lg" />
+            {logo}
             <span className="sr-only">Init</span>
           </NavLink>
-        </div>
-        {pageLinks.map((link) => (
-          <NavLink
-            key={link.href}
-            href={link.href}
-            exact={link.exact}
-            className="group text-muted-foreground hover:text-foreground data-[state=active]:text-foreground flex flex-col items-center gap-1 p-2 text-xs transition"
-          >
-            <span className="group-hover:bg-secondary group-data-[state=active]:bg-secondary flex size-9 items-center justify-center rounded-lg transition">
-              <link.icon className="size-4" />
-            </span>
-            <span>{link.label}</span>
-          </NavLink>
-        ))}
+        )}
       </div>
-      <UserDropdown slug={params.slug} email={email} organizations={organizations ?? []} />
-    </nav>
+      {PAGES.map((page) => {
+        const content = (
+          <>
+            <span className="group-hover:bg-secondary group-data-[state=active]:bg-secondary flex size-9 items-center justify-center rounded-lg transition">
+              <page.icon className="size-4" />
+            </span>
+            <span>{page.label}</span>
+          </>
+        );
+
+        return rootUrl === undefined ? (
+          <span key={page.label} className={PAGE_LINK_CLASS_NAME}>
+            {content}
+          </span>
+        ) : (
+          <NavLink
+            key={page.label}
+            href={`${rootUrl}${page.path}`}
+            exact={page.exact}
+            className={PAGE_LINK_CLASS_NAME}
+          >
+            {content}
+          </NavLink>
+        );
+      })}
+    </div>
+  );
+};
+
+export const SidebarSkeleton = () => (
+  <SidebarFrame>
+    <SidebarPages />
+    <Skeleton className="mt-auto size-9 shrink-0 rounded-full" />
+  </SidebarFrame>
+);
+
+export const Sidebar = () => {
+  const params = useParams<{ slug: string | undefined }>();
+
+  const {
+    data: { activeOrganizationId, user },
+  } = useAccount();
+
+  const { data } = useOrganizations();
+  const organizations = data?.organizations ?? [];
+
+  const fallback =
+    organizations.find((organization) => organization.id === activeOrganizationId) ??
+    organizations[0];
+
+  return (
+    <SidebarFrame>
+      <SidebarPages slug={params.slug ?? fallback?.slug} />
+      <UserDropdown slug={params.slug} email={user.email} organizations={organizations} />
+    </SidebarFrame>
   );
 };

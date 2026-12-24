@@ -18,6 +18,9 @@ const withMDX = createMDX();
 const config: NextConfig = {
   agentRules: false,
   cacheComponents: true,
+  experimental: {
+    staleTimes: { dynamic: Infinity, static: Infinity },
+  },
   headers: () => {
     const link = [
       '</.well-known/api-catalog>; rel="api-catalog"',

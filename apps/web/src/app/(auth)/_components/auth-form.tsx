@@ -8,7 +8,7 @@ import { Button } from "@repo/ui/components/button";
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
 import { OTPInput } from "@repo/ui/components/otp-input";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { z } from "zod";
 
@@ -103,11 +103,19 @@ const CodeStep = ({
   onBack,
 }: {
   email: string;
-  nextPath: string;
+  nextPath: Promise<string>;
   onBack: () => void;
 }) => {
   const codeId = useId();
   const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const leaveWithCleanCache = async () => {
+    const path = await nextPath;
+    queryClient.removeQueries();
+    router.refresh();
+    router.replace(path);
+  };
 
   const resend = useMutation({
     mutationFn: async () => await sendCode(email),
@@ -149,7 +157,7 @@ const CodeStep = ({
             }
           }}
           onSuccess={() => {
-            router.replace(nextPath);
+            void leaveWithCleanCache();
           }}
         />
       </Field>
@@ -182,14 +190,15 @@ const CodeStep = ({
 
 type AuthFormProps = {
   claude: boolean;
-  nextPath: string;
+  /** A promise, awaited only once signed in, so the form renders without waiting for the URL. */
+  nextPath: Promise<string>;
 } & React.HTMLAttributes<HTMLDivElement>;
 
-const ClaudeSignIn = ({ callbackURL }: { callbackURL: string }) => {
+const ClaudeSignIn = ({ callbackURL }: { callbackURL: Promise<string> }) => {
   const signIn = useMutation({
     mutationFn: async () =>
       await authClient.signIn.social({
-        callbackURL,
+        callbackURL: await callbackURL,
         provider: "claude",
       }),
     networkMode: "always",

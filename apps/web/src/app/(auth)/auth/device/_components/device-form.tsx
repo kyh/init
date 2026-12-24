@@ -5,6 +5,7 @@ import { shownCode, typedCode } from "@repo/contract/command/command-sign-in";
 import { Button } from "@repo/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
 import { Input } from "@repo/ui/components/input";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation } from "@tanstack/react-query";
 
@@ -35,6 +36,25 @@ const decide = async ({ code, decision }: { code: string; decision: Decision }) 
 
   return decision;
 };
+
+const CODE_LABEL = "The code the command shows";
+
+const CODE_DESCRIPTION =
+  "Allow it only if you just ran the command's sign-in and this code matches the one it shows. It will act as you in every organization you belong to.";
+
+export const DeviceFormSkeleton = () => (
+  <div className="grid gap-4">
+    <div className="flex flex-col gap-3 text-sm">
+      <span className="leading-snug font-medium">{CODE_LABEL}</span>
+      <Skeleton className="h-9 w-full" />
+      <span className="text-muted-foreground leading-normal">{CODE_DESCRIPTION}</span>
+    </div>
+    <div className="grid gap-2">
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-9 w-full" />
+    </div>
+  </div>
+);
 
 export const DeviceForm = ({ code: initialCode }: { code: string }) => {
   const [code, setCode] = useState(shownCode(initialCode));
@@ -67,7 +87,7 @@ export const DeviceForm = ({ code: initialCode }: { code: string }) => {
   return (
     <div className="grid gap-4">
       <Field>
-        <FieldLabel htmlFor={codeId}>The code the command shows</FieldLabel>
+        <FieldLabel htmlFor={codeId}>{CODE_LABEL}</FieldLabel>
         <Input
           id={codeId}
           value={code}
@@ -79,10 +99,7 @@ export const DeviceForm = ({ code: initialCode }: { code: string }) => {
           spellCheck={false}
           required
         />
-        <FieldDescription>
-          Allow it only if you just ran the command&apos;s sign-in and this code matches the one it
-          shows. It will act as you in every organization you belong to.
-        </FieldDescription>
+        <FieldDescription>{CODE_DESCRIPTION}</FieldDescription>
       </Field>
       <div className="grid gap-2">
         <Button

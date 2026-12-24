@@ -1,19 +1,9 @@
 import { Suspense } from "react";
-import { Skeleton } from "@repo/ui/components/skeleton";
 
 import { PageHeader } from "#/components/header.tsx";
 import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 import { resolveOrganizationPage } from "../_components/organization-page.ts";
-import { TodoList } from "./_components/todo-list.tsx";
-
-const TodoListSkeleton = () => (
-  <div className="space-y-3">
-    <Skeleton className="h-9 w-full" />
-    {["a", "b", "c", "d"].map((key) => (
-      <Skeleton key={key} className="h-12 w-full" />
-    ))}
-  </div>
-);
+import { TodoList, TodoListSkeleton } from "./_components/todo-list.tsx";
 
 const Todos = async ({ params }: Pick<PageProps<"/dashboard/[slug]">, "params">) => {
   const { slug } = await resolveOrganizationPage(params);

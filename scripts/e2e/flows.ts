@@ -322,12 +322,56 @@ export const FLOWS = {
       await openHydrated(page, `${baseUrl}/dashboard/${slug}/settings`);
       await page.getByRole("textbox", { name: "Organization Name" }).fill(`E2E org ${stamp}`);
       await page.getByRole("button", { name: "Update Organization" }).click();
+      const updated = await see(page, "Organization successfully updated");
 
-      return [await see(page, "Organization successfully updated")];
+      const changeUrl = async (to: string) => {
+        await page.getByRole("textbox", { name: "Organization URL" }).fill(to);
+        await page.getByRole("button", { name: "Update Organization" }).click();
+        await page.waitForURL(`${baseUrl}/dashboard/${to}/settings`, { timeout: SEEN_WITHIN_MS });
+        await page.getByRole("textbox", { name: "Organization URL" }).waitFor();
+      };
+
+      await changeUrl(`e2e-${stamp}`);
+      await changeUrl(slug);
+
+      return [updated, `settings still loads after its URL changed to e2e-${stamp} and back`];
     },
     signsInItself: false,
     surface: "web",
-    summary: "Rename the organization from its settings",
+    summary: "Rename the organization from its settings, then change its URL and change it back",
+  },
+  "page-revisit": {
+    files: [
+      "apps/web/next.config.ts",
+      "apps/web/src/app/(dashboard)/_components/sidebar.tsx",
+      `${DASHBOARD}/(home)/page.tsx`,
+      `${DASHBOARD}/members/page.tsx`,
+    ],
+    route: "/dashboard/<slug>/billing",
+    run: async ({ baseUrl, page, slug }) => {
+      const open = async (link: string, text: string) => {
+        await page.getByRole("link", { exact: true, name: link }).click();
+        await page
+          .locator("main")
+          .getByText(text)
+          .filter({ visible: true })
+          .first()
+          .waitFor({ timeout: SEEN_WITHIN_MS });
+      };
+
+      await openHydrated(page, `${baseUrl}/dashboard/${slug}/billing`);
+      await open("Members", SEEDED_EMAIL);
+      await open("Todos", SEEDED_TODO);
+      await page.context().setOffline(true);
+      await open("Members", SEEDED_EMAIL);
+      await open("Todos", SEEDED_TODO);
+      await page.context().setOffline(false);
+
+      return [`offline, Members still listed ${SEEDED_EMAIL} and Todos ${SEEDED_TODO}`];
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Go back to pages already visited with the network off: each shows at once",
   },
   register: {
     files: ["apps/web/src/app/(auth)/auth/register/page.tsx", AUTH_FORM],

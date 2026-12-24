@@ -5,15 +5,22 @@ import { PageHeader, SectionHeader } from "#/components/header.tsx";
 import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 import { resolveOrganizationPage } from "../_components/organization-page.ts";
 import { DeleteOrganizationForm } from "./_components/delete-organization-form.tsx";
-import { UpdateOrganizationForm } from "./_components/update-organization-form.tsx";
+import {
+  UpdateOrganizationForm,
+  UpdateOrganizationFormSkeleton,
+} from "./_components/update-organization-form.tsx";
 
-const FormSkeleton = () => (
-  <div className="space-y-4">
-    <Skeleton className="h-4 w-24" />
+const DeleteOrganizationSkeleton = () => (
+  <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-1">
+      <Skeleton className="h-5 w-40" />
+      <Skeleton className="max-w-fit text-sm">
+        <span className="invisible">
+          You are about to delete the organization Your Team. This action cannot be undone.
+        </span>
+      </Skeleton>
+    </div>
     <Skeleton className="h-9 w-full" />
-    <Skeleton className="h-4 w-24" />
-    <Skeleton className="h-9 w-full" />
-    <Skeleton className="h-9 w-28" />
   </div>
 );
 
@@ -42,7 +49,7 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
           description="Update your organization's information"
         />
         <div className="md:col-span-2">
-          <Suspense fallback={<FormSkeleton />}>
+          <Suspense fallback={<UpdateOrganizationFormSkeleton />}>
             <OrganizationForm params={params} form={UpdateOrganizationForm} />
           </Suspense>
         </div>
@@ -53,7 +60,7 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
           description="This section contains actions that are irreversible"
         />
         <div className="md:col-span-2">
-          <Suspense fallback={<Skeleton className="h-9 w-40" />}>
+          <Suspense fallback={<DeleteOrganizationSkeleton />}>
             <OrganizationForm params={params} form={DeleteOrganizationForm} />
           </Suspense>
         </div>
