@@ -34,7 +34,7 @@ export default defineConfig({
     },
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
     {
-      files: ["apps/web/**"],
+      files: ["apps/web/**", "apps/cli/**", "packages/permissions/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase] }] },
     },
     {

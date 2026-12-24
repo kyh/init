@@ -12,7 +12,7 @@
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "drizzle:kit": "pnpm with-env drizzle-kit",
     "supabase": "pnpm with-env supabase",
     "start": "supabase start --runtime native && supabase status --env --output-format text --override-name DB_URL=POSTGRES_URL > ../../.env.database && dotenv -e ../../.env.database -- node src/test-url.ts >> ../../.env.database",
