@@ -1,7 +1,7 @@
 ---
 title: "Agent-Driven Development"
 description: "How a coding agent provisions, drives and verifies Init end to end, from a cold clone to a proven change"
-modified: 2026-12-22
+modified: 2026-12-24
 ---
 
 Init is built to be driven end-to-end by a coding agent — from a cold clone to a verified, running feature — without a human babysitting each step. This page is that workflow; [`AGENTS.md`](https://github.com/kyh/init/blob/main/AGENTS.md) at the repo root is the same guide your agent reads in-context.
@@ -13,7 +13,9 @@ pnpm install
 pnpm bootstrap --yes
 ```
 
-`pnpm bootstrap` writes `.env`, starts local Postgres, pushes the schema, and seeds a dev user. It's interactive by default (a checklist to trim platforms you don't want), but `--yes` — or any piped, non-TTY invocation, which is how an agent runs it — keeps all apps and runs unattended. It's idempotent: re-run it, or `pnpm db:reset`, any time.
+This writes `.env`, starts local Postgres, pushes the schema, and seeds a dev user, with no questions. It's idempotent: re-run it, or `pnpm db:reset`, any time.
+
+At a terminal, without `--yes`, `pnpm bootstrap` opens Claude Code on the bootstrap skill instead, which turns a copy of Init into [a project of your own](/docs/overview/installation).
 
 The Supabase CLI runs local Postgres as a native process, so cloud sandboxes run the whole stack. Postgres refuses root, so the repo's SessionStart hook gives Claude Code cloud sessions a system user to run it as. Every checkout and git branch gets its own database on its own port, so parallel agents and worktrees never share data — and a new branch starts empty, which one more `pnpm bootstrap --yes` fixes.
 

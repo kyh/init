@@ -13,12 +13,28 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 
 **Prerequisites**: [pnpm](https://pnpm.io/installation) at the version `packageManager` names in `package.json` (pnpm installs the Node that `devEngines.runtime` names), and a platform the Supabase CLI's [native runtime](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) supports, for the local database
 
+### Start a project with Claude
+
+Tell Claude:
+
+> Use https://github.com/kyh/init as the boilerplate for a new project.
+
+Claude copies init into a new folder, asks what you're building, which apps you want and whether it's multi-tenant, removes the rest, proves that it runs, pushes it to GitHub, and walks you through its Claude cloud environment and project. Or make the copy yourself, and `pnpm bootstrap` opens [Claude Code](https://code.claude.com/docs/en/setup) on the same steps:
+
 ```sh
-pnpm install
-pnpm bootstrap
+gh repo create my-app --template kyh/init --private --clone && cd my-app
+pnpm install && pnpm bootstrap
 ```
 
-The bootstrap script selects apps, configures your `.env`, starts local Postgres, pushes the schema, and seeds a dev user. It's interactive by default; pass `--yes` (or pipe it, as a coding agent would) to keep all apps and run unattended. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow.
+**Coding agents:** unpack [the archive](https://github.com/kyh/init/archive/refs/heads/main.zip) of this repo into a new folder, then read `.agents/skills/bootstrap/SKILL.md` in it and follow it.
+
+### Run init as it is
+
+```sh
+pnpm install && pnpm bootstrap --yes
+```
+
+That keeps every app, writes your `.env`, starts local Postgres, pushes the schema, and seeds a dev user, with no questions. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow.
 
 ## Project Structure
 

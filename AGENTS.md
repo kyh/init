@@ -18,6 +18,10 @@ elsewhere in this repo wins.
 - **Visual work gets a fresh reviewer.** Before you call it done, have a subagent that hasn't seen
   the work critique screenshots of it. Fix what it finds, in two rounds at most.
 
+## Starting a new project from init
+
+Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep and whether the project is multi-tenant, removes the rest, and covers the GitHub repo, the Claude cloud environment and the Claude project. The rest of this file is for working in a project that is already set up.
+
 ## Quickstart (headless)
 
 ```sh
@@ -25,7 +29,7 @@ pnpm install && pnpm bootstrap --yes  # install, then provision everything non-i
 pnpm dev:web                          # web app → http://localhost:3000
 ```
 
-`pnpm bootstrap --yes` (or any piped / non-TTY run — e.g. an agent) keeps all apps, so it never hangs on the app picker, and: writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process ([which platforms it supports](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
+`pnpm bootstrap --yes` (or any run by an agent or without a terminal) writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. Run by a person at a terminal without `--yes`, it opens Claude Code on the `bootstrap` skill instead. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process ([which platforms it supports](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
 
 The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap --yes` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
 
@@ -35,11 +39,10 @@ Liveness: `curl -s localhost:3000/api/health` → `{"status":"ok"}`.
 
 ## Fresh clone & remote sessions
 
-Everything an agent needs is committed — all config and the `practices-*` skills (`.agents/skills/`, linked from `.claude/skills/`). Personal tooling (workflow skills, a browser agent) installs at user level, not here: the `practices-development` skill lists what's recommended. Scaffold a new project, or bring up any clone, with the same two commands:
+Everything an agent needs is committed — all config and the `practices-*` skills (`.agents/skills/`, linked from `.claude/skills/`). Personal tooling (workflow skills, a browser agent) installs at user level, not here: the `practices-development` skill lists what's recommended. Bring up any clone with:
 
 ```sh
-gh repo create my-app --template kyh/init --clone && cd my-app   # new project from the template
-pnpm install && pnpm bootstrap --yes                             # any clone: install + provision
+pnpm install && pnpm bootstrap --yes
 ```
 
 A clone has everything except `node_modules` and `.env` (bootstrap writes `.env`). Local Postgres runs as a plain process, so a cloud sandbox runs the full stack — data, auth and all — the same way a laptop does. The committed `.codex` / `.superset` cloud-runner descriptors install deps on clone.
@@ -178,7 +181,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 ## Commands
 
 ```bash
-pnpm bootstrap        # First run: provision DB + .env + schema + seed (--yes = headless)
+pnpm bootstrap        # Open Claude to turn a copy of init into a project; --yes provisions DB + .env + schema + seed
 pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
@@ -209,6 +212,7 @@ cd packages/ui && pnpm dlx shadcn@latest add <component>
 ## Map
 
 - `apps/{web,mobile,extension,desktop,cli}` · `packages/{contract,service,permissions,db,ui}`
+- `.agents/skills/bootstrap` — turns a copy of init into a new project, with the script that removes the parts it doesn't want
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
 - `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace
 - `apps/web/content/docs` — full docs (served at `/docs`, and as raw markdown per page)

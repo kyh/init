@@ -1,0 +1,85 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, globSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+import { TARGETS } from "./targets.ts";
+import type { TargetName } from "./targets.ts";
+import { pruneCatalog, trimRepo } from "./trim-repo.ts";
+
+const ROOT = path.resolve(import.meta.dirname, "../../../..");
+
+const USAGE = `node .agents/skills/bootstrap/scripts/trim.ts <target...>
+
+Removes each target's folders and every trace of it in code and config, then lists the
+files that still mention it. Targets: ${Object.keys(TARGETS).join(", ")}.`;
+
+const WORKSPACE = "pnpm-workspace.yaml";
+
+const isTarget = (name: string): name is TargetName => Object.hasOwn(TARGETS, name);
+
+const isHere = (name: TargetName) =>
+  TARGETS[name].paths.some((target) => existsSync(path.join(ROOT, target)));
+
+const read = (file: string) => readFileSync(path.join(ROOT, file), "utf-8");
+
+const write = (file: string, text: string) => {
+  writeFileSync(path.join(ROOT, file), text);
+};
+
+const filesMentioning = (pattern: string) =>
+  spawnSync(
+    "git",
+    [
+      "grep",
+      "--no-index",
+      "--exclude-standard",
+      "-ciIP",
+      pattern,
+      "--",
+      ".",
+      ":!pnpm-lock.yaml",
+      ":!.agents/skills/bootstrap",
+    ],
+    { cwd: ROOT, encoding: "utf-8" },
+  ).stdout.trim();
+
+const main = (args: readonly string[]) => {
+  const names = args.filter(isTarget);
+
+  if (names.length === 0 || names.length < args.length) {
+    console.error(USAGE);
+
+    return 2;
+  }
+
+  const present = names.filter(isHere);
+
+  const gone = Object.keys(TARGETS)
+    .filter(isTarget)
+    .filter((name) => !isHere(name));
+
+  const { files, paths } = trimRepo(present, read, gone);
+
+  for (const [file, text] of files) {
+    write(file, text);
+  }
+
+  for (const target of paths) {
+    rmSync(path.join(ROOT, target), { force: true, recursive: true });
+  }
+
+  const manifests = globSync(["package.json", "{apps,packages}/*/package.json"], { cwd: ROOT });
+
+  write(WORKSPACE, pruneCatalog(read(WORKSPACE), manifests.map(read)));
+
+  for (const name of names) {
+    console.log(`Removed ${name}. Files that still mention it, with the count of lines:`);
+    console.log(filesMentioning(TARGETS[name].mentions) || "  none");
+  }
+
+  console.log("\nNext: pnpm install && pnpm typecheck && pnpm lint:fix && pnpm format:fix");
+
+  return 0;
+};
+
+process.exitCode = main(process.argv.slice(2));
