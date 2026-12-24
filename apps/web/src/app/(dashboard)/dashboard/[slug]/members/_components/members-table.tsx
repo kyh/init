@@ -44,7 +44,7 @@ type MemberWithUser = RouterOutputs["organization"]["get"]["members"][number];
 const getDisplayName = (member: MemberWithUser) =>
   member.user?.name ?? member.user?.email ?? "Unknown";
 
-const useUpdateMemberRole = (slug: string, memberId: string) => {
+const useUpdateMemberRole = (organizationId: string, memberId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -58,12 +58,12 @@ const useUpdateMemberRole = (slug: string, memberId: string) => {
     onSuccess: async () => {
       toast.success("Member role updated successfully");
 
-      await invalidateOrganization(queryClient, slug);
+      await invalidateOrganization(queryClient, organizationId);
     },
   });
 };
 
-const useRemoveMember = (slug: string, memberId: string) => {
+const useRemoveMember = (organizationId: string, memberId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -76,18 +76,18 @@ const useRemoveMember = (slug: string, memberId: string) => {
     onSuccess: async () => {
       toast.success("Member removed successfully");
 
-      await invalidateOrganization(queryClient, slug);
+      await invalidateOrganization(queryClient, organizationId);
     },
   });
 };
 
 const ActionsDropdown = ({
-  slug,
+  organizationId,
   member,
   userId,
   canManageMembers,
 }: {
-  slug: string;
+  organizationId: string;
   member: MemberWithUser;
   userId: string;
   canManageMembers: boolean;
@@ -96,7 +96,7 @@ const ActionsDropdown = ({
   const isMemberOwner = hasPermission(member.role, { organization: ["delete"] });
   const displayName = getDisplayName(member);
 
-  const { mutateAsync: updateMemberRole } = useUpdateMemberRole(slug, member.id);
+  const { mutateAsync: updateMemberRole } = useUpdateMemberRole(organizationId, member.id);
 
   const handleChangeRole = (newRole: string) => {
     alertDialog.confirm({
@@ -109,7 +109,7 @@ const ActionsDropdown = ({
     });
   };
 
-  const { mutateAsync: removeMember } = useRemoveMember(slug, member.id);
+  const { mutateAsync: removeMember } = useRemoveMember(organizationId, member.id);
 
   const handleRemoveFromOrganization = () => {
     alertDialog.confirm({
@@ -155,7 +155,7 @@ const ActionsDropdown = ({
   return <TableRowActions>{actions}</TableRowActions>;
 };
 
-const createColumns = (slug: string, userId: string, canManageMembers: boolean) => {
+const createColumns = (organizationId: string, userId: string, canManageMembers: boolean) => {
   const columns: ColumnDef<AutoTableFeatures, MemberWithUser>[] = [
     {
       cell: ({ row }) => {
@@ -196,7 +196,7 @@ const createColumns = (slug: string, userId: string, canManageMembers: boolean) 
     {
       cell: ({ row }) => (
         <ActionsDropdown
-          slug={slug}
+          organizationId={organizationId}
           member={row.original}
           userId={userId}
           canManageMembers={canManageMembers}
@@ -243,12 +243,9 @@ export const MembersTableSkeleton = () => (
   </div>
 );
 
-interface MembersTableProps {
-  slug: string;
-}
-
-export const MembersTable = ({ slug }: MembersTableProps) => {
-  const { data: organizationData } = useOrganization(slug);
+export const MembersTable = () => {
+  const { data: organizationData } = useOrganization();
+  const organizationId = organizationData.organization.id;
   const { userId } = organizationData.currentUserMember;
 
   const canManageMembers = hasPermission(organizationData.currentUserMember.role, {
@@ -256,8 +253,8 @@ export const MembersTable = ({ slug }: MembersTableProps) => {
   });
 
   const columns = useMemo(
-    () => createColumns(slug, userId, canManageMembers),
-    [slug, userId, canManageMembers],
+    () => createColumns(organizationId, userId, canManageMembers),
+    [organizationId, userId, canManageMembers],
   );
 
   const table = useTable({

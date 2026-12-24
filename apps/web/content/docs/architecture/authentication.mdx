@@ -46,7 +46,7 @@ graph TD
 - **Email off means codes off in production.** `sendVerificationOTP` sends only sign-in codes, and a production deployment without email refuses them rather than log them (`packages/service/src/email/send-email.ts`).
 - **One call style on the client.** The web client is created with `fetchOptions: { throw: true }`: every call returns data or throws, and `authFailureOf` reads the server's message. Lint rejects per-call `fetchOptions`.
 - **Session as request data.** Under Cache Components, read `getSession()` inside `<Suspense>` so the rest of the page prerenders ([Queries → Rendering](/docs/build/queries)).
-- **Guards run in order.** `requireSession` runs on the implementer, before input validation; `requireOrganization` runs after it, resolves `input.slug` and proves membership, so handlers get `context.organization` and `context.membership` ([API](/docs/architecture/api)).
+- **Guards run in order.** `requireSession` runs on the implementer, before input validation; `requireOrganization` runs after it, resolves the organization the input names and proves membership, so handlers get `context.organization` and `context.membership` ([API](/docs/architecture/api)).
 - **Client IP.** On Vercel, rate limits key on `x-vercel-forwarded-for`; elsewhere better-auth's default applies, so pin `advanced.ipAddress` to what your proxy guarantees.
 
 ## Command sign-in (device code)

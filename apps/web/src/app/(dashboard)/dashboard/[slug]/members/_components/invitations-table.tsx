@@ -23,7 +23,7 @@ import {
 
 type Invitation = RouterOutputs["organization"]["get"]["invitations"][number];
 
-const useCancelInvitation = (slug: string, invitationId: string) => {
+const useCancelInvitation = (organizationId: string, invitationId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -36,21 +36,21 @@ const useCancelInvitation = (slug: string, invitationId: string) => {
     onSuccess: async () => {
       toast.success("Invitation cancelled successfully");
 
-      await invalidateOrganization(queryClient, slug);
+      await invalidateOrganization(queryClient, organizationId);
     },
   });
 };
 
 const ActionsDropdown = ({
-  slug,
+  organizationId,
   invitation,
   canManageInvitations,
 }: {
-  slug: string;
+  organizationId: string;
   invitation: Invitation;
   canManageInvitations: boolean;
 }) => {
-  const { mutateAsync: cancelInvitation } = useCancelInvitation(slug, invitation.id);
+  const { mutateAsync: cancelInvitation } = useCancelInvitation(organizationId, invitation.id);
 
   const handleRemoveInvitation = () => {
     alertDialog.confirm({
@@ -74,7 +74,7 @@ const ActionsDropdown = ({
   );
 };
 
-const createColumns = (slug: string, canManageInvitations: boolean) => {
+const createColumns = (organizationId: string, canManageInvitations: boolean) => {
   const columns: ColumnDef<AutoTableFeatures, Invitation>[] = [
     {
       cell: ({ row }) => row.original.email,
@@ -91,7 +91,7 @@ const createColumns = (slug: string, canManageInvitations: boolean) => {
     {
       cell: ({ row }) => (
         <ActionsDropdown
-          slug={slug}
+          organizationId={organizationId}
           invitation={row.original}
           canManageInvitations={canManageInvitations}
         />
@@ -104,20 +104,17 @@ const createColumns = (slug: string, canManageInvitations: boolean) => {
   return columns;
 };
 
-interface InvitationsTableProps {
-  slug: string;
-}
-
-export const InvitationsTable = ({ slug }: InvitationsTableProps) => {
-  const { data: organizationData } = useOrganization(slug);
+export const InvitationsTable = () => {
+  const { data: organizationData } = useOrganization();
+  const organizationId = organizationData.organization.id;
 
   const canManageInvitations = hasPermission(organizationData.currentUserMember.role, {
     invitation: ["cancel"],
   });
 
   const columns = useMemo(
-    () => createColumns(slug, canManageInvitations),
-    [slug, canManageInvitations],
+    () => createColumns(organizationId, canManageInvitations),
+    [organizationId, canManageInvitations],
   );
 
   const table = useTable({

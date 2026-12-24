@@ -13,7 +13,7 @@ Every mutation is a contract with a Zod input (`packages/contract/src/todo/todo-
 Rules the todo router demonstrates:
 
 - **Validate at the boundary** - inputs are parsed by Zod before your code runs; invalid input never reaches the database
-- **Membership before the handler** - `requireOrganization` (`packages/service/src/orpc.ts`) reads the `slug` off the validated input, resolves the org, and proves the caller is a member; the handler just reads `context.organization.id`
+- **Membership before the handler** - `requireOrganization` (`packages/service/src/orpc.ts`) resolves the org the validated input names, by `organizationId` or `slug`, and proves the caller is a member; the handler just reads `context.organization.id`
 - **Scope every write** - updates and deletes filter by `organizationId`, not just row id, so members of one org can't touch another's rows
 - **`.returning()` + explicit NOT_FOUND** - if the scoped write matched nothing, throw instead of silently succeeding
 
@@ -38,13 +38,13 @@ const queryClient = useQueryClient();
 
 const onError = (error: { message: string }) => toast.error(error.message);
 const invalidateTodos = () =>
-  queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) });
+  queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) });
 
 const createTodo = useMutation(
   orpc.todo.create.mutationOptions({ onError, onSuccess: invalidateTodos }),
 );
 
-createTodo.mutate({ slug, title: trimmed });
+createTodo.mutate({ organizationId, title: trimmed });
 ```
 
 ### The raw client (manual control)
@@ -52,7 +52,7 @@ createTodo.mutate({ slug, title: trimmed });
 `.call` invokes the procedure directly - for calling it outside React Query, or wiring a custom `mutationFn` yourself. The reference components don't need it; reach for it only when `mutationOptions` can't express what you want:
 
 ```tsx
-await orpc.todo.create.call({ slug, title });
+await orpc.todo.create.call({ organizationId, title });
 ```
 
 Input types come from the contract, not hand-written:
@@ -73,7 +73,7 @@ import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 const removeMember = useMutation({
   mutationFn: async (memberId: string) =>
     await authClient.organization.removeMember({ memberIdOrEmail: memberId, organizationId }),
-  onSuccess: () => invalidateOrganization(queryClient, slug),
+  onSuccess: () => invalidateOrganization(queryClient, organizationId),
   onError: (error) => toast.error(authFailureOf(error).message),
 });
 ```
@@ -89,14 +89,14 @@ Each mutation invalidates the queries it changed, in its own `onSuccess`. The to
 ```tsx
 // _components/use-todos.ts
 const invalidateTodos = () =>
-  queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) });
+  queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) });
 
-// useTodos(slug)
+// useTodos()
 const createTodo = useMutation(
   orpc.todo.create.mutationOptions({ onError, onSuccess: invalidateTodos }),
 );
 
-// useTodoWrites(slug, todo), called by each row
+// useTodoWrites(todo), called by each row
 const updateTodo = useMutation(
   orpc.todo.update.mutationOptions({ onError, onSuccess: invalidateTodos }),
 );
@@ -107,7 +107,7 @@ const deleteTodo = useMutation(
 
 `.key()` builds a **partial-matching** key at any depth, which is what invalidation wants:
 
-- **`orpc.todo.list.key({ input: { slug } })`** - one query, scoped to its input; drop the input to match every `todo.list`
+- **`orpc.todo.list.key({ input: { organizationId } })`** - one query, scoped to its input; drop the input to match every `todo.list`
 - **`orpc.todo.key()`** - every query under the `todo` router, for writes that touch several lists
 
 (`.queryKey()` is the full-matching counterpart - use it for `getQueryData` / `setQueryData`, not invalidation.)
@@ -117,13 +117,13 @@ Mutations that wrap a better-auth call instead of an oRPC procedure refresh the 
 ```tsx
 import {
   invalidateOrganization,
-  moveOrganization,
+  renameOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
-onSuccess: () => invalidateOrganization(queryClient, slug),
+onSuccess: () => invalidateOrganization(queryClient, organizationId),
 ```
 
-When the write changes the slug, use `moveOrganization`: it carries the cached data over to the new slug and marks the old one stale without refetching it, because the page still on screen would refetch into NOT_FOUND. Deleting or leaving does the same through `retireSlug`. A write that adds, removes or renames an organization also calls `invalidateOrganizations` (`apps/web/src/app/(dashboard)/_components/use-account.ts`), which refreshes the sidebar.
+When the write changes the name or slug, call `renameOrganization` first: it updates the cached organization and the list, and the open page moves to the new URL by itself ([why](/docs/build/queries#organization-data-is-keyed-by-id)). When the user deletes or leaves an organization, `retireOrganization` marks its data stale without refetching it, because the page still on screen would refetch into its error page. A write that adds, removes or renames an organization also calls `invalidateOrganizations` (`apps/web/src/app/(dashboard)/_components/use-account.ts`), which refreshes the sidebar and what each slug names. Creating one awaits that before it navigates.
 
 If the UI doesn't reflect a write, the mutation is missing an invalidation - add one to its `onSuccess`.
 
@@ -142,14 +142,14 @@ TanStack Query tracks in-flight state; the UI just reads it:
 </Button>;
 
 // In a list, each row is a component that calls its own hook (use-todos.ts → useTodoWrites)
-const { pending, toggle } = useTodoWrites(slug, todo);
+const { pending, toggle } = useTodoWrites(todo);
 
 <Checkbox disabled={pending !== null} onCheckedChange={toggle} />;
 ```
 
 Give each row of a list its own `useMutation`. One instance shared by the list follows only its latest call: start a write on a second row and `isPending` and `variables` forget the first, whose controls unlock while it is still saving.
 
-A feature hook owns its mutations and hands the component a small interface instead of the mutation objects: `useTodos(slug)` returns `{ todos, create, creating }`, `useTodoWrites(slug, todo)` returns `{ pending, rename, toggle, remove }`, and each action validates, toasts and invalidates inside. The component keeps only its drafts.
+A feature hook owns its mutations and hands the component a small interface instead of the mutation objects: `useTodos()` returns `{ todos, create, creating }`, `useTodoWrites(todo)` returns `{ pending, rename, toggle, remove }`, and each action validates, toasts and invalidates inside. The component keeps only its drafts.
 
 Don't mirror a request in `useState` flags: the mutation's `status` (`idle` → `pending` → `success` | `error`) already is that state machine, and it resets itself on failure. Two rules cover the rest:
 
@@ -186,7 +186,7 @@ alertDialog.confirm({
   description: "This action cannot be undone.",
   confirmLabel: "Delete",
   onConfirm: async () => {
-    await deleteTodo.mutateAsync({ slug, id: todo.id });
+    await deleteTodo.mutateAsync({ organizationId, id: todo.id });
   },
 });
 ```

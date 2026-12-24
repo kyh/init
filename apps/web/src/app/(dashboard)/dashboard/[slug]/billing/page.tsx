@@ -2,23 +2,12 @@ import { Suspense } from "react";
 import { Skeleton } from "@repo/ui/components/skeleton";
 
 import { PageHeader, SectionHeader } from "#/components/header.tsx";
-import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
-import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { orpc, prefetch } from "#/orpc/server.tsx";
+import { OrganizationPage } from "../_components/organization-page.tsx";
 import { BillingHistory, BillingPlan, BillingPlanSkeleton } from "./_components/billing-plan.tsx";
 
-interface SectionProps extends Pick<PageProps<"/dashboard/[slug]/billing">, "params"> {
-  section: React.ComponentType<{ slug: string }>;
-}
-
-const BillingSection = async ({ params, section: Section }: SectionProps) => {
-  const { slug } = await resolveOrganizationPage(params, "/billing");
-  prefetch(orpc.organization.get.queryOptions({ input: { slug } }));
-
-  return (
-    <HydrateClient>
-      <Section slug={slug} />
-    </HydrateClient>
-  );
+const prefetchOrganization = (organizationId: string) => {
+  prefetch(orpc.organization.get.queryOptions({ input: { organizationId } }));
 };
 
 const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
@@ -32,7 +21,9 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
         />
         <div className="md:col-span-2">
           <Suspense fallback={<BillingPlanSkeleton />}>
-            <BillingSection params={params} section={BillingPlan} />
+            <OrganizationPage params={params} path="/billing" prefetchData={prefetchOrganization}>
+              <BillingPlan />
+            </OrganizationPage>
           </Suspense>
         </div>
       </div>
@@ -43,7 +34,9 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
         />
         <div className="space-y-3 md:col-span-2">
           <Suspense fallback={<Skeleton className="h-9 w-44" />}>
-            <BillingSection params={params} section={BillingHistory} />
+            <OrganizationPage params={params} path="/billing" prefetchData={prefetchOrganization}>
+              <BillingHistory />
+            </OrganizationPage>
           </Suspense>
         </div>
       </div>

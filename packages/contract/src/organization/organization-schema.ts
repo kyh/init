@@ -1,9 +1,18 @@
 import { z } from "zod";
 
-/** The org slug every organization-scoped procedure is keyed by. */
-export const organizationInput = z.object({
-  slug: z.string().min(1, "Organization slug is required"),
-});
+/**
+ * How every organization-scoped procedure names its organization. Cache by `organizationId`: a slug
+ * can change, or pass to another organization. `slug` is for a caller who has only the URL.
+ */
+export const organizationInput = z
+  .object({
+    organizationId: z.string().min(1, "Organization ID is required").optional(),
+    slug: z.string().min(1, "Organization slug is required").optional(),
+  })
+  .refine(({ organizationId, slug }) => (organizationId === undefined) !== (slug === undefined), {
+    error: "Name the organization by either organizationId or slug",
+    path: ["organizationId"],
+  });
 
 export const organizationMetadataSchema = z.object({
   personal: z.boolean().optional(),

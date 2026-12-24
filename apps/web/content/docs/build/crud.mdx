@@ -85,7 +85,7 @@ export const deletePostInput = organizationInput.extend({
 });
 ```
 
-Org-scoped schemas extend `organizationInput`, so the `slug` is part of each procedure's declared contract - `requireOrganization` (step 5) reads the slug off the validated input. `postSchema` is the row as clients receive it: one field per column of the table in step 1, written by hand so the contract never imports `@repo/db`.
+Org-scoped schemas extend `organizationInput`, so naming the organization, by `organizationId` or `slug`, is part of each procedure's declared contract - `requireOrganization` (step 5) reads it off the validated input. The pages here send the id, because [the cache is keyed by it](/docs/build/queries#organization-data-is-keyed-by-id). `postSchema` is the row as clients receive it: one field per column of the table in step 1, written by hand so the contract never imports `@repo/db`.
 
 ## 4. Declare the Contract
 
@@ -127,7 +127,7 @@ export const contract = {
 };
 ```
 
-`organizationBase` declares `NOT_FOUND` and `UNAUTHORIZED` and marks the operation as session-authenticated in `/openapi.json`. `list` needs nothing but the slug, so it takes `organizationInput` itself. If a client form needs the Zod schema at runtime, add `"./post/post-schema"` to `exports` in `packages/contract/package.json` (see `waitlist-schema`).
+`organizationBase` declares `NOT_FOUND` and `UNAUTHORIZED` and marks the operation as session-authenticated in `/openapi.json`. `list` needs nothing but the organization, so it takes `organizationInput` itself. If a client form needs the Zod schema at runtime, add `"./post/post-schema"` to `exports` in `packages/contract/package.json` (see `waitlist-schema`).
 
 ## 5. Implement the Router
 
@@ -181,7 +181,7 @@ export const postRouter = {
 };
 ```
 
-`requireSession` goes on the implementer, so it runs before input validation and anonymous callers get `UNAUTHORIZED`. `requireOrganization` (in `packages/service/src/orpc.ts`) then resolves the org named by the validated `input.slug` and proves membership before any handler runs - so handlers just read `context.organization.id`. The router is a plain object: `os.post.router({...})` would re-apply `requireSession`, running it twice. Every mutation still filters by `organizationId` in the `where` clause, so a valid member of org A can never touch org B's rows.
+`requireSession` goes on the implementer, so it runs before input validation and anonymous callers get `UNAUTHORIZED`. `requireOrganization` (in `packages/service/src/orpc.ts`) then resolves the org the validated input names and proves membership before any handler runs - so handlers just read `context.organization.id`. The router is a plain object: `os.post.router({...})` would re-apply `requireSession`, running it twice. Every mutation still filters by `organizationId` in the `where` clause, so a valid member of org A can never touch org B's rows.
 
 Mount it in the root router:
 
@@ -199,35 +199,28 @@ export const appRouter = os.router({
 
 ## 6. Build the Page
 
-Server component: check the session, prefetch the query, hydrate. The session and `params` are request data, so they're read under `<Suspense>` (see [Rendering and Prefetching](/docs/build/queries#rendering-and-prefetching)).
+Server component: `OrganizationPage` checks the session, turns the slug into the organization's id, runs your prefetch and hydrates. The session and `params` are request data, so they're read under `<Suspense>` (see [Rendering and Prefetching](/docs/build/queries#rendering-and-prefetching)).
 
 ```tsx
 // apps/web/src/app/(dashboard)/dashboard/[slug]/posts/page.tsx
 import { Suspense } from "react";
 
 import { PageHeader } from "#/components/header.tsx";
-import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
-import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { orpc, prefetch } from "#/orpc/server.tsx";
+import { OrganizationPage } from "../_components/organization-page.tsx";
 import { PostList } from "./_components/post-list.tsx";
 
-const Posts = async ({ params }: Pick<PageProps<"/dashboard/[slug]/posts">, "params">) => {
-  // Redirects a signed-out visitor to login, back to this page afterwards
-  const { slug } = await resolveOrganizationPage(params, "/posts");
-
-  prefetch(orpc.post.list.queryOptions({ input: { slug } }));
-
-  return (
-    <HydrateClient>
-      <PostList slug={slug} />
-    </HydrateClient>
-  );
+const prefetchPosts = (organizationId: string) => {
+  prefetch(orpc.post.list.queryOptions({ input: { organizationId } }));
 };
 
 const Page = ({ params }: PageProps<"/dashboard/[slug]/posts">) => (
   <main className="flex flex-1 flex-col px-5 pb-5">
     <PageHeader>Posts</PageHeader>
     <Suspense fallback={<p className="text-muted-foreground text-sm">Loading posts…</p>}>
-      <Posts params={params} />
+      <OrganizationPage params={params} path="/posts" prefetchData={prefetchPosts}>
+        <PostList />
+      </OrganizationPage>
     </Suspense>
   </main>
 );
@@ -244,18 +237,20 @@ export default Page;
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 
+import { useOrganizationId } from "#/app/(dashboard)/dashboard/[slug]/_components/organization-provider.tsx";
 import { orpc } from "#/orpc/browser.ts";
 
-export const PostList = ({ slug }: { slug: string }) => {
+export const PostList = () => {
+  const organizationId = useOrganizationId();
   const queryClient = useQueryClient();
 
   // Resolves instantly from the server prefetch - no loading spinner
-  const { data } = useSuspenseQuery(orpc.post.list.queryOptions({ input: { slug } }));
+  const { data } = useSuspenseQuery(orpc.post.list.queryOptions({ input: { organizationId } }));
 
   // Refetch this org's list after a write - each mutation invalidates only
   // what it touched; there's no global invalidate-everything net behind it
   const invalidatePosts = () =>
-    queryClient.invalidateQueries({ queryKey: orpc.post.list.key({ input: { slug } }) });
+    queryClient.invalidateQueries({ queryKey: orpc.post.list.key({ input: { organizationId } }) });
 
   const createPost = useMutation(
     orpc.post.create.mutationOptions({

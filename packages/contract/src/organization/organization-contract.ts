@@ -16,7 +16,7 @@ export const organizationContract = {
     .meta(
       openapi({
         description:
-          "Returns the organization named by `slug` with its members (public profile fields only), its pending and accepted invitations, and the caller's own membership. The caller must be a member.",
+          "Returns the organization named by `organizationId` or `slug` with its members (public profile fields only), its pending and accepted invitations, and the caller's own membership. The caller must be a member.",
         summary: "Get an organization",
         tags: ["Organization"],
       }),

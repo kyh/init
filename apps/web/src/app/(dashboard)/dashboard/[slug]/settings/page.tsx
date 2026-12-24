@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import { Skeleton } from "@repo/ui/components/skeleton";
 
 import { PageHeader, SectionHeader } from "#/components/header.tsx";
-import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
-import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { orpc, prefetch } from "#/orpc/server.tsx";
+import { OrganizationPage } from "../_components/organization-page.tsx";
 import { DeleteOrganizationForm } from "./_components/delete-organization-form.tsx";
 import {
   UpdateOrganizationForm,
@@ -24,19 +24,8 @@ const DeleteOrganizationSkeleton = () => (
   </div>
 );
 
-interface SectionProps extends Pick<PageProps<"/dashboard/[slug]/settings">, "params"> {
-  form: React.ComponentType<{ slug: string }>;
-}
-
-const OrganizationForm = async ({ params, form: Form }: SectionProps) => {
-  const { slug } = await resolveOrganizationPage(params, "/settings");
-  prefetch(orpc.organization.get.queryOptions({ input: { slug } }));
-
-  return (
-    <HydrateClient>
-      <Form slug={slug} />
-    </HydrateClient>
-  );
+const prefetchOrganization = (organizationId: string) => {
+  prefetch(orpc.organization.get.queryOptions({ input: { organizationId } }));
 };
 
 const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
@@ -50,7 +39,9 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
         />
         <div className="md:col-span-2">
           <Suspense fallback={<UpdateOrganizationFormSkeleton />}>
-            <OrganizationForm params={params} form={UpdateOrganizationForm} />
+            <OrganizationPage params={params} path="/settings" prefetchData={prefetchOrganization}>
+              <UpdateOrganizationForm />
+            </OrganizationPage>
           </Suspense>
         </div>
       </div>
@@ -61,7 +52,9 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
         />
         <div className="md:col-span-2">
           <Suspense fallback={<DeleteOrganizationSkeleton />}>
-            <OrganizationForm params={params} form={DeleteOrganizationForm} />
+            <OrganizationPage params={params} path="/settings" prefetchData={prefetchOrganization}>
+              <DeleteOrganizationForm />
+            </OrganizationPage>
           </Suspense>
         </div>
       </div>

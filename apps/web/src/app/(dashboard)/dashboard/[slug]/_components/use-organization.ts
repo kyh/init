@@ -1,94 +1,66 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 
+import type { RouterOutputs } from "@repo/contract";
 import type { QueryClient } from "@tanstack/react-query";
+import { useOrganizationId } from "#/app/(dashboard)/dashboard/[slug]/_components/organization-provider.tsx";
 import { orpc } from "#/orpc/browser.ts";
 import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
 
-export const useOrganization = (slug: string) =>
-  throwPermanentError(useSuspenseQuery(orpc.organization.get.queryOptions({ input: { slug } })));
+/** The organization whose page this is, with its members and invitations. */
+export const useOrganization = () => {
+  const organizationId = useOrganizationId();
 
-export const invalidateOrganization = async (queryClient: QueryClient, slug: string) => {
-  await queryClient.invalidateQueries({ queryKey: orpc.organization.get.key({ input: { slug } }) });
-};
-
-const organizationKey = (slug: string) => orpc.organization.get.queryKey({ input: { slug } });
-
-/** Shows a saved name at once, ahead of the refetch that confirms it. */
-export const renameOrganization = (queryClient: QueryClient, slug: string, name: string) => {
-  queryClient.setQueryData(
-    organizationKey(slug),
-    (current) => current && { ...current, organization: { ...current.organization, name } },
+  return throwPermanentError(
+    useSuspenseQuery(orpc.organization.get.queryOptions({ input: { organizationId } })),
   );
 };
 
-const todosKey = (slug: string) => orpc.todo.list.queryKey({ input: { slug } });
+export const invalidateOrganization = async (queryClient: QueryClient, organizationId: string) => {
+  await queryClient.invalidateQueries({
+    queryKey: orpc.organization.get.key({ input: { organizationId } }),
+  });
+};
+
+type Organization = RouterOutputs["organization"]["get"]["organization"];
 
 /**
- * Drops what the cache holds under a slug that now names another organization. True if there was
- * anything: then the earlier organization's pages are kept as well, and need a `router.refresh()`.
+ * Shows a saved name and slug at once, ahead of the refetch that confirms them. Changing the slug in
+ * the list is what moves an open page to the new URL (`OrganizationProvider`).
+ * Another organization still listed under that slug has lost it since, so it leaves the list until the
+ * refetch brings its new one.
  */
-export const discardSlug = (queryClient: QueryClient, slug: string) => {
-  const queryKeys = [organizationKey(slug), todosKey(slug)];
-  const isUsed = queryKeys.some((queryKey) => queryClient.getQueryState(queryKey) !== undefined);
-
-  for (const queryKey of queryKeys) {
-    queryClient.removeQueries({ queryKey });
-  }
-
-  return isUsed;
+export const renameOrganization = (
+  queryClient: QueryClient,
+  { id, name, slug }: Pick<Organization, "id" | "name" | "slug">,
+) => {
+  queryClient.setQueryData(
+    orpc.organization.get.queryKey({ input: { organizationId: id } }),
+    (current) => current && { ...current, organization: { ...current.organization, name, slug } },
+  );
+  queryClient.setQueryData(
+    orpc.organization.list.queryKey(),
+    (current) =>
+      current && {
+        organizations: current.organizations
+          .filter((organization) => organization.id === id || organization.slug !== slug)
+          .map((organization) =>
+            organization.id === id ? { ...organization, name, slug } : organization,
+          ),
+      },
+  );
 };
 
 /**
- * Use when a slug stops naming the user's organization (renamed, deleted, left): its pages check with
- * the server when next opened. Without `refetchType: "none"` the page still on screen would refetch
- * into its error page before the navigation away.
+ * Use when the user loses an organization (deleted, left): its kept pages check with the server when
+ * next opened. Without `refetchType: "none"` the page still on screen would refetch into its error
+ * page before the navigation away.
  */
-export const retireSlug = async (queryClient: QueryClient, slug: string) => {
+export const retireOrganization = async (queryClient: QueryClient, organizationId: string) => {
+  const input = { organizationId };
+
   await Promise.all(
-    [organizationKey(slug), todosKey(slug)].map(async (queryKey) => {
+    [orpc.organization.get.key({ input }), orpc.todo.list.key({ input })].map(async (queryKey) => {
       await queryClient.invalidateQueries({ queryKey, refetchType: "none" });
     }),
   );
-};
-
-interface SlugChange {
-  from: string;
-  name: string;
-  to: string;
-}
-
-/**
- * Carries an organization's cached data over to its new slug. Resolves true if another organization
- * had that slug before: its kept pages need a `router.refresh()`. A "not found" cached while nothing
- * had the new slug is dropped, as there may be no todos to replace it with.
- */
-export const moveOrganization = async (
-  queryClient: QueryClient,
-  { from, name, to }: SlugChange,
-) => {
-  const current = queryClient.getQueryData(organizationKey(from));
-  const previous = queryClient.getQueryData(organizationKey(to));
-
-  const isReturning =
-    previous !== undefined && previous.organization.id === current?.organization.id;
-
-  const needsRefresh = !isReturning && discardSlug(queryClient, to);
-
-  if (current) {
-    queryClient.setQueryData(organizationKey(to), {
-      ...current,
-      organization: { ...current.organization, name, slug: to },
-    });
-  }
-
-  queryClient.removeQueries({
-    predicate: (query) => query.state.status === "error",
-    queryKey: todosKey(to),
-  });
-
-  queryClient.setQueryData(todosKey(to), queryClient.getQueryData(todosKey(from)));
-
-  await Promise.all([retireSlug(queryClient, from), retireSlug(queryClient, to)]);
-
-  return needsRefresh;
 };

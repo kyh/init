@@ -16,12 +16,11 @@ import {
 import type { Todo } from "#/app/(dashboard)/dashboard/[slug]/(home)/_components/use-todos.ts";
 
 interface TodoRowProps {
-  slug: string;
   todo: Todo;
 }
 
-const TodoRow = ({ slug, todo }: TodoRowProps) => {
-  const { pending, rename, toggle, remove } = useTodoWrites(slug, todo);
+const TodoRow = ({ todo }: TodoRowProps) => {
+  const { pending, rename, toggle, remove } = useTodoWrites(todo);
   const [draft, setDraft] = useState<string | null>(null);
 
   const handleSaveEdit = async () => {
@@ -121,12 +120,8 @@ const TodoRow = ({ slug, todo }: TodoRowProps) => {
   );
 };
 
-interface TodoListProps {
-  slug: string;
-}
-
-export const TodoList = ({ slug }: TodoListProps) => {
-  const { todos, creating, create } = useTodos(slug);
+export const TodoList = () => {
+  const { todos, creating, create } = useTodos();
   const [newTitle, setNewTitle] = useState("");
 
   const handleCreate = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -165,7 +160,7 @@ export const TodoList = ({ slug }: TodoListProps) => {
       ) : (
         <ul className="space-y-3">
           {todos.map((todo) => (
-            <TodoRow key={todo.id} slug={slug} todo={todo} />
+            <TodoRow key={todo.id} todo={todo} />
           ))}
         </ul>
       )}

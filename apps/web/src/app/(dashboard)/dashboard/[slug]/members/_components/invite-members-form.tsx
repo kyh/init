@@ -48,7 +48,7 @@ const createEmptyInviteModel = () => {
   return model;
 };
 
-const useInviteMembers = (slug: string, organizationId: string) => {
+const useInviteMembers = (organizationId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -73,7 +73,7 @@ const useInviteMembers = (slug: string, organizationId: string) => {
     networkMode: "always",
     onError: (error) => toast.error(authFailureOf(error).message),
     onSettled: async () => {
-      await invalidateOrganization(queryClient, slug);
+      await invalidateOrganization(queryClient, organizationId);
     },
     onSuccess: () => {
       toast.success("Invitations sent successfully");
@@ -82,15 +82,13 @@ const useInviteMembers = (slug: string, organizationId: string) => {
 };
 
 interface InviteMembersFormProps {
-  slug: string;
   onInviteSuccess?: () => void;
 }
 
-const InviteMembersForm = ({ slug, onInviteSuccess }: InviteMembersFormProps) => {
-  const { data: organizationData } = useOrganization(slug);
+const InviteMembersForm = ({ onInviteSuccess }: InviteMembersFormProps) => {
+  const { data: organizationData } = useOrganization();
 
   const { mutate: inviteMembers, isPending: isInvitingMembers } = useInviteMembers(
-    slug,
     organizationData.organization.id,
   );
 
@@ -200,11 +198,7 @@ const InviteMembersForm = ({ slug, onInviteSuccess }: InviteMembersFormProps) =>
   );
 };
 
-interface InviteMembersDialogProps {
-  slug: string;
-}
-
-export const InviteMembersDialog = ({ slug }: InviteMembersDialogProps) => {
+export const InviteMembersDialog = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   useLayoutEffect(
@@ -228,7 +222,6 @@ export const InviteMembersDialog = ({ slug }: InviteMembersDialogProps) => {
           </DialogDescription>
         </DialogHeader>
         <InviteMembersForm
-          slug={slug}
           onInviteSuccess={() => {
             setIsOpen(false);
           }}

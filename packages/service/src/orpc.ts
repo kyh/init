@@ -47,13 +47,26 @@ export const requireSession = base.middleware(async ({ context, next }) => {
 
 type SessionContext = ORPCContext & { session: NonNullable<ORPCContext["session"]> };
 
+const organizationFilter = ({ organizationId, slug }: z.infer<typeof organizationInput>) => {
+  if (organizationId !== undefined) {
+    return { id: organizationId };
+  }
+
+  if (slug !== undefined) {
+    return { slug };
+  }
+
+  throw new ORPCError("BAD_REQUEST", { message: "No organization was named" });
+};
+
 /** Pairs with `organizationBase`; needs `requireSession` first. Resolves membership before any
- * tenant query; handlers must scope rows by organization.id. Runs after validation, so `slug` is checked. */
+ * tenant query; handlers must scope rows by organization.id. Runs after validation, so the input is
+ * known to name one organization. */
 export const requireOrganization = builder
   .$context<SessionContext>()
   .middleware(async ({ context, next }, input: z.infer<typeof organizationInput>) => {
     const organization = await context.db.query.organization.findFirst({
-      where: { slug: input.slug },
+      where: organizationFilter(input),
     });
 
     if (!organization) {

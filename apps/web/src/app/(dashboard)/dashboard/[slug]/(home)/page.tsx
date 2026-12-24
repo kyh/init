@@ -1,19 +1,12 @@
 import { Suspense } from "react";
 
 import { PageHeader } from "#/components/header.tsx";
-import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
-import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { orpc, prefetch } from "#/orpc/server.tsx";
+import { OrganizationPage } from "../_components/organization-page.tsx";
 import { TodoList, TodoListSkeleton } from "./_components/todo-list.tsx";
 
-const Todos = async ({ params }: Pick<PageProps<"/dashboard/[slug]">, "params">) => {
-  const { slug } = await resolveOrganizationPage(params);
-  prefetch(orpc.todo.list.queryOptions({ input: { slug } }));
-
-  return (
-    <HydrateClient>
-      <TodoList slug={slug} />
-    </HydrateClient>
-  );
+const prefetchTodos = (organizationId: string) => {
+  prefetch(orpc.todo.list.queryOptions({ input: { organizationId } }));
 };
 
 const Page = ({ params }: PageProps<"/dashboard/[slug]">) => (
@@ -21,7 +14,9 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]">) => (
     <PageHeader>Todos</PageHeader>
     <section className="max-w-4xl space-y-8">
       <Suspense fallback={<TodoListSkeleton />}>
-        <Todos params={params} />
+        <OrganizationPage params={params} prefetchData={prefetchTodos}>
+          <TodoList />
+        </OrganizationPage>
       </Suspense>
     </section>
   </main>

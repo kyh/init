@@ -30,7 +30,7 @@ Each contract feature folder holds a `*-contract.ts` (procedure declarations) an
 
 oRPC has no `.query` / `.mutation` split - every procedure is declared once and implemented with `.handler()`, and handlers receive `context` rather than `ctx`.
 
-Contracts are built with `oc` from `@orpc/contract`. `packages/contract/src/base.ts` declares three bases, each adding the error codes its procedures can raise: `publicBase` (input validation), `protectedBase` (a signed-in session, and the `session` security scheme in `/openapi.json`) and `organizationBase` (membership of the organization `slug` names). A feature contract picks a base and declares input, output and OpenAPI metadata; `packages/contract/src/waitlist/waitlist-contract.ts` is the smallest example.
+Contracts are built with `oc` from `@orpc/contract`. `packages/contract/src/base.ts` declares three bases, each adding the error codes its procedures can raise: `publicBase` (input validation), `protectedBase` (a signed-in session, and the `session` security scheme in `/openapi.json`) and `organizationBase` (membership of the organization the input names). A feature contract picks a base and declares input, output and OpenAPI metadata; `packages/contract/src/waitlist/waitlist-contract.ts` is the smallest example.
 
 Outputs are hand-written Zod in the feature's `*-schema.ts`, never derived from a Drizzle table: the contract package has no dependency on `@repo/db`, so a client bundle never pulls the schema. The handler's return type is checked against the output, so a row that stops matching fails `pnpm typecheck`.
 
@@ -46,11 +46,11 @@ The contract only declares `UNAUTHORIZED`; the implementation enforces it. `requ
 
 #### Organization Access
 
-`requireOrganization` (same file) pairs with `organizationBase` and expects `requireSession` to have run. It resolves the organization named by `input.slug` (`organizationInput`, in `packages/contract/src/organization/organization-schema.ts`), answers `NOT_FOUND` or `UNAUTHORIZED`, and proves the caller is a member before the handler runs.
+`requireOrganization` (same file) pairs with `organizationBase` and expects `requireSession` to have run. It resolves the organization named by `input.organizationId` or `input.slug` (`organizationInput`, in `packages/contract/src/organization/organization-schema.ts`), answers `NOT_FOUND` or `UNAUTHORIZED`, and proves the caller is a member before the handler runs.
 
 Handlers get `context.organization` and `context.membership`, and should still scope their queries by `context.organization.id`.
 
-Middleware `.use()`d on a procedure runs after input validation, so `slug` is already checked. Each contract declares its whole input, so org-scoped input schemas extend `organizationInput`, and `requireOrganization` only type-checks on procedures whose input carries a `slug`:
+Middleware `.use()`d on a procedure runs after input validation, so the input is known to name one organization. Each contract declares its whole input, so org-scoped input schemas extend `organizationInput`, and `requireOrganization` only type-checks on procedures whose input carries them:
 
 `packages/service/src/todo/todo-router.ts` shows the shape: `const authed = os.todo.use(requireSession)`, then `authed.<proc>.use(requireOrganization).handler(...)` per procedure.
 
@@ -75,7 +75,7 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { orpc } from "#/orpc/browser.ts";
 
 // Query - the procedure input goes under an `input` key
-const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { slug } }));
+const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { organizationId } }));
 
 // Mutation
 const createTodo = useMutation(orpc.todo.create.mutationOptions());
@@ -89,10 +89,10 @@ const createTodo = useMutation(orpc.todo.create.mutationOptions());
 import { caller, HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 
 // Direct call in a server component or route handler
-const { todos } = await caller.todo.list({ slug });
+const { todos } = await caller.todo.list({ organizationId });
 
 // Prefetch for client components
-prefetch(orpc.todo.list.queryOptions({ input: { slug } }));
+prefetch(orpc.todo.list.queryOptions({ input: { organizationId } }));
 ```
 
 ### Cache Keys
@@ -100,8 +100,8 @@ prefetch(orpc.todo.list.queryOptions({ input: { slug } }));
 `.key()` builds a partial-matching key for invalidation; `.queryKey()` builds a full-matching one for reading and writing cache entries directly:
 
 ```typescript
-queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) });
-queryClient.setQueryData(orpc.todo.list.queryKey({ input: { slug } }), next);
+queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) });
+queryClient.setQueryData(orpc.todo.list.queryKey({ input: { organizationId } }), next);
 ```
 
 ### Type Helpers
@@ -121,7 +121,7 @@ The same router serves web and mobile, and both clients are `ContractClient`s. W
 
 All procedures validate inputs with Zod, in the contract package's `*-schema.ts` files (`packages/contract/src/todo/todo-schema.ts` is the example).
 
-Org-scoped schemas extend `organizationInput` so the slug is part of the declared contract. A procedure input is named `<verb><Noun>Input`; any other shape is `<noun>Schema`. Forms import the same schemas for client-side validation (`@repo/contract/waitlist/waitlist-schema`).
+Org-scoped schemas extend `organizationInput`, which takes either `organizationId` or `slug`. The app's own pages send the id, because it never changes and [the cache is keyed by it](/docs/build/queries#organization-data-is-keyed-by-id). A procedure input is named `<verb><Noun>Input`; any other shape is `<noun>Schema`. Forms import the same schemas for client-side validation (`@repo/contract/waitlist/waitlist-schema`).
 
 Rejected input reaches the client as a `BAD_REQUEST` error carrying the schema's issues.
 
