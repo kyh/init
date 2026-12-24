@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { slugify } from "@repo/permissions/slug";
 import { Button } from "@repo/ui/components/button";
 import { FieldGroup } from "@repo/ui/components/field";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+import { TextFieldSkeleton } from "#/components/form/text-field-skeleton.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import {
   invalidateOrganization,
@@ -55,6 +57,21 @@ const useUpdateOrganization = (slug: string, organizationId: string) => {
   });
 };
 
+const NAME_LABEL = "Organization Name";
+const SLUG_LABEL = "Organization URL";
+
+export const UpdateOrganizationFormSkeleton = () => (
+  <div>
+    <div className="flex flex-col gap-8">
+      <TextFieldSkeleton label={NAME_LABEL} />
+      <TextFieldSkeleton label={SLUG_LABEL} />
+    </div>
+    <div className="mt-8 flex justify-end">
+      <Skeleton className="h-9 w-40" />
+    </div>
+  </div>
+);
+
 interface UpdateOrganizationFormProps {
   slug: string;
 }
@@ -94,7 +111,7 @@ export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) =>
             onBlur: z.string().min(1, "Name is required"),
           }}
         >
-          {(field) => <field.TextField label="Organization Name" />}
+          {(field) => <field.TextField label={NAME_LABEL} />}
         </form.AppField>
         <form.AppField
           name="slug"
@@ -104,7 +121,7 @@ export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) =>
         >
           {(field) => (
             <field.TextField
-              label="Organization URL"
+              label={SLUG_LABEL}
               inputClassName="-ms-px rounded-s-none shadow-none"
               startAdornment={
                 <span className="border-input bg-background text-muted-foreground -z-10 inline-flex items-center rounded-s-lg border px-3 text-sm">

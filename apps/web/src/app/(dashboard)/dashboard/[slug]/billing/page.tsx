@@ -6,7 +6,7 @@ import { Skeleton } from "@repo/ui/components/skeleton";
 import { hasPermission } from "@repo/permissions";
 import { PageHeader } from "#/components/header.tsx";
 import { resolveOrganizationPage } from "../_components/organization-page.ts";
-import { BillingHistory, BillingPlan } from "./_components/billing-plan.tsx";
+import { BillingHistory, BillingPlan, BillingPlanSkeleton } from "./_components/billing-plan.tsx";
 
 interface SectionProps extends Pick<PageProps<"/dashboard/[slug]/billing">, "params"> {
   section: typeof BillingPlan | typeof BillingHistory;
@@ -39,7 +39,7 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
           </p>
         </div>
         <div className="md:col-span-2">
-          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <Suspense fallback={<BillingPlanSkeleton />}>
             <BillingSection params={params} section={BillingPlan} />
           </Suspense>
         </div>
@@ -52,7 +52,7 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
           </p>
         </div>
         <div className="space-y-3 md:col-span-2">
-          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <Suspense fallback={<Skeleton className="h-9 w-44" />}>
             <BillingSection params={params} section={BillingHistory} />
           </Suspense>
         </div>

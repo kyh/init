@@ -319,6 +319,39 @@ export const FLOWS = {
     surface: "web",
     summary: "Rename the organization from its settings",
   },
+  "page-revisit": {
+    files: [
+      "apps/web/next.config.ts",
+      "apps/web/src/app/(dashboard)/_components/sidebar.tsx",
+      `${DASHBOARD}/(home)/page.tsx`,
+      `${DASHBOARD}/members/page.tsx`,
+    ],
+    route: "/dashboard/<slug>/billing",
+    run: async ({ baseUrl, page, slug }) => {
+      const open = async (link: string, text: string) => {
+        await page.getByRole("link", { exact: true, name: link }).click();
+        await page
+          .locator("main")
+          .getByText(text)
+          .filter({ visible: true })
+          .first()
+          .waitFor({ timeout: SEEN_WITHIN_MS });
+      };
+
+      await openHydrated(page, `${baseUrl}/dashboard/${slug}/billing`);
+      await open("Members", SEEDED_EMAIL);
+      await open("Todos", SEEDED_TODO);
+      await page.context().setOffline(true);
+      await open("Members", SEEDED_EMAIL);
+      await open("Todos", SEEDED_TODO);
+      await page.context().setOffline(false);
+
+      return [`offline, Members still listed ${SEEDED_EMAIL} and Todos ${SEEDED_TODO}`];
+    },
+    signsInItself: false,
+    surface: "web",
+    summary: "Go back to pages already visited with the network off: each shows at once",
+  },
   register: {
     files: ["apps/web/src/app/(auth)/auth/register/page.tsx", AUTH_FORM],
     route: "/auth/register",

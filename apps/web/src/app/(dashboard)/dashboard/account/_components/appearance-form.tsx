@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
-import { Skeleton } from "@repo/ui/components/skeleton";
 import { useTheme } from "next-themes";
 import { Check, Minus } from "lucide-react";
 
@@ -33,18 +32,8 @@ export const AppearanceForm = () => {
   const { theme, setTheme } = useTheme();
   const hydrated = useIsHydrated();
 
-  if (!hydrated) {
-    return (
-      <div className="flex gap-5">
-        {items.map((item) => (
-          <Skeleton key={item.id} className="h-[146px] w-[120px] rounded-lg" />
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <RadioGroup className="flex gap-5" onValueChange={setTheme} value={theme}>
+    <RadioGroup className="flex gap-5" onValueChange={setTheme} value={hydrated ? theme : null}>
       {items.map((item) => (
         <label key={item.id} htmlFor={item.id}>
           <RadioGroupItem
@@ -55,9 +44,9 @@ export const AppearanceForm = () => {
           <Image
             src={item.image}
             alt={item.label}
-            width={120}
-            height={120}
-            className="border-input ring-offset-background peer-[:focus-visible]:ring-ring/70 peer-data-checked:border-ring peer-data-checked:bg-accent relative overflow-hidden rounded-lg border shadow-sm shadow-black/[.04] transition-colors peer-data-[disabled]:cursor-not-allowed peer-data-[disabled]:opacity-50 peer-[:focus-visible]:ring-2 peer-[:focus-visible]:ring-offset-2"
+            width={176}
+            height={140}
+            className="w-[120px] border-input ring-offset-background peer-[:focus-visible]:ring-ring/70 peer-data-checked:border-ring peer-data-checked:bg-accent relative overflow-hidden rounded-lg border shadow-sm shadow-black/[.04] transition-colors peer-data-[disabled]:cursor-not-allowed peer-data-[disabled]:opacity-50 peer-[:focus-visible]:ring-2 peer-[:focus-visible]:ring-offset-2"
           />
           <span className="peer-data-unchecked:text-muted-foreground/70 group mt-2 flex items-center gap-1">
             <Check

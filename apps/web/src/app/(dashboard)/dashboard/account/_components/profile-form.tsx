@@ -11,9 +11,11 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field";
 import { Input } from "@repo/ui/components/input";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation } from "@tanstack/react-query";
 import { ImageIcon } from "lucide-react";
+import { TextFieldSkeleton } from "#/components/form/text-field-skeleton.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
@@ -21,6 +23,39 @@ import type { Session } from "@repo/service/auth/auth";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 type ToastId = string | number | undefined;
+
+const NAME_FIELD = {
+  description: "This is the name that will be displayed on your profile and in emails.",
+  label: "Name",
+};
+
+const EMAIL_FIELD = {
+  description: "Please contact support if you need to change your email address.",
+  label: "Email",
+};
+
+const IMAGE_HINT = (
+  <p className="text-muted-foreground mt-2 text-xs leading-5">JPG, GIF or PNG. 1MB max.</p>
+);
+
+export const ProfileFormSkeleton = () => (
+  <div className="space-y-8">
+    <div className="flex items-center gap-x-8">
+      <Skeleton className="size-24 flex-none rounded-none" />
+      <div>
+        <Skeleton className="h-9 w-40" />
+        {IMAGE_HINT}
+      </div>
+    </div>
+    <div className="flex flex-col gap-6">
+      <TextFieldSkeleton {...NAME_FIELD} />
+      <TextFieldSkeleton {...EMAIL_FIELD} />
+    </div>
+    <div className="flex justify-end">
+      <Skeleton className="h-9 w-29" />
+    </div>
+  </div>
+);
 
 interface ProfileFormProps {
   user: Session["user"];
@@ -66,8 +101,10 @@ const useProfileImage = () => {
   });
 };
 
-const useDisplayName = () =>
-  useMutation({
+const useDisplayName = () => {
+  const router = useRouter();
+
+  return useMutation({
     mutationFn: async (name: string) => await authClient.updateUser({ name }),
     networkMode: "always",
     onError: (error) => {
@@ -75,8 +112,10 @@ const useDisplayName = () =>
     },
     onSuccess: () => {
       toast.success("Profile successfully updated");
+      router.refresh();
     },
   });
+};
 
 export const ProfileForm = ({ user }: ProfileFormProps) => {
   const profileImage = useProfileImage();
@@ -167,7 +206,7 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
               </Button>
             )}
           </div>
-          <p className="text-muted-foreground mt-2 text-xs leading-5">JPG, GIF or PNG. 1MB max.</p>
+          {IMAGE_HINT}
         </div>
       </div>
       <FieldGroup className="gap-6">
@@ -177,22 +216,14 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
             onBlur: z.string().min(1, "Name is required"),
           }}
         >
-          {(field) => (
-            <field.TextField
-              label="Name"
-              placeholder="Your name"
-              description="This is the name that will be displayed on your profile and in emails."
-            />
-          )}
+          {(field) => <field.TextField {...NAME_FIELD} placeholder="Your name" />}
         </form.AppField>
         <Field className="gap-1">
-          <FieldLabel htmlFor="profile-email">Email</FieldLabel>
+          <FieldLabel htmlFor="profile-email">{EMAIL_FIELD.label}</FieldLabel>
           <FieldContent>
             <Input id="profile-email" placeholder="Email" value={user.email} disabled />
           </FieldContent>
-          <FieldDescription>
-            Please contact support if you need to change your email address.
-          </FieldDescription>
+          <FieldDescription>{EMAIL_FIELD.description}</FieldDescription>
         </Field>
       </FieldGroup>
       <footer className="flex justify-end">

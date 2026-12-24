@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
 import { Input } from "@repo/ui/components/input";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { cn } from "cn";
 import { PencilIcon, Trash2Icon } from "lucide-react";
 
@@ -171,3 +172,35 @@ export const TodoList = ({ slug }: TodoListProps) => {
     </div>
   );
 };
+
+/** Three rows, each the height of a `TodoRow` at rest. */
+export const TodoListSkeleton = () => (
+  <div className="space-y-6">
+    <div className="flex flex-col gap-2 sm:flex-row">
+      <Skeleton className="h-9 w-full" />
+      <Skeleton className="h-9 shrink-0 sm:w-12" />
+    </div>
+    <ul className="space-y-3">
+      {["a", "b", "c"].map((key) => (
+        <li key={key} className="border-border rounded-lg border p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <Skeleton className="size-4 rounded-[4px]" />
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-4 w-14" />
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              {["edit", "delete"].map((action) => (
+                <div key={action} className="grid size-9 place-items-center">
+                  <Skeleton className="size-4" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+);

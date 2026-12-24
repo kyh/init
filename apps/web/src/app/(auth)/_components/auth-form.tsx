@@ -103,10 +103,14 @@ const CodeStep = ({
   onBack,
 }: {
   email: string;
-  nextPath: string;
+  nextPath: Promise<string>;
   onBack: () => void;
 }) => {
   const router = useRouter();
+
+  const leave = async () => {
+    router.replace(await nextPath);
+  };
 
   const resend = useMutation({
     mutationFn: async () => await sendCode(email),
@@ -148,7 +152,7 @@ const CodeStep = ({
             }
           }}
           onSuccess={() => {
-            router.replace(nextPath);
+            void leave();
           }}
         />
       </Field>
@@ -174,14 +178,15 @@ const CodeStep = ({
 
 type AuthFormProps = {
   claude: boolean;
-  nextPath: string;
+  /** A promise, awaited only once signed in, so the form renders without waiting for the URL. */
+  nextPath: Promise<string>;
 } & React.HTMLAttributes<HTMLDivElement>;
 
-const ClaudeSignIn = ({ callbackURL }: { callbackURL: string }) => {
+const ClaudeSignIn = ({ callbackURL }: { callbackURL: Promise<string> }) => {
   const signIn = useMutation({
     mutationFn: async () =>
       await authClient.signIn.social({
-        callbackURL,
+        callbackURL: await callbackURL,
         provider: "claude",
       }),
     networkMode: "always",

@@ -1,30 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Skeleton } from "@repo/ui/components/skeleton";
 import { getSession } from "#/lib/auth-server.ts";
 
-import { Sidebar } from "./_components/sidebar.tsx";
+import { Sidebar, SidebarSkeleton } from "./_components/sidebar.tsx";
 
 export const metadata: Metadata = {
   robots: {
     index: false,
   },
 };
-
-const SIDEBAR_LINK_KEYS = ["todos", "members", "billing", "settings"];
-
-const SidebarSkeleton = () => (
-  <div className="sticky top-0 flex h-dvh w-[80px] flex-col items-center justify-between px-4 py-[26px]">
-    <div className="flex flex-col items-center gap-4">
-      <Skeleton className="size-10 rounded-lg" />
-      {SIDEBAR_LINK_KEYS.map((key) => (
-        <Skeleton key={key} className="size-9 rounded-lg" />
-      ))}
-    </div>
-    <Skeleton className="size-9 rounded-full" />
-  </div>
-);
 
 const SessionSidebar = async () => {
   const session = await getSession();

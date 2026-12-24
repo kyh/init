@@ -2,6 +2,7 @@
 
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
@@ -51,6 +52,13 @@ const useStripeRedirect = (organizationId: string, slug: string) => {
   };
 };
 
+export const BillingPlanSkeleton = () => (
+  <div className="space-y-4">
+    <Skeleton className="h-5 w-12" />
+    <Skeleton className="h-9 w-32" />
+  </div>
+);
+
 export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProps) => {
   const { data: subscriptions, isPending } = useSubscriptions(organizationId);
   const { go, redirecting } = useStripeRedirect(organizationId, slug);
@@ -60,12 +68,12 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
   );
 
   if (isPending) {
-    return <p className="text-muted-foreground text-sm">Loading subscription…</p>;
+    return <BillingPlanSkeleton />;
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium capitalize">{subscription?.plan ?? "Free"}</span>
         {subscription && (
           <Badge className="capitalize" variant="secondary">
@@ -75,13 +83,13 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
         {subscription?.cancelAtPeriodEnd === true && (
           <Badge variant="destructive">Cancels soon</Badge>
         )}
+        {subscription?.periodEnd && (
+          <span className="text-muted-foreground text-sm">
+            {subscription.cancelAtPeriodEnd === true ? "Access until" : "Renews"}{" "}
+            {formatDate(subscription.periodEnd)}
+          </span>
+        )}
       </div>
-      {subscription?.periodEnd && (
-        <p className="text-muted-foreground text-sm">
-          {subscription.cancelAtPeriodEnd === true ? "Access until" : "Renews"}{" "}
-          {formatDate(subscription.periodEnd)}
-        </p>
-      )}
       {canManage ? (
         <div className="flex gap-2">
           {subscription ? (
