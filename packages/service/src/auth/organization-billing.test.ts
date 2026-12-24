@@ -15,7 +15,15 @@ import { APP_URL } from "./app-url.ts";
 import { createAuth } from "./auth.ts";
 
 const PRICE = "price_pro";
+const CHECKOUT_PATH = "/v1/checkout/sessions";
 const PORTAL_PATH = "/v1/billing_portal/sessions";
+
+interface Checkout {
+  client_reference_id: string | null;
+  id: string;
+  status: "complete" | "expired" | "open";
+  subscription: { status: string } | null;
+}
 
 interface Customer {
   id: string;
@@ -35,6 +43,7 @@ const metadataOf = (form: URLSearchParams) =>
   );
 
 const createStripe = (subscriptions: { status: string }[] = []) => {
+  const checkouts: Checkout[] = [];
   const customers: Customer[] = [];
 
   const answer = async (request: Request) => {
@@ -48,18 +57,40 @@ const createStripe = (subscriptions: { status: string }[] = []) => {
         return Response.json(customer);
       }
 
+      if (pathname === CHECKOUT_PATH) {
+        return listOf(checkouts);
+      }
+
       return pathname === `/v1/prices/${PRICE}`
         ? Response.json({ id: PRICE, recurring: { usage_type: "licensed" } })
         : listOf(pathname === "/v1/subscriptions" ? subscriptions : []);
     }
 
-    if (pathname === "/v1/checkout/sessions" || pathname === PORTAL_PATH) {
-      return Response.json({
+    const url = `https://stripe.example${pathname}/${form.get("customer")}`;
+
+    if (pathname === PORTAL_PATH) {
+      return Response.json({ url });
+    }
+
+    if (pathname === CHECKOUT_PATH) {
+      const checkout: Checkout = {
         client_reference_id: form.get("client_reference_id"),
-        customer: form.get("customer"),
         id: `cs_${randomUUID()}`,
-        url: `https://stripe.example${pathname}/${form.get("customer")}`,
-      });
+        status: "open",
+        subscription: null,
+      };
+
+      checkouts.push(checkout);
+
+      return Response.json({ ...checkout, url });
+    }
+
+    const expiring = checkouts.find(({ id }) => pathname === `${CHECKOUT_PATH}/${id}/expire`);
+
+    if (expiring) {
+      expiring.status = "expired";
+
+      return Response.json(expiring);
     }
 
     const known = customers.find(({ id }) => pathname === `/v1/customers/${id}`);
@@ -80,7 +111,7 @@ const createStripe = (subscriptions: { status: string }[] = []) => {
     maxNetworkRetries: 0,
   });
 
-  return { auth: createAuth({ proPriceId: PRICE, stripeClient }), customers };
+  return { auth: createAuth({ proPriceId: PRICE, stripeClient }), checkouts, customers };
 };
 
 const joinAs = async (organizationId: string, email: string, role: string) => {
@@ -234,6 +265,58 @@ describe("organization billing", { skip: dbSuiteSkip }, () => {
     );
     subscription.status = "canceled";
     await auth.api.deleteOrganization(deletion);
+
+    assert.deepEqual(await db.query.organization.findMany(), []);
+  });
+
+  test("deleting an organization expires its open checkout, so nobody pays for it after", async () => {
+    const { auth, checkouts } = createStripe();
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+
+    await auth.api.deleteOrganization({ body: { organizationId: acme.id }, headers });
+
+    assert.deepEqual(
+      checkouts.map(({ status }) => status),
+      ["expired"],
+    );
+    assert.deepEqual(await db.query.organization.findMany(), []);
+  });
+
+  test("an organization whose checkout was just paid cannot be deleted", async () => {
+    const { auth, checkouts } = createStripe();
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+    Object.assign(checkouts[0] ?? {}, { status: "complete", subscription: { status: "active" } });
+
+    await assertRefused(
+      auth.api.deleteOrganization({ body: { organizationId: acme.id }, headers }),
+      "ALREADY_SUBSCRIBED_PLAN",
+    );
+
+    const kept = await db.query.organization.findMany();
+    assert.deepEqual(
+      kept.map(({ id }) => id),
+      [acme.id],
+    );
+  });
+
+  test("an organization that never opened a checkout is deleted without asking Stripe", async () => {
+    const stripeClient = new Stripe("sk_test_placeholder", {
+      httpClient: Stripe.createFetchHttpClient(async () => {
+        await Promise.resolve();
+        throw new Error("Stripe was asked");
+      }),
+      maxNetworkRetries: 0,
+    });
+
+    const auth = createAuth({ proPriceId: PRICE, stripeClient });
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+
+    await auth.api.deleteOrganization({ body: { organizationId: acme.id }, headers });
 
     assert.deepEqual(await db.query.organization.findMany(), []);
   });

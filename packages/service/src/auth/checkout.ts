@@ -17,14 +17,14 @@ const isSubscribed = (checkout: Stripe.Checkout.Session) => {
 const checkoutSchema = z.object({ client_reference_id: z.string(), id: z.string() });
 
 /**
- * Leaves `checkout` the only one its organization can pay: expires the others still open, and
- * throws when one is paid already. They are found by reference, not by customer: two admins who
+ * Leaves `checkout` the only one its organization can pay, or none when it has no `id`: expires the
+ * others still open, and throws when one is paid already. They are found by reference, not by customer: two admins who
  * start its first checkout at once can each create a customer for it. Stripe expires each checkout
  * a day after it opened.
  */
 export const closeOtherCheckouts = async (
   stripe: Stripe,
-  checkout: z.infer<typeof checkoutSchema>,
+  checkout: { client_reference_id: string; id?: string },
 ) => {
   const others: Stripe.Checkout.Session[] = [];
 

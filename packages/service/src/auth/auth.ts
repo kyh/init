@@ -24,7 +24,7 @@ import { z } from "zod";
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
-import { keepOneCheckout } from "./checkout.ts";
+import { closeOtherCheckouts, keepOneCheckout } from "./checkout.ts";
 import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { isSlugCollision } from "./utils.ts";
@@ -124,6 +124,8 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
 
 const organizationCustomerSchema = z.object({ customerType: z.literal("organization") });
 
+const stripeCustomerSchema = z.object({ stripeCustomerId: z.string() });
+
 interface Billing {
   proPriceId: string;
   stripeClient: Stripe;
@@ -185,6 +187,14 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
       organization({
         ac,
         invitationExpiresIn: INVITATION_HOURS * 60 * 60,
+        organizationHooks: {
+          // WARNING: the plugin refuses only a live subscription: an open checkout could still be paid once the organization is gone.
+          beforeDeleteOrganization: async ({ organization: deleting }) => {
+            if (stripeCustomerSchema.safeParse(deleting).success) {
+              await closeOtherCheckouts(stripeClient, { client_reference_id: deleting.id });
+            }
+          },
+        },
         roles,
         sendInvitationEmail: async (data) => {
           await sendEmail({
