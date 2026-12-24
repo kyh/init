@@ -14,7 +14,9 @@ const Profile = async () => {
     return redirect("/auth/login?nextPath=/dashboard/account");
   }
 
-  return <ProfileForm user={session.user} />;
+  const { email, image, name } = session.user;
+
+  return <ProfileForm email={email} image={image ?? ""} name={name} />;
 };
 
 const Page = () => (

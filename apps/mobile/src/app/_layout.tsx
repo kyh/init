@@ -6,10 +6,13 @@ import { StatusBar } from "expo-status-bar";
 
 import { queryClient } from "#/utils/api.ts";
 import { authClient } from "#/utils/auth.ts";
+import { watchDevice } from "#/utils/query-managers.ts";
 
 import "../styles.css";
 
 void SplashScreen.preventAutoHideAsync();
+
+watchDevice();
 
 const RootLayout = () => {
   const { data: session, isPending } = authClient.useSession();

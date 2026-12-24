@@ -20,6 +20,8 @@ export const queryClient = new QueryClient({
 });
 
 const link = new RPCLink({
+  // WARNING: keep "omit": the session is in the Cookie header below, and the native cookie jar would add its own.
+  fetch: async (request, init) => await fetch(request, { ...init, credentials: "omit" }),
   headers: async () => ({
     Cookie: (await authClient.getCookie()) || undefined,
     "x-orpc-source": "expo-react",

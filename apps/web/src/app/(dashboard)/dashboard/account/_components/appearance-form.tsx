@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import Image from "next/image";
 import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
 import { Skeleton } from "@repo/ui/components/skeleton";
@@ -10,19 +11,16 @@ import { useIsHydrated } from "#/lib/use-is-hydrated.ts";
 
 const items = [
   {
-    id: "radio-light",
     image: "/assets/ui-light.webp",
     label: "Light",
     value: "light",
   },
   {
-    id: "radio-dark",
     image: "/assets/ui-dark.webp",
     label: "Dark",
     value: "dark",
   },
   {
-    id: "radio-system",
     image: "/assets/ui-system.webp",
     label: "System",
     value: "system",
@@ -30,6 +28,7 @@ const items = [
 ];
 
 export const AppearanceForm = () => {
+  const id = useId();
   const { theme, setTheme } = useTheme();
   const hydrated = useIsHydrated();
 
@@ -37,7 +36,7 @@ export const AppearanceForm = () => {
     return (
       <div className="flex gap-5">
         {items.map((item) => (
-          <Skeleton key={item.id} className="h-[146px] w-[120px] rounded-lg" />
+          <Skeleton key={item.value} className="h-[146px] w-[120px] rounded-lg" />
         ))}
       </div>
     );
@@ -46,9 +45,9 @@ export const AppearanceForm = () => {
   return (
     <RadioGroup className="flex gap-5" onValueChange={setTheme} value={theme}>
       {items.map((item) => (
-        <label key={item.id} htmlFor={item.id}>
+        <label key={item.value} htmlFor={`${id}-${item.value}`}>
           <RadioGroupItem
-            id={item.id}
+            id={`${id}-${item.value}`}
             value={item.value}
             className="peer sr-only after:absolute after:inset-0"
           />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Field, FieldContent, FieldError, FieldLabel } from "@repo/ui/components/field";
 import {
   Select,
@@ -31,12 +32,13 @@ export const SelectField = ({
   className,
   itemClassName,
 }: SelectFieldProps) => {
+  const id = useId();
   const field = useFieldContext<string>();
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
   return (
     <Field data-invalid={isInvalid} className={cn("gap-1", className)}>
-      <FieldLabel htmlFor={field.name} className={labelClassName}>
+      <FieldLabel htmlFor={id} className={labelClassName}>
         {label}
       </FieldLabel>
       <FieldContent>
@@ -51,7 +53,7 @@ export const SelectField = ({
             field.handleBlur();
           }}
         >
-          <SelectTrigger id={field.name} aria-invalid={isInvalid}>
+          <SelectTrigger id={id} aria-invalid={isInvalid}>
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>
