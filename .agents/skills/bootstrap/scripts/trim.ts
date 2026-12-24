@@ -8,7 +8,7 @@ import { pruneCatalog, trimRepo } from "./trim-repo.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 
-const USAGE = `node .agents/skills/bootstrap/scripts/trim.ts <target...>
+const USAGE = `pnpm exec node .agents/skills/bootstrap/scripts/trim.ts <target...>
 
 Removes each target's folders and every trace of it in code and config, then lists the
 files that still mention it. Targets: ${Object.keys(TARGETS).join(", ")}.`;

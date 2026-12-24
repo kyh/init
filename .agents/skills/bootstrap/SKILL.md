@@ -32,7 +32,7 @@ Change only the `name` in the root `package.json` first: the removal script's ow
 
 ```sh
 pnpm install
-node .agents/skills/bootstrap/scripts/trim.ts <target...>
+pnpm exec node .agents/skills/bootstrap/scripts/trim.ts <target...>
 ```
 
 The targets are the keys of `TARGETS` in `scripts/targets.ts`: pass the apps they turned down, and `docs`, init's own documentation, unless they want it as a base. Keep `bootstrap` for step 9. The script edits code and config only. It then prints the commands to run next, and each file whose **prose** still mentions what went: `AGENTS.md`, the `practices-*` skills, READMEs, page copy. Read every one and fix what is no longer true.
@@ -71,7 +71,9 @@ Follow [references/claude-cloud.md](references/claude-cloud.md).
 
 ## 9. Remove this skill
 
-Run the script with `bootstrap`, fix each file it lists, run `pnpm verify` once more, and push. `pnpm bootstrap` stays: it provisions a new clone or branch.
+Run the script with `bootstrap`, fix each file it lists, run `pnpm verify` once more, commit and push. `pnpm bootstrap` stays: it provisions a new clone or branch.
+
+_Done when_ the default branch on GitHub no longer has `.agents/skills/bootstrap`.
 
 ## Finish
 

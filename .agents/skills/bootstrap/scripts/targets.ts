@@ -61,6 +61,11 @@ export const TARGETS = {
       cut("knip.json", `    ".": {`, "\n    },\n"),
       swap(PROVISION, "import { execSync, spawnSync }", "import { execSync }"),
       cut(PROVISION, "import { startedByClaude }", "\n\n"),
+      swap(
+        PROVISION,
+        `const { yes = false } = parseArgs({ options: { yes: { type: "boolean" } } }).values;`,
+        `parseArgs({ options: { yes: { type: "boolean" } } });`,
+      ),
       cut(PROVISION, "const SKILL =", "\n\n"),
       cut(PROVISION, "const isPersonStartingAProject", ";\n\n"),
       statement(PROVISION, "const openClaude"),

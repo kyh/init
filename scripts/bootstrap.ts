@@ -2,8 +2,11 @@ import { execSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { parseArgs } from "node:util";
 
 import { startedByClaude } from "./env.ts";
+
+const { yes = false } = parseArgs({ options: { yes: { type: "boolean" } } }).values;
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 
@@ -109,7 +112,7 @@ const isPersonStartingAProject = () =>
   existsSync(at(SKILL)) &&
   process.stdin.isTTY &&
   process.stdout.isTTY &&
-  !process.argv.includes("--yes") &&
+  !yes &&
   !startedByClaude();
 
 const openClaude = () => {
