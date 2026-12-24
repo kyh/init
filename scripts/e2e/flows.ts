@@ -88,6 +88,21 @@ const signInThroughForm = async (page: Page, email: string) => {
   return sent;
 };
 
+type AuthInput = Readonly<Record<string, string | undefined>>;
+
+const postAuth = async (page: Page, baseUrl: string, path: string, data: AuthInput) => {
+  const response = await page.request.post(`${baseUrl}/api/auth/${path}`, {
+    data,
+    headers: { origin: baseUrl },
+  });
+
+  if (!response.ok()) {
+    throw new Error(`${path} failed: HTTP ${response.status()} ${await response.text()}`);
+  }
+
+  return z.looseObject({ id: z.string().optional() }).parse(await response.json());
+};
+
 const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
 
 const MOBILE_AUTH = "apps/mobile/src/utils/auth.ts";
@@ -224,16 +239,10 @@ export const FLOWS = {
     run: async ({ baseUrl, page, stamp }) => {
       const email = `joiner-${stamp}@example.com`;
 
-      const response = await page.request.post(`${baseUrl}/api/auth/organization/invite-member`, {
-        data: { email, role: "member" },
-        headers: { origin: baseUrl },
+      const { id } = await postAuth(page, baseUrl, "organization/invite-member", {
+        email,
+        role: "member",
       });
-
-      if (!response.ok()) {
-        throw new Error(`invite failed: HTTP ${response.status()} ${await response.text()}`);
-      }
-
-      const { id } = z.object({ id: z.string() }).parse(await response.json());
 
       await page.context().clearCookies();
       await openHydrated(page, `${baseUrl}/auth/invitation/${id}`);
@@ -274,6 +283,67 @@ export const FLOWS = {
     signsInItself: false,
     surface: "web",
     summary: "Invite a member, then see the server's own words when inviting them twice",
+  },
+  "members-manage": {
+    files: [`${DASHBOARD}/members/_components/members-table.tsx`],
+    route: "/dashboard/<slug>/members",
+    run: async ({ baseUrl, page, stamp }) => {
+      const post = async (path: string, data: AuthInput) =>
+        await postAuth(page, baseUrl, path, data);
+
+      const mate = `mate-${stamp}@example.com`;
+      const slug = `team-${stamp}`;
+
+      const signInAs = async (email: string) => {
+        await post("sign-in/email-otp", { email, otp: mintSignInCode(email) });
+      };
+
+      const openMenu = async () => {
+        await page
+          .getByRole("row")
+          .filter({ hasText: mate })
+          .first()
+          .getByRole("button", { name: "Open menu" })
+          .click();
+      };
+
+      const confirm = async (action: string) => {
+        await page.getByRole("alertdialog").getByRole("button", { name: action }).click();
+      };
+
+      await signInAs(`owner-${stamp}@example.com`);
+      const { id: organizationId } = await post("organization/create", { name: slug, slug });
+
+      const { id: invitationId } = await post("organization/invite-member", {
+        email: mate,
+        organizationId,
+        role: "member",
+      });
+
+      await post("organization/create", { name: `Other ${stamp}`, slug: `other-${stamp}` });
+      const owner = await page.context().cookies();
+      await page.context().clearCookies();
+      await signInAs(mate);
+      await post("organization/accept-invitation", { invitationId });
+      await page.context().clearCookies();
+      await page.context().addCookies(owner);
+
+      await openHydrated(page, `${baseUrl}/dashboard/${slug}/members`);
+      await openMenu();
+      await page.getByRole("menuitem", { name: "Change Role" }).press("ArrowRight");
+      await page.getByRole("menuitemradio", { name: "admin" }).click();
+      await confirm("Change");
+      const changed = await see(page, "Member role updated successfully");
+      await openHydrated(page, `${baseUrl}/dashboard/${slug}/members`);
+      await openMenu();
+      await page.getByRole("menuitem", { name: "Remove from Organization" }).click();
+      await confirm("Remove");
+
+      return [changed, await see(page, "Member removed successfully")];
+    },
+    signsInItself: true,
+    surface: "web",
+    summary: "Change a member's role and remove them, while another organization is the active one",
   },
   "mobile-sign-in": {
     files: [MOBILE_SIGN_IN, MOBILE_AUTH],
