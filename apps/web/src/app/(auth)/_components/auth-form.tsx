@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer } from "react";
+import { useId, useReducer } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { nameFromEmail, SIGN_IN_CODE_LENGTH, signInErrorOf } from "@repo/permissions/sign-in-code";
@@ -106,6 +106,7 @@ const CodeStep = ({
   nextPath: string;
   onBack: () => void;
 }) => {
+  const codeId = useId();
   const router = useRouter();
 
   const resend = useMutation({
@@ -125,11 +126,11 @@ const CodeStep = ({
         <span className="text-foreground">{email}</span>.
       </p>
       <Field className="items-center">
-        <FieldLabel className="sr-only" htmlFor="code">
+        <FieldLabel className="sr-only" htmlFor={codeId}>
           Sign-in code
         </FieldLabel>
         <OTPInput
-          id="code"
+          id={codeId}
           data-test="code-input"
           length={SIGN_IN_CODE_LENGTH}
           group
@@ -153,13 +154,20 @@ const CodeStep = ({
         />
       </Field>
       <div className="flex justify-between">
-        <Button variant="link" size="sm" type="button" onClick={onBack}>
+        <Button
+          variant="link"
+          size="sm"
+          type="button"
+          className="text-muted-foreground hover:text-foreground font-normal"
+          onClick={onBack}
+        >
           Use a different email
         </Button>
         <Button
           variant="link"
           size="sm"
           type="button"
+          className="text-muted-foreground hover:text-foreground font-normal"
           loading={resend.isPending}
           onClick={() => {
             resend.mutate();

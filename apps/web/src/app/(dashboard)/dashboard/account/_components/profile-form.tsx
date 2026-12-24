@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
@@ -17,13 +18,14 @@ import { ImageIcon } from "lucide-react";
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
-import type { Session } from "@repo/service/auth/auth";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 type ToastId = string | number | undefined;
 
 interface ProfileFormProps {
-  user: Session["user"];
+  email: string;
+  image: string;
+  name: string;
 }
 
 const formDataOf = (file: File) => {
@@ -78,14 +80,16 @@ const useDisplayName = () =>
     },
   });
 
-export const ProfileForm = ({ user }: ProfileFormProps) => {
+export const ProfileForm = ({ email, image, name }: ProfileFormProps) => {
+  const imageInputId = useId();
+  const emailId = useId();
   const profileImage = useProfileImage();
   const imageAction = profileImage.isPending ? profileImage.variables : undefined;
   const displayName = useDisplayName();
 
   const form = useAppForm({
     defaultValues: {
-      displayName: user.name,
+      displayName: name,
     },
     onSubmit: ({ value }) => {
       displayName.mutate(value.displayName);
@@ -97,7 +101,6 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
     },
   });
 
-  const image = user.image ?? "";
   const hasImage = image !== "";
 
   return (
@@ -110,7 +113,7 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
     >
       <div className="col-span-full flex items-center gap-x-8">
         <label
-          htmlFor="profile-image-upload"
+          htmlFor={imageInputId}
           className="bg-secondary text-secondary-foreground hover:bg-secondary/80 relative cursor-pointer shadow-sm"
         >
           {hasImage ? (
@@ -129,7 +132,7 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
         </label>
         <div>
           <input
-            id="profile-image-upload"
+            id={imageInputId}
             aria-label={hasImage ? "Change profile image" : "Upload profile image"}
             className="sr-only"
             type="file"
@@ -150,7 +153,7 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
               disabled={profileImage.isPending}
               nativeButton={false}
               // oxlint-disable-next-line label-has-associated-control -- associated with the file input above via htmlFor
-              render={<label htmlFor="profile-image-upload" />}
+              render={<label htmlFor={imageInputId} />}
             >
               {hasImage ? "Change Profile Image" : "Upload Profile Image"}
             </Button>
@@ -186,9 +189,9 @@ export const ProfileForm = ({ user }: ProfileFormProps) => {
           )}
         </form.AppField>
         <Field className="gap-1">
-          <FieldLabel htmlFor="profile-email">Email</FieldLabel>
+          <FieldLabel htmlFor={emailId}>Email</FieldLabel>
           <FieldContent>
-            <Input id="profile-email" placeholder="Email" value={user.email} disabled />
+            <Input id={emailId} placeholder="Email" value={email} disabled />
           </FieldContent>
           <FieldDescription>
             Please contact support if you need to change your email address.

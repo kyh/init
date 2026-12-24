@@ -1,36 +1,6 @@
 import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
 
-import { isProduction } from "./src/lib/env.ts";
-
-type ImageConfig = NonNullable<NextConfig["images"]>;
-
-type RemotePatterns = NonNullable<ImageConfig["remotePatterns"]>;
-
-const getRemotePatterns = () => {
-  const remotePatterns: RemotePatterns = [
-    {
-      hostname: "**.public.blob.vercel-storage.com",
-      protocol: "https",
-    },
-  ];
-
-  if (!isProduction) {
-    remotePatterns.push(
-      {
-        hostname: "127.0.0.1",
-        protocol: "http",
-      },
-      {
-        hostname: "localhost",
-        protocol: "http",
-      },
-    );
-  }
-
-  return remotePatterns;
-};
-
 // WARNING: frame-ancestors stays the only CSP directive: a strict script-src needs per-request nonces, which cacheComponents' prerendered shells cannot carry.
 const SECURITY_HEADERS = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
@@ -63,7 +33,7 @@ const config: NextConfig = {
   },
   images: {
     localPatterns: [{ pathname: "/assets/**" }],
-    remotePatterns: getRemotePatterns(),
+    remotePatterns: [{ hostname: "**.public.blob.vercel-storage.com", protocol: "https" }],
   },
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
   partialPrefetching: true,

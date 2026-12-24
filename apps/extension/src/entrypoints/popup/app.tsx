@@ -50,7 +50,7 @@ const App = () => {
       </div>
 
       <div className="space-y-1">
-        <h1 className="font-semibold">Init</h1>
+        <h1 className="font-medium">Init</h1>
         <p className="text-muted-foreground text-sm text-pretty">
           Your AI-native starter kit for building, launching, and scaling applications.
         </p>

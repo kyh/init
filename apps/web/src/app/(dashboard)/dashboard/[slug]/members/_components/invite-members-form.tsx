@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
@@ -206,6 +206,13 @@ interface InviteMembersDialogProps {
 
 export const InviteMembersDialog = ({ slug }: InviteMembersDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
+
+  useLayoutEffect(
+    () => () => {
+      setIsOpen(false);
+    },
+    [],
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>

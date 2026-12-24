@@ -29,10 +29,10 @@ const SignIn = () => {
           contentContainerClassName="grow justify-center gap-6 px-6 py-8"
           keyboardShouldPersistTaps="handled"
         >
-          <View>
+          <View className="gap-1">
             <Text
               accessibilityRole="header"
-              className="text-foreground text-center text-lg font-light"
+              className="text-foreground text-center text-xl font-medium"
             >
               {copy.title}
             </Text>
@@ -45,7 +45,7 @@ const SignIn = () => {
             {copy.question}{" "}
             <Text
               accessibilityRole="link"
-              className="underline"
+              className="text-foreground underline"
               onPress={() => {
                 setPage(page === "login" ? "register" : "login");
               }}

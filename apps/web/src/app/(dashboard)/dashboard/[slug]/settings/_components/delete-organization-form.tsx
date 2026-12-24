@@ -89,7 +89,7 @@ const Delete = ({ organization }: DeleteProps) => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <span className="font-medium">Delete Organization</span>
+        <h3 className="text-sm font-medium">Delete Organization</h3>
         <p className="text-muted-foreground text-sm">
           You are about to delete the organization {organization.name}. This action cannot be
           undone.
@@ -114,35 +114,26 @@ const Delete = ({ organization }: DeleteProps) => {
               void form.handleSubmit();
             }}
           >
-            <div className="flex flex-col gap-2">
-              <div className="mb-4 flex flex-col gap-2 border-2 border-red-500 p-4 text-sm text-red-500">
-                <div>
-                  You are deleting the organization {organization.name}. This action cannot be
-                  undone.
-                </div>
-                <div className="text-sm">Are you sure you want to continue?</div>
-              </div>
-              <FieldGroup className="gap-2">
-                <form.AppField
-                  name="name"
-                  validators={{
-                    onChange: z.string().refine((value) => value === organization.name, {
-                      error: "Name does not match",
-                    }),
-                  }}
-                >
-                  {(field) => (
-                    <field.TextField
-                      label="Organization Name"
-                      description="Type the name of the organization to confirm"
-                      required
-                      type="text"
-                      autoComplete="off"
-                    />
-                  )}
-                </form.AppField>
-              </FieldGroup>
-            </div>
+            <FieldGroup className="gap-2">
+              <form.AppField
+                name="name"
+                validators={{
+                  onChange: z.string().refine((value) => value === organization.name, {
+                    error: "Name does not match",
+                  }),
+                }}
+              >
+                {(field) => (
+                  <field.TextField
+                    label="Organization Name"
+                    description="Type the name of the organization to confirm"
+                    required
+                    type="text"
+                    autoComplete="off"
+                  />
+                )}
+              </form.AppField>
+            </FieldGroup>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <Button type="submit" variant="destructive" loading={isPending}>
