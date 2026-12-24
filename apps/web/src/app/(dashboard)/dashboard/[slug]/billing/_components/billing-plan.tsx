@@ -1,18 +1,28 @@
 "use client";
 
+import { hasPermission } from "@repo/permissions";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
+import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 
 interface BillingPlanProps {
-  organizationId: string;
   slug: string;
-  canManage: boolean;
 }
+
+const useBillingAccess = (slug: string) => {
+  const { data } = useOrganization(slug);
+
+  return {
+    canManage: hasPermission(data.currentUserMember.role, { billing: ["manage"] }),
+    organizationId: data.organization.id,
+  };
+};
 
 const useSubscriptions = (organizationId: string) =>
   useQuery({
@@ -55,7 +65,15 @@ const useStripeRedirect = (organizationId: string, slug: string) => {
   };
 };
 
-export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProps) => {
+export const BillingPlanSkeleton = () => (
+  <div className="space-y-4">
+    <Skeleton className="h-6 w-12" />
+    <Skeleton className="h-9 w-32" />
+  </div>
+);
+
+export const BillingPlan = ({ slug }: BillingPlanProps) => {
+  const { canManage, organizationId } = useBillingAccess(slug);
   const { data: subscriptions, isError, isPending } = useSubscriptions(organizationId);
   const { go, redirecting } = useStripeRedirect(organizationId, slug);
 
@@ -64,7 +82,7 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
   );
 
   if (isPending) {
-    return <p className="text-muted-foreground text-sm">Loading subscription…</p>;
+    return <BillingPlanSkeleton />;
   }
 
   if (isError && !subscriptions) {
@@ -73,7 +91,7 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-base font-medium capitalize">{subscription?.plan ?? "Free"}</span>
         {subscription && (
           <Badge className="capitalize" variant="secondary">
@@ -83,13 +101,13 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
         {subscription?.cancelAtPeriodEnd === true && (
           <Badge variant="destructive">Cancels soon</Badge>
         )}
+        {subscription?.periodEnd && (
+          <span className="text-muted-foreground text-sm">
+            {subscription.cancelAtPeriodEnd === true ? "Access until" : "Renews"}{" "}
+            {formatDate(subscription.periodEnd)}
+          </span>
+        )}
       </div>
-      {subscription?.periodEnd && (
-        <p className="text-muted-foreground text-sm">
-          {subscription.cancelAtPeriodEnd === true ? "Access until" : "Renews"}{" "}
-          {formatDate(subscription.periodEnd)}
-        </p>
-      )}
       {canManage ? (
         <div className="flex gap-2">
           {subscription ? (
@@ -121,7 +139,8 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
   );
 };
 
-export const BillingHistory = ({ organizationId, slug, canManage }: BillingPlanProps) => {
+export const BillingHistory = ({ slug }: BillingPlanProps) => {
+  const { canManage, organizationId } = useBillingAccess(slug);
   const { go, redirecting } = useStripeRedirect(organizationId, slug);
 
   if (!canManage) {

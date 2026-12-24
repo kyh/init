@@ -117,13 +117,13 @@ Mutations that wrap a better-auth call instead of an oRPC procedure refresh the 
 ```tsx
 import {
   invalidateOrganization,
-  removeOrganization,
+  moveOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
 onSuccess: () => invalidateOrganization(queryClient, slug),
 ```
 
-Use `removeOrganization` instead when the write changes the slug: invalidating would refetch the still-mounted query into NOT_FOUND and its retry backoff, while the new route prefetches the fresh key anyway.
+When the write changes the slug, use `moveOrganization`: it carries the cached data over to the new slug and marks the old one stale without refetching it, because the page still on screen would refetch into NOT_FOUND. Deleting or leaving does the same through `retireSlug`. A write that adds, removes or renames an organization also calls `invalidateOrganizations` (`apps/web/src/app/(dashboard)/_components/use-account.ts`), which refreshes the sidebar.
 
 If the UI doesn't reflect a write, the mutation is missing an invalidation - add one to its `onSuccess`.
 

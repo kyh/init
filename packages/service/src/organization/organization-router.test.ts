@@ -36,10 +36,10 @@ const invite = async (
   return created;
 };
 
-describe("organizationRouter.get", { skip: dbSuiteSkip }, () => {
+describe("organizationRouter", { skip: dbSuiteSkip }, () => {
   resetDatabaseBeforeEach();
 
-  test("returns the organization, its members and its open invitations", async () => {
+  test("get returns the organization, its members and its open invitations", async () => {
     const context = await createSignedInContext("owner@acme.example");
     const acme = await createOrganization("acme", '{"personal": false}');
     const membership = await addMember(context, acme.id);
@@ -83,7 +83,7 @@ describe("organizationRouter.get", { skip: dbSuiteSkip }, () => {
     );
   });
 
-  test("defaults absent metadata to an empty object", async () => {
+  test("get defaults absent metadata to an empty object", async () => {
     const acme = await createOwner("acme");
     const caller = createRouterClient(organizationRouter, { context: acme.context });
 
@@ -99,5 +99,19 @@ describe("organizationRouter.get", { skip: dbSuiteSkip }, () => {
     const caller = createRouterClient(organizationRouter, { context: acme.context });
 
     await assert.rejects(caller.get({ slug: "globex" }), { code: "UNAUTHORIZED" });
+  });
+
+  test("list returns the caller's organizations and no one else's", async () => {
+    const context = await createSignedInContext("owner@acme.example");
+    const acme = await createOrganization("acme");
+    const initech = await createOrganization("initech");
+    await addMember(context, initech.id, "member");
+    await addMember(context, acme.id);
+    await createOwner("globex");
+    const caller = createRouterClient(organizationRouter, { context });
+
+    const { stripeCustomerId: _acmeCustomer, ...visibleAcme } = acme;
+    const { stripeCustomerId: _initechCustomer, ...visibleInitech } = initech;
+    assert.deepEqual(await caller.list(), { organizations: [visibleAcme, visibleInitech] });
   });
 });

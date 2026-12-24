@@ -21,6 +21,7 @@ export const createQueryClient = () =>
         deserializeData: (data) => serializer.deserialize(data),
       },
       queries: {
+        gcTime: Infinity,
         retry: (failureCount, error) =>
           !environmentManager.isServer() && shouldRetryQuery(failureCount, error),
         staleTime: 30 * 1000,

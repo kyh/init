@@ -9,14 +9,6 @@ export const getSession = cache(
   async () => await getAuth().api.getSession({ headers: await headers() }),
 );
 
-export const getOrganizationBySlug = cache(
-  async (slug: string) =>
-    await getAuth().api.getFullOrganization({
-      headers: await headers(),
-      query: { organizationSlug: slug },
-    }),
-);
-
 export const getOrganizationById = cache(
   async (id: string) =>
     await getAuth().api.getFullOrganization({

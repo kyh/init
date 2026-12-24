@@ -4,15 +4,19 @@ import { useRouter } from "next/navigation";
 import { slugify } from "@repo/permissions/slug";
 import { Button } from "@repo/ui/components/button";
 import { FieldGroup } from "@repo/ui/components/field";
+import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { invalidateOrganizations } from "#/app/(dashboard)/_components/use-account.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+import { TextFieldSkeleton } from "#/components/form/text-field-skeleton.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import {
   invalidateOrganization,
-  removeOrganization,
+  moveOrganization,
+  renameOrganization,
   useOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
@@ -24,12 +28,20 @@ const updateOrganizationSchema = z.object({
     .refine((value) => slugify(value).length > 0, "Slug must contain a letter or number"),
 });
 
-const useUpdateOrganization = (slug: string, organizationId: string) => {
+type OrganizationValues = z.infer<typeof updateOrganizationSchema>;
+
+interface UpdateOrganizationOptions {
+  onSaved: (values?: OrganizationValues) => void;
+  organizationId: string;
+  slug: string;
+}
+
+const useUpdateOrganization = ({ onSaved, organizationId, slug }: UpdateOrganizationOptions) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: z.infer<typeof updateOrganizationSchema>) =>
+    mutationFn: async (data: OrganizationValues) =>
       await authClient.organization.update({
         data: {
           name: data.name,
@@ -45,15 +57,47 @@ const useUpdateOrganization = (slug: string, organizationId: string) => {
       toast.success("Organization successfully updated");
 
       if (updatedOrganization.slug === slug) {
-        await invalidateOrganization(queryClient, slug);
-      } else {
-        removeOrganization(queryClient, slug);
+        renameOrganization(queryClient, slug, updatedOrganization.name);
+        onSaved({ name: updatedOrganization.name, slug });
+        await Promise.all([
+          invalidateOrganization(queryClient, slug),
+          invalidateOrganizations(queryClient),
+        ]);
+
+        return;
       }
 
+      const needsRefresh = await moveOrganization(queryClient, {
+        from: slug,
+        name: updatedOrganization.name,
+        to: updatedOrganization.slug,
+      });
+
+      if (needsRefresh) {
+        router.refresh();
+      }
+
+      onSaved();
       router.replace(`/dashboard/${updatedOrganization.slug}/settings`);
+      await invalidateOrganizations(queryClient);
     },
   });
 };
+
+const NAME_LABEL = "Organization Name";
+const SLUG_LABEL = "Organization URL";
+
+export const UpdateOrganizationFormSkeleton = () => (
+  <div>
+    <div className="flex flex-col gap-8">
+      <TextFieldSkeleton label={NAME_LABEL} />
+      <TextFieldSkeleton label={SLUG_LABEL} />
+    </div>
+    <div className="mt-8 flex justify-end">
+      <Skeleton className="h-9 w-40" />
+    </div>
+  </div>
+);
 
 interface UpdateOrganizationFormProps {
   slug: string;
@@ -61,11 +105,6 @@ interface UpdateOrganizationFormProps {
 
 export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) => {
   const { data: organizationData } = useOrganization(slug);
-
-  const { mutate: updateOrganization, isPending } = useUpdateOrganization(
-    slug,
-    organizationData.organization.id,
-  );
 
   const form = useAppForm({
     defaultValues: {
@@ -78,6 +117,14 @@ export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) =>
     validators: {
       onSubmit: updateOrganizationSchema,
     },
+  });
+
+  const { mutate: updateOrganization, isPending } = useUpdateOrganization({
+    onSaved: (values) => {
+      form.reset(values);
+    },
+    organizationId: organizationData.organization.id,
+    slug,
   });
 
   return (
@@ -94,7 +141,7 @@ export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) =>
             onBlur: z.string().min(1, "Name is required"),
           }}
         >
-          {(field) => <field.TextField label="Organization Name" />}
+          {(field) => <field.TextField label={NAME_LABEL} />}
         </form.AppField>
         <form.AppField
           name="slug"
@@ -104,7 +151,7 @@ export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) =>
         >
           {(field) => (
             <field.TextField
-              label="Organization URL"
+              label={SLUG_LABEL}
               inputClassName="-ms-px rounded-s-none shadow-none"
               startAdornment={
                 <span className="border-input bg-background text-muted-foreground -z-10 inline-flex items-center rounded-s-lg border px-3 text-sm">

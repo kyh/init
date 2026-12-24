@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 
 import type { RouterOutputs } from "@repo/contract";
 import { orpc } from "#/orpc/browser.ts";
+import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
 
 export type Todo = RouterOutputs["todo"]["list"]["todos"][number];
 
@@ -36,7 +37,11 @@ const useRefreshTodos = (slug: string) => {
  */
 export const useTodos = (slug: string) => {
   const onSuccess = useRefreshTodos(slug);
-  const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { slug } }));
+
+  const { data } = throwPermanentError(
+    useSuspenseQuery(orpc.todo.list.queryOptions({ input: { slug } })),
+  );
+
   const createTodo = useMutation(orpc.todo.create.mutationOptions({ onError, onSuccess }));
 
   const create = async (title: string) => {

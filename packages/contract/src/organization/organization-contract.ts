@@ -1,7 +1,7 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { organizationBase } from "../base.ts";
+import { organizationBase, protectedBase } from "../base.ts";
 import {
   invitationSchema,
   memberSchema,
@@ -31,4 +31,13 @@ export const organizationContract = {
         organizationMetadata: organizationMetadataSchema,
       }),
     ),
+  list: protectedBase
+    .meta(
+      openapi({
+        description: "Lists every organization the caller is a member of, oldest first.",
+        summary: "List your organizations",
+        tags: ["Organization"],
+      }),
+    )
+    .output(z.object({ organizations: z.array(organizationSchema) })),
 };
