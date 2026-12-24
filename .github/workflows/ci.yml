@@ -17,6 +17,7 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     env:
+      TURBO_CACHE_MAX_SIZE: 500MB
       TURBO_TELEMETRY_DISABLED: 1
       TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     services:
@@ -40,6 +41,15 @@ jobs:
       - uses: pnpm/setup@v2.1.0
         with:
           cache: true
+
+      # Replays a build or type-check whose inputs didn't change. The lockfile is in the key because
+      # Turborepo doesn't hash the Node version it pins.
+      - name: Turbo cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       - name: Typecheck
         run: pnpm typecheck
@@ -82,10 +92,11 @@ jobs:
   # The runtime gate. `ci` proves the code compiles and units behave; this proves
   # the app actually boots, that auth works, and that a mutation reaches the
   # database — the breakage a typecheck-only pipeline waves through. Runs in
-  # parallel with `ci`, at the cost of building web a second time.
+  # parallel with `ci`, at the cost of building web a second time when its inputs change.
   smoke:
     runs-on: ubuntu-latest
     env:
+      TURBO_CACHE_MAX_SIZE: 500MB
       TURBO_TELEMETRY_DISABLED: 1
       # Matches the port the web server is started on below, and drives
       # better-auth's baseUrl (see packages/service/src/auth/app-url.ts).
@@ -112,6 +123,13 @@ jobs:
         with:
           cache: true
 
+      - name: Turbo cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-
+
       # Not `pnpm bootstrap`: the services container above already provides Postgres.
       - name: Write environment
         run: |
@@ -126,7 +144,7 @@ jobs:
         run: pnpm db:push && pnpm db:seed
 
       - name: Build web
-        run: pnpm -F @repo/web build
+        run: pnpm turbo run build -F @repo/web
 
       - name: Start web
         run: pnpm -F @repo/web start > /tmp/web.log 2>&1 &
