@@ -60,8 +60,10 @@ const App = () => {
     <div className="bg-background min-h-screen p-8">
       <div className="mx-auto max-w-lg">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold">Init Extension Settings</h1>
-          <p className="text-muted-foreground">Configure the URL of your Init application.</p>
+          <h1 className="text-xl font-medium">Init Extension Settings</h1>
+          <p className="text-muted-foreground text-sm">
+            Configure the URL of your Init application.
+          </p>
         </div>
 
         <div className="space-y-6">
@@ -113,7 +115,7 @@ const App = () => {
         </div>
 
         <div className="mt-12 rounded-lg border p-4">
-          <h2 className="font-semibold">How it works</h2>
+          <h2 className="font-medium">How it works</h2>
           <p className="text-muted-foreground mt-1 text-sm">
             The extension popup opens your Init application in a new tab. Make sure your application
             is running at the configured URL — it runs as a normal first-party site, so your

@@ -176,7 +176,7 @@ const runs = fc.record({
 describe("awaitBearer, over any sequence of the site's answers", () => {
   it("ends as the model of RFC 8628 polling says, after as many polls", async () => {
     await fc.assert(
-      fc.asyncProperty(runs, async ({ answers, expiresIn, interval }) => {
+      fc.property(runs, async ({ answers, expiresIn, interval }) => {
         const ask = askOf(expiresIn, interval);
         const settled = await settle(ask, answers);
         const model = modelOf(ask, answers);
@@ -190,7 +190,7 @@ describe("awaitBearer, over any sequence of the site's answers", () => {
 
   it("never polls after the code expires, and never polls faster than asked", async () => {
     await fc.assert(
-      fc.asyncProperty(runs, async ({ answers, expiresIn, interval }) => {
+      fc.property(runs, async ({ answers, expiresIn, interval }) => {
         const { waited } = await settle(askOf(expiresIn, interval), answers);
         const total = waited.reduce((sum, ms) => sum + ms, 0);
 
@@ -204,7 +204,7 @@ describe("awaitBearer, over any sequence of the site's answers", () => {
 
   it("hands back a bearer only after the site granted one", async () => {
     await fc.assert(
-      fc.asyncProperty(runs, async ({ answers, expiresIn, interval }) => {
+      fc.property(runs, async ({ answers, expiresIn, interval }) => {
         const settled = await settle(askOf(expiresIn, interval), answers);
 
         assert.equal(

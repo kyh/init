@@ -282,7 +282,7 @@ export const Sidebar = ({ email }: SidebarProps) => {
             key={link.href}
             href={link.href}
             exact={link.exact}
-            className="group flex flex-col items-center gap-1 p-2 text-xs"
+            className="group text-muted-foreground hover:text-foreground data-[state=active]:text-foreground flex flex-col items-center gap-1 p-2 text-xs transition"
           >
             <span className="group-hover:bg-secondary group-data-[state=active]:bg-secondary flex size-9 items-center justify-center rounded-lg transition">
               <link.icon className="size-4" />

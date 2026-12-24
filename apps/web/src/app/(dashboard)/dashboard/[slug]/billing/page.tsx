@@ -4,7 +4,7 @@ import { getOrganizationBySlug } from "#/lib/auth-server.ts";
 import { Skeleton } from "@repo/ui/components/skeleton";
 
 import { hasPermission } from "@repo/permissions";
-import { PageHeader } from "#/components/header.tsx";
+import { PageHeader, SectionHeader } from "#/components/header.tsx";
 import { resolveOrganizationPage } from "../_components/organization-page.ts";
 import { BillingHistory, BillingPlan } from "./_components/billing-plan.tsx";
 
@@ -32,12 +32,10 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
     <PageHeader>Billing</PageHeader>
     <section className="divide-border divide-y">
       <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
-        <div>
-          <h2 className="text-primary text-base leading-7 font-light">Your Plan</h2>
-          <p className="text-muted-foreground mt-1 text-sm leading-6">
-            Manage your subscription and billing details.
-          </p>
-        </div>
+        <SectionHeader
+          title="Your Plan"
+          description="Manage your subscription and billing details."
+        />
         <div className="md:col-span-2">
           <Suspense fallback={<Skeleton className="h-24 w-full" />}>
             <BillingSection params={params} section={BillingPlan} />
@@ -45,12 +43,10 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/billing">) => (
         </div>
       </div>
       <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
-        <div>
-          <h2 className="text-primary text-base leading-7 font-light">Order History</h2>
-          <p className="text-muted-foreground mt-1 text-sm leading-6">
-            Download invoices and view your order history.
-          </p>
-        </div>
+        <SectionHeader
+          title="Order History"
+          description="Download invoices and view your order history."
+        />
         <div className="space-y-3 md:col-span-2">
           <Suspense fallback={<Skeleton className="h-24 w-full" />}>
             <BillingSection params={params} section={BillingHistory} />
