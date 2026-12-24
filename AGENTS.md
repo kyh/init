@@ -70,6 +70,14 @@ Static gate (mirrors CI — run before every push):
 pnpm verify           # typecheck · lint · format · knip · test
 ```
 
+While you edit, one command checks lint and types together, in about the time lint takes alone, and prints one line per problem:
+
+```sh
+pnpm lint --type-check
+```
+
+It reads only the files oxlint lints, so it misses the generated ones, `.next/types/validator.ts` (route and page exports) among them: `pnpm typecheck`, part of `verify`, checks those. Run `pnpm typecheck` once on a fresh clone first, since it generates the route types this reads.
+
 Smoke gate (also in CI) — drives a **running** server over HTTP, no browser; what it checks is `scripts/smoke.test.ts`. It fails naming the step that broke:
 
 ```sh
@@ -178,8 +186,8 @@ pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
 pnpm e2e <flow>     # Drive a feature on the site, desktop, extension or Android app; evidence in .evidence/ (--list, --all)
 pnpm e2e:android    # Boot an Android emulator for the mobile flows (installs the SDK parts it lacks)
 pnpm build            # Build all packages
-pnpm typecheck        # tsc, after turbo's generate (next typegen, wxt prepare)
-pnpm lint             # oxlint (lint:fix to autofix)
+pnpm typecheck        # tsrs, after turbo's generate (next typegen, wxt prepare)
+pnpm lint             # oxlint (lint:fix to autofix, --type-check to add type errors)
 pnpm format           # oxfmt --check (format:fix to write)
 pnpm test             # node:test; database suites run on TEST_POSTGRES_URL (.env.database, from
                       # pnpm db:start) and skip without it; in CI they fail instead
