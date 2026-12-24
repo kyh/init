@@ -51,6 +51,7 @@ const useUpdateMemberRole = (organizationId: string, memberId: string) => {
     mutationFn: async (newRole: string) =>
       await authClient.organization.updateMemberRole({
         memberId,
+        organizationId,
         role: roleSchema.parse(newRole),
       }),
     networkMode: "always",
@@ -70,6 +71,7 @@ const useRemoveMember = (organizationId: string, memberId: string) => {
     mutationFn: async () =>
       await authClient.organization.removeMember({
         memberIdOrEmail: memberId,
+        organizationId,
       }),
     networkMode: "always",
     onError: (error) => toast.error(authFailureOf(error).message),
