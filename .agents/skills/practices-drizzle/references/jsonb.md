@@ -49,13 +49,17 @@ export const event = pgTable.withRLS(
 
 Never let a push make this change. It drops the old check and adds the new one as separate statements, so one bad row fails the add and leaves the column with no check at all.
 
-Locally, run `pnpm db:reset`. Anywhere the rows matter, run these by hand before the push. On production each needs the owner's go-ahead.
+Locally, run `pnpm db:reset`. Anywhere the rows matter, first see which kind of change it is:
+
+- **Accepts more** (a new variant, a new optional property): run the steps once, then deploy the code that writes the new shape. The old check refuses that shape until step 6.
+- **Accepts less** (a tighter value, an optional property made required): deploy code that already writes the tighter shape, then run the steps once.
+- **Swaps one shape for another** (a new required property, a rename, a changed type): do it as two changes, the first accepting both shapes and the second only the new one. In one change no row can be fixed: both checks apply until step 6, and `z.object` allows no extra key, so each refuses the other's shape.
+
+Then run these by hand. On production each needs the owner's go-ahead.
 
 1. **Get the new constraint.** `drizzle-kit push --explain` prints it. It asks whether the check is renamed or created: answer created. A rename keeps the old rule under the new name. Without a terminal, answer with `--hints`, in the form it prints.
-2. **List the rows that break it.** `select id, jsonschema_validation_errors('<schema>'::json, payload::json) from event where not jsonb_matches_schema('<schema>', payload);`
-3. **Add it unenforced for old rows.** `alter table event add constraint <name> check (…) not valid;` New writes are checked from here on, so first deploy code that writes a shape both checks accept.
-4. **Fix the listed rows**, in batches if there are many.
+2. **Preview the rows that break it.** `select id, jsonschema_validation_errors('<schema>'::json, payload::json) from event where not jsonb_matches_schema('<schema>', payload);` Many rows, or a shape you didn't expect, mean the new schema needs another look.
+3. **Add it, not yet enforced on old rows.** `alter table event add constraint <name> check (…) not valid;` Every write is checked from here on.
+4. **List the rows again and fix them**, in batches if there are many. Step 2's list can miss a row written before step 3 took effect; this one can't.
 5. **Validate.** `alter table event validate constraint <name>;` It scans without blocking writes.
 6. **Push.** The new check is already there by name, so the plan holds one statement, the drop of the old check. A push doesn't see that a check is still `not valid`, so confirm step 5 with `select conname, convalidated from pg_constraint where conrelid = 'event'::regclass;`.
-
-A schema that only accepts more, such as a new variant, breaks no rows, so step 2 returns none. The old check still refuses the new shape until step 6, so push before deploying the code that writes it.
