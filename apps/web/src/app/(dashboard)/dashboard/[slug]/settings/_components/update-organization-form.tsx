@@ -55,13 +55,17 @@ const useUpdateOrganization = ({ onSaved, organizationId, slug }: UpdateOrganiza
     onSuccess: async (updatedOrganization) => {
       toast.success("Organization successfully updated");
 
-      await (updatedOrganization.slug === slug
-        ? invalidateOrganization(queryClient, slug)
-        : moveOrganization(queryClient, {
-            from: slug,
-            name: updatedOrganization.name,
-            to: updatedOrganization.slug,
-          }));
+      if (updatedOrganization.slug === slug) {
+        await invalidateOrganization(queryClient, slug);
+      } else if (
+        await moveOrganization(queryClient, {
+          from: slug,
+          name: updatedOrganization.name,
+          to: updatedOrganization.slug,
+        })
+      ) {
+        router.refresh();
+      }
 
       onSaved({ name: updatedOrganization.name, slug: updatedOrganization.slug });
       router.replace(`/dashboard/${updatedOrganization.slug}/settings`);

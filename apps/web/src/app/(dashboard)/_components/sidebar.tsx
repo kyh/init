@@ -342,9 +342,8 @@ export const Sidebar = () => {
     data: { activeOrganizationId, user },
   } = useAccount();
 
-  const {
-    data: { organizations },
-  } = useOrganizations();
+  const { data } = useOrganizations();
+  const organizations = data?.organizations ?? [];
 
   const fallback =
     organizations.find((organization) => organization.id === activeOrganizationId) ??

@@ -22,18 +22,21 @@ import { invalidateOrganizations } from "#/app/(dashboard)/_components/use-accou
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
 import { hasPermission } from "@repo/permissions";
-import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
+import {
+  retireSlug,
+  useOrganization,
+} from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
 type Organization = RouterOutputs["organization"]["get"]["organization"];
 
-const useDeleteOrganization = (organizationId: string) => {
+const useDeleteOrganization = ({ id, slug }: Organization) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () =>
       await authClient.organization.delete({
-        organizationId,
+        organizationId: id,
       }),
     networkMode: "always",
     onError: (error) => {
@@ -41,20 +44,21 @@ const useDeleteOrganization = (organizationId: string) => {
     },
     onSuccess: async () => {
       toast.success("Organization successfully deleted");
+      await retireSlug(queryClient, slug);
       router.replace("/dashboard");
       await invalidateOrganizations(queryClient);
     },
   });
 };
 
-const useLeaveOrganization = (organizationId: string) => {
+const useLeaveOrganization = ({ id, slug }: Organization) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () =>
       await authClient.organization.leave({
-        organizationId,
+        organizationId: id,
       }),
     networkMode: "always",
     onError: (error) => {
@@ -62,6 +66,7 @@ const useLeaveOrganization = (organizationId: string) => {
     },
     onSuccess: async () => {
       toast.success("Organization successfully left");
+      await retireSlug(queryClient, slug);
       router.replace("/dashboard");
       await invalidateOrganizations(queryClient);
     },
@@ -73,7 +78,7 @@ interface DeleteProps {
 }
 
 const Delete = ({ organization }: DeleteProps) => {
-  const { mutate: deleteOrganization, isPending } = useDeleteOrganization(organization.id);
+  const { mutate: deleteOrganization, isPending } = useDeleteOrganization(organization);
 
   const form = useAppForm({
     defaultValues: {
@@ -166,7 +171,7 @@ interface LeaveProps {
 }
 
 const Leave = ({ organization }: LeaveProps) => {
-  const { mutate: leaveOrganization, isPending } = useLeaveOrganization(organization.id);
+  const { mutate: leaveOrganization, isPending } = useLeaveOrganization(organization);
 
   const form = useAppForm({
     defaultValues: {

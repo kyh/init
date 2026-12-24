@@ -15,6 +15,34 @@ const organizationKey = (slug: string) => orpc.organization.get.queryKey({ input
 
 const todosKey = (slug: string) => orpc.todo.list.queryKey({ input: { slug } });
 
+/**
+ * Drops what the cache holds under a slug that now names another organization. True if there was
+ * anything: then the earlier organization's pages are kept as well, and need a `router.refresh()`.
+ */
+export const discardSlug = (queryClient: QueryClient, slug: string) => {
+  const queryKeys = [organizationKey(slug), todosKey(slug)];
+  const isUsed = queryKeys.some((queryKey) => queryClient.getQueryState(queryKey) !== undefined);
+
+  for (const queryKey of queryKeys) {
+    queryClient.removeQueries({ queryKey });
+  }
+
+  return isUsed;
+};
+
+/**
+ * Use when a slug stops naming the user's organization (renamed, deleted, left): its pages check with
+ * the server when next opened. Without `refetchType: "none"` the page still on screen would refetch
+ * into its error page before the navigation away.
+ */
+export const retireSlug = async (queryClient: QueryClient, slug: string) => {
+  await Promise.all(
+    [organizationKey(slug), todosKey(slug)].map(async (queryKey) => {
+      await queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+    }),
+  );
+};
+
 interface SlugChange {
   from: string;
   name: string;
@@ -22,46 +50,30 @@ interface SlugChange {
 }
 
 /**
- * Carries an organization's cached data over to its new slug. The old slug keeps its entries: dropping
- * them would refetch the page still on screen into NOT_FOUND, and that error would wait there for
- * whoever takes the slug next.
+ * Carries an organization's cached data over to its new slug. Resolves true if another organization
+ * had that slug before: its kept pages need a `router.refresh()`.
  */
 export const moveOrganization = async (
   queryClient: QueryClient,
   { from, name, to }: SlugChange,
 ) => {
-  const cached = queryClient.getQueryData(organizationKey(from));
+  const current = queryClient.getQueryData(organizationKey(from));
+  const previous = queryClient.getQueryData(organizationKey(to));
 
-  if (cached) {
+  const isReturning =
+    previous !== undefined && previous.organization.id === current?.organization.id;
+
+  const needsRefresh = !isReturning && discardSlug(queryClient, to);
+
+  if (current) {
     queryClient.setQueryData(organizationKey(to), {
-      ...cached,
-      organization: { ...cached.organization, name, slug: to },
+      ...current,
+      organization: { ...current.organization, name, slug: to },
     });
   }
 
   queryClient.setQueryData(todosKey(to), queryClient.getQueryData(todosKey(from)));
+  await Promise.all([retireSlug(queryClient, from), retireSlug(queryClient, to)]);
 
-  await Promise.all([
-    invalidateOrganization(queryClient, to),
-    queryClient.invalidateQueries({ queryKey: todosKey(to) }),
-  ]);
-};
-
-/**
- * Drops what the cache holds under a slug that a new organization just took. True if there was
- * anything: then an earlier organization's pages are kept as well, and need a `router.refresh()`.
- */
-export const discardSlug = (queryClient: QueryClient, slug: string) => {
-  const keys = [
-    orpc.organization.get.key({ input: { slug } }),
-    orpc.todo.list.key({ input: { slug } }),
-  ];
-
-  const used = keys.some((queryKey) => queryClient.getQueriesData({ queryKey }).length > 0);
-
-  for (const queryKey of keys) {
-    queryClient.removeQueries({ queryKey });
-  }
-
-  return used;
+  return needsRefresh;
 };

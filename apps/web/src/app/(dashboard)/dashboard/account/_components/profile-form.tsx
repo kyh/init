@@ -19,6 +19,7 @@ import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
 import { invalidateAccount, useAccount } from "#/app/(dashboard)/_components/use-account.ts";
+import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 type ToastId = string | number | undefined;
@@ -116,7 +117,7 @@ const useDisplayName = (onSaved: (name: string) => void) => {
 export const ProfileForm = () => {
   const {
     data: { user },
-  } = useAccount();
+  } = throwPermanentError(useAccount());
 
   const profileImage = useProfileImage();
   const imageAction = profileImage.isPending ? profileImage.variables : undefined;

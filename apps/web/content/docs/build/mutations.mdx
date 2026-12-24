@@ -123,7 +123,7 @@ import {
 onSuccess: () => invalidateOrganization(queryClient, slug),
 ```
 
-When the write changes the slug, use `moveOrganization`: it carries the cached data over to the new slug. Don't invalidate or remove the old one, because the page still on screen would refetch it into NOT_FOUND, and that error would wait there for whoever takes the slug next. A write that adds, removes or renames an organization also calls `invalidateOrganizations` (`apps/web/src/app/(dashboard)/_components/use-account.ts`), which refreshes the sidebar.
+When the write changes the slug, use `moveOrganization`: it carries the cached data over to the new slug and marks the old one stale without refetching it, because the page still on screen would refetch into NOT_FOUND. Deleting or leaving does the same through `retireSlug`. A write that adds, removes or renames an organization also calls `invalidateOrganizations` (`apps/web/src/app/(dashboard)/_components/use-account.ts`), which refreshes the sidebar.
 
 If the UI doesn't reflect a write, the mutation is missing an invalidation - add one to its `onSuccess`.
 
