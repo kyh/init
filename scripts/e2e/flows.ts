@@ -47,8 +47,10 @@ const see = async (page: Page, text: string) => {
   return text;
 };
 
+const NOT_DEVTOOLS = ":not(.tsqd-parent-container *)";
+
 const CONTROLS_HYDRATED = `(() => {
-  const controls = [...document.querySelectorAll("button, input")];
+  const controls = [...document.querySelectorAll("button${NOT_DEVTOOLS}, input${NOT_DEVTOOLS}")];
 
   return controls.length > 0 && controls.every((control) =>
     Object.keys(control).some((key) => key.startsWith("__reactProps$")));
