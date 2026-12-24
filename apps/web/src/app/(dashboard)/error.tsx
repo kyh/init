@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@repo/ui/components/button";
+import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 
 interface ErrorBoundaryProps {
   error: Error & { digest?: string };
@@ -9,6 +10,8 @@ interface ErrorBoundaryProps {
 }
 
 const DashboardError = ({ error, reset }: ErrorBoundaryProps) => {
+  const { reset: resetQueryErrors } = useQueryErrorResetBoundary();
+
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -19,7 +22,14 @@ const DashboardError = ({ error, reset }: ErrorBoundaryProps) => {
         <h1 className="text-xl font-semibold">Couldn&apos;t load this page</h1>
         <p className="text-muted-foreground">Something went wrong fetching your data.</p>
       </div>
-      <Button onClick={reset}>Try again</Button>
+      <Button
+        onClick={() => {
+          resetQueryErrors();
+          reset();
+        }}
+      >
+        Try again
+      </Button>
     </main>
   );
 };
