@@ -59,7 +59,8 @@ interface SlugChange {
 
 /**
  * Carries an organization's cached data over to its new slug. Resolves true if another organization
- * had that slug before: its kept pages need a `router.refresh()`.
+ * had that slug before: its kept pages need a `router.refresh()`. A "not found" cached while nothing
+ * had the new slug is dropped, as there may be no todos to replace it with.
  */
 export const moveOrganization = async (
   queryClient: QueryClient,
@@ -80,7 +81,13 @@ export const moveOrganization = async (
     });
   }
 
+  queryClient.removeQueries({
+    predicate: (query) => query.state.status === "error",
+    queryKey: todosKey(to),
+  });
+
   queryClient.setQueryData(todosKey(to), queryClient.getQueryData(todosKey(from)));
+
   await Promise.all([retireSlug(queryClient, from), retireSlug(queryClient, to)]);
 
   return needsRefresh;
