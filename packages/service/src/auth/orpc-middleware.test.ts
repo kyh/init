@@ -50,8 +50,15 @@ describe("procedure authorization without a database", () => {
     await assert.rejects(anonymous.organizationQuery({ slug: "" }), { code: "UNAUTHORIZED" });
   });
 
-  test("rejects an empty slug", async () => {
+  test("rejects input that does not name one organization, by id or by slug", async () => {
+    await assert.rejects(signedIn.organizationQuery({}), { code: "BAD_REQUEST" });
+    await assert.rejects(signedIn.organizationQuery({ organizationId: "acme", slug: "acme" }), {
+      code: "BAD_REQUEST",
+    });
     await assert.rejects(signedIn.organizationQuery({ slug: "" }), { code: "BAD_REQUEST" });
+    await assert.rejects(signedIn.organizationQuery({ organizationId: "" }), {
+      code: "BAD_REQUEST",
+    });
   });
 });
 
@@ -84,12 +91,26 @@ describe("procedure authorization", { skip: dbSuiteSkip }, () => {
     );
   });
 
+  test("resolves the organization by its id", async () => {
+    const acme = await createOwner("acme");
+    const caller = createRouterClient(testRouter, { context: acme.context });
+    const organizationId = acme.organization.id;
+
+    assert.deepEqual(await caller.organizationQuery({ organizationId }), {
+      organizationId,
+      role: "owner",
+    });
+  });
+
   test("rejects a member of another organization", async () => {
     const acme = await createOwner("acme");
-    await createOwner("globex");
+    const globex = await createOwner("globex");
     const caller = createRouterClient(testRouter, { context: acme.context });
 
     await assert.rejects(caller.organizationQuery({ slug: "globex" }), { code: "UNAUTHORIZED" });
+    await assert.rejects(caller.organizationQuery({ organizationId: globex.organization.id }), {
+      code: "UNAUTHORIZED",
+    });
   });
 
   test("rejects a signed-in user with no membership", async () => {
@@ -107,5 +128,8 @@ describe("procedure authorization", { skip: dbSuiteSkip }, () => {
     const caller = createRouterClient(testRouter, { context: acme.context });
 
     await assert.rejects(caller.organizationQuery({ slug: "missing" }), { code: "NOT_FOUND" });
+    await assert.rejects(caller.organizationQuery({ organizationId: "missing" }), {
+      code: "NOT_FOUND",
+    });
   });
 });

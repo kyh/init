@@ -137,7 +137,7 @@ export const postRouter = {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { orpc } from "#/orpc/browser.ts";
 
-const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { slug } }));
+const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { organizationId } }));
 ```
 
 ### Testing Routes

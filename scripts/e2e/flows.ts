@@ -316,10 +316,18 @@ export const FLOWS = {
     summary: "Add, complete and delete a todo in the Android app, then log out",
   },
   "org-rename": {
-    files: [`${DASHBOARD}/settings/_components/update-organization-form.tsx`],
-    route: "/dashboard/<slug>/settings",
+    files: [
+      `${DASHBOARD}/settings/_components/update-organization-form.tsx`,
+      `${DASHBOARD}/_components/organization-provider.tsx`,
+    ],
+    route: "/dashboard/<slug>",
     run: async ({ baseUrl, page, slug, stamp }) => {
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/settings`);
+      const openSettings = async () => {
+        await page.getByRole("link", { exact: true, name: "Settings" }).click();
+      };
+
+      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+      await openSettings();
       await page.getByRole("textbox", { name: "Organization Name" }).fill(`E2E org ${stamp}`);
       await page.getByRole("button", { name: "Update Organization" }).click();
       const updated = await see(page, "Organization successfully updated");
@@ -332,13 +340,22 @@ export const FLOWS = {
       };
 
       await changeUrl(`e2e-${stamp}`);
+      await page.goBack();
+      await page.waitForURL(`${baseUrl}/dashboard/e2e-${stamp}`, { timeout: SEEN_WITHIN_MS });
+      const todo = await see(page, SEEDED_TODO);
+      await openSettings();
       await changeUrl(slug);
 
-      return [updated, `settings still loads after its URL changed to e2e-${stamp} and back`];
+      return [
+        updated,
+        `Back from the new URL e2e-${stamp} showed ${todo}`,
+        "settings still loads after the URL changed back",
+      ];
     },
     signsInItself: false,
     surface: "web",
-    summary: "Rename the organization from its settings, then change its URL and change it back",
+    summary:
+      "Rename the organization, change its URL, go back to its todos, then change the URL back",
   },
   "page-revisit": {
     files: [

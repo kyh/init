@@ -51,7 +51,6 @@ import {
   useAccount,
   useOrganizations,
 } from "#/app/(dashboard)/_components/use-account.ts";
-import { discardSlug } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 import { NavLink } from "#/components/nav.tsx";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
@@ -77,15 +76,10 @@ const useCreateOrganization = (onCreated: () => void) => {
       toast.error(authFailureOf(error).message);
     },
     onSuccess: async (created) => {
+      await invalidateOrganizations(queryClient);
       onCreated();
-
-      if (discardSlug(queryClient, created.slug)) {
-        router.refresh();
-      }
-
       router.push(`/dashboard/${created.slug}`);
       toast.success("Organization created successfully");
-      await invalidateOrganizations(queryClient);
     },
   });
 };

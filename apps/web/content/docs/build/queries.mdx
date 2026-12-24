@@ -8,7 +8,7 @@ Init fetches data through oRPC + TanStack Query. The core pattern: prefetch on t
 
 ## The Pattern
 
-Two halves. The server component kicks off the query: `apps/web/src/app/(dashboard)/dashboard/[slug]/(home)/page.tsx` is the template. Its page stays synchronous and renders the static App Shell; an async child under `<Suspense>` resolves the slug and session (`resolveOrganizationPage`), calls `prefetch(orpc.todo.list.queryOptions({ input: { slug } }))` and wraps the client list in `<HydrateClient>`.
+Two halves. The server component kicks off the query: `apps/web/src/app/(dashboard)/dashboard/[slug]/(home)/page.tsx` is the template. Its page stays synchronous and renders the static App Shell; an async child under `<Suspense>` (`OrganizationPage`) resolves the session and the organization the slug names, runs the page's `prefetchData`, here `prefetch(orpc.todo.list.queryOptions({ input: { organizationId } }))`, and wraps the client list in `<HydrateClient>`.
 
 `PageProps` is a global Next generates per route (`next typegen`, run by `pnpm typecheck`), so `params` is typed from the folder path.
 
@@ -19,15 +19,28 @@ The client component consumes it, through the feature hook beside it:
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { orpc } from "#/orpc/browser.ts";
 
-export const useTodos = (slug: string) => {
-  const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { slug } }));
+export const useTodos = () => {
+  const organizationId = useOrganizationId();
+  const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { organizationId } }));
   // data is typed and already there - no isLoading branch
 };
 ```
 
 How it works: `prefetch` starts the query in a server-side query client without awaiting it. `HydrateClient` dehydrates the (possibly still pending) promise into the RSC payload. `useSuspenseQuery` picks it up on the client and streams the result in. See `apps/web/src/orpc/server.tsx`.
 
-The key: **query options are shared**. `orpc.todo.list.queryOptions({ input: { slug } })` produces the same query key on server and client, so hydration matches up.
+The key: **query options are shared**. `orpc.todo.list.queryOptions({ input: { organizationId } })` produces the same query key on server and client, so hydration matches up.
+
+## Organization Data Is Keyed by ID
+
+The URL names an organization by its slug, but a slug can change, or pass to another organization. So nothing is cached under one. `OrganizationPage` (`dashboard/[slug]/_components/organization-page.tsx`) turns the slug into the organization's id once, and everything below it reads `useOrganizationId()`: queries, mutations and invalidations all take `{ organizationId }`.
+
+In the browser the user's organization list, which the sidebar already loads, decides what a slug names (`organization-provider.tsx`). That keeps visited pages right without a reload:
+
+- **The organization was renamed**, here or by another admin: the page keeps its data and moves to the new URL.
+- **The slug now names another organization**: the page shows that one, with its forms reset.
+- **The organization is gone**: the page's own queries answer `NOT_FOUND` or `UNAUTHORIZED`, and the error page shows.
+
+The API also accepts `{ slug }` in place of the id, for a caller who has only the URL, such as the command line. Don't use it in a query key.
 
 ## Rendering and Prefetching
 
@@ -49,7 +62,7 @@ When data is only needed during server rendering - no client interactivity - ski
 ```typescript
 import { caller } from "#/orpc/server.tsx";
 
-const { todos } = await caller.todo.list({ slug });
+const { todos } = await caller.todo.list({ organizationId });
 ```
 
 `caller` invokes the router in-process (no HTTP), with context built from the request headers.
@@ -72,7 +85,7 @@ Defaults live in `apps/web/src/orpc/query-client.ts`:
 - **Targeted invalidation** - each mutation invalidates the queries it changed in its own `onSuccess`; see [Data Mutations](/docs/build/mutations)
 - **oRPC's `RPCSerializer`** - wired into `dehydrate`/`hydrate`, so `Date`, `Map`, `Set`, `BigInt`, `URL` reach the client as themselves instead of as strings
 
-Query keys use TanStack's default hashing, which assumes plain-JSON inputs. Every procedure here takes one (`{ slug }`, an id, an email). Put a `Date` or a `Set` in a query _input_ and you need a `queryKeyHashFn` that runs the key through `RPCSerializer` first — the default encodes a `Set` as `{}` and throws on `BigInt`.
+Query keys use TanStack's default hashing, which assumes plain-JSON inputs. Every procedure here takes one (`{ organizationId }`, an id, an email). Put a `Date` or a `Set` in a query _input_ and you need a `queryKeyHashFn` that runs the key through `RPCSerializer` first — the default encodes a `Set` as `{}` and throws on `BigInt`.
 
 Transport is `RPCLink` (`apps/web/src/orpc/browser.ts`), one `/api/orpc` request per call. Requests aren't batched: HTTP/2 multiplexes them already, and a batch is only as fast as its slowest procedure.
 
@@ -81,7 +94,9 @@ Transport is `RPCLink` (`apps/web/src/orpc/browser.ts`), one `/api/orpc` request
 `useSuspenseQuery` throws to the nearest suspense/error boundary. For queries where you'd rather handle states inline:
 
 ```tsx
-const { data, isLoading, error } = useQuery(orpc.todo.list.queryOptions({ input: { slug } }));
+const { data, isLoading, error } = useQuery(
+  orpc.todo.list.queryOptions({ input: { organizationId } }),
+);
 ```
 
 Prefer suspense for page-level data (it pairs with the server prefetch); use `useQuery` for secondary panels and interaction-driven fetches.

@@ -7,20 +7,17 @@ import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
+import type { RouterOutputs } from "@repo/contract";
 import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 
-interface BillingPlanProps {
-  slug: string;
-}
-
-const useBillingAccess = (slug: string) => {
-  const { data } = useOrganization(slug);
+const useBillingAccess = () => {
+  const { data } = useOrganization();
 
   return {
     canManage: hasPermission(data.currentUserMember.role, { billing: ["manage"] }),
-    organizationId: data.organization.id,
+    organization: data.organization,
   };
 };
 
@@ -33,9 +30,11 @@ const useSubscriptions = (organizationId: string) =>
     queryKey: ["subscriptions", organizationId],
   });
 
+type Organization = RouterOutputs["organization"]["get"]["organization"];
+
 type StripeDestination = "checkout" | "portal";
 
-const useStripeRedirect = (organizationId: string, slug: string) => {
+const useStripeRedirect = ({ id: organizationId, slug }: Organization) => {
   const returnUrl = `/dashboard/${slug}/billing`;
 
   const redirect = useMutation({
@@ -72,10 +71,10 @@ export const BillingPlanSkeleton = () => (
   </div>
 );
 
-export const BillingPlan = ({ slug }: BillingPlanProps) => {
-  const { canManage, organizationId } = useBillingAccess(slug);
-  const { data: subscriptions, isError, isPending } = useSubscriptions(organizationId);
-  const { go, redirecting } = useStripeRedirect(organizationId, slug);
+export const BillingPlan = () => {
+  const { canManage, organization } = useBillingAccess();
+  const { data: subscriptions, isError, isPending } = useSubscriptions(organization.id);
+  const { go, redirecting } = useStripeRedirect(organization);
 
   const subscription = subscriptions?.find(
     (sub) => sub.status === "active" || sub.status === "trialing",
@@ -139,9 +138,9 @@ export const BillingPlan = ({ slug }: BillingPlanProps) => {
   );
 };
 
-export const BillingHistory = ({ slug }: BillingPlanProps) => {
-  const { canManage, organizationId } = useBillingAccess(slug);
-  const { go, redirecting } = useStripeRedirect(organizationId, slug);
+export const BillingHistory = () => {
+  const { canManage, organization } = useBillingAccess();
+  const { go, redirecting } = useStripeRedirect(organization);
 
   if (!canManage) {
     return null;

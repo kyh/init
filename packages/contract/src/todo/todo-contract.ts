@@ -10,7 +10,7 @@ export const todoContract = {
     .meta(
       openapi({
         description:
-          "Creates an incomplete todo in the organization named by `slug`. The title is trimmed and must be 1-255 characters.",
+          "Creates an incomplete todo in the organization named by `organizationId` or `slug`. The title is trimmed and must be 1-255 characters.",
         summary: "Create a todo",
         tags: ["Todo"],
       }),
@@ -31,7 +31,8 @@ export const todoContract = {
   list: organizationBase
     .meta(
       openapi({
-        description: "Lists every todo in the organization named by `slug`, newest first.",
+        description:
+          "Lists every todo in the organization named by `organizationId` or `slug`, newest first.",
         summary: "List todos",
         tags: ["Todo"],
       }),

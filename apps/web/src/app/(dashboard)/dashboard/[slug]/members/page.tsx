@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 
 import { PageHeader, SectionHeader } from "#/components/header.tsx";
-import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
-import { resolveOrganizationPage } from "../_components/organization-page.ts";
+import { orpc, prefetch } from "#/orpc/server.tsx";
+import { OrganizationPage } from "../_components/organization-page.tsx";
 import { InvitationsTable } from "./_components/invitations-table.tsx";
 import { InviteMembersDialog } from "./_components/invite-members-form.tsx";
 import { MembersTable, MembersTableSkeleton } from "./_components/members-table.tsx";
@@ -30,23 +30,8 @@ const MembersSkeleton = () => (
   </MembersSection>
 );
 
-const Members = async ({ params }: Pick<PageProps<"/dashboard/[slug]/members">, "params">) => {
-  const { slug } = await resolveOrganizationPage(params, "/members");
-  prefetch(orpc.organization.get.queryOptions({ input: { slug } }));
-
-  return (
-    <HydrateClient>
-      <MembersSection>
-        <MembersTable slug={slug} />
-      </MembersSection>
-      <InvitationsSection>
-        <div className="flex justify-end">
-          <InviteMembersDialog slug={slug} />
-        </div>
-        <InvitationsTable slug={slug} />
-      </InvitationsSection>
-    </HydrateClient>
-  );
+const prefetchOrganization = (organizationId: string) => {
+  prefetch(orpc.organization.get.queryOptions({ input: { organizationId } }));
 };
 
 const Page = ({ params }: PageProps<"/dashboard/[slug]/members">) => (
@@ -54,7 +39,17 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/members">) => (
     <PageHeader>Organization Members</PageHeader>
     <section className="divide-border divide-y">
       <Suspense fallback={<MembersSkeleton />}>
-        <Members params={params} />
+        <OrganizationPage params={params} path="/members" prefetchData={prefetchOrganization}>
+          <MembersSection>
+            <MembersTable />
+          </MembersSection>
+          <InvitationsSection>
+            <div className="flex justify-end">
+              <InviteMembersDialog />
+            </div>
+            <InvitationsTable />
+          </InvitationsSection>
+        </OrganizationPage>
       </Suspense>
     </section>
   </main>

@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { slugify } from "@repo/permissions/slug";
 import { Button } from "@repo/ui/components/button";
 import { FieldGroup } from "@repo/ui/components/field";
@@ -15,7 +14,6 @@ import { TextFieldSkeleton } from "#/components/form/text-field-skeleton.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import {
   invalidateOrganization,
-  moveOrganization,
   renameOrganization,
   useOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
@@ -31,13 +29,11 @@ const updateOrganizationSchema = z.object({
 type OrganizationValues = z.infer<typeof updateOrganizationSchema>;
 
 interface UpdateOrganizationOptions {
-  onSaved: (values?: OrganizationValues) => void;
+  onSaved: (values: OrganizationValues) => void;
   organizationId: string;
-  slug: string;
 }
 
-const useUpdateOrganization = ({ onSaved, organizationId, slug }: UpdateOrganizationOptions) => {
-  const router = useRouter();
+const useUpdateOrganization = ({ onSaved, organizationId }: UpdateOrganizationOptions) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -53,33 +49,15 @@ const useUpdateOrganization = ({ onSaved, organizationId, slug }: UpdateOrganiza
     onError: (error) => {
       toast.error(authFailureOf(error).message);
     },
-    onSuccess: async (updatedOrganization) => {
+    onSuccess: async ({ name, slug }) => {
       toast.success("Organization successfully updated");
 
-      if (updatedOrganization.slug === slug) {
-        renameOrganization(queryClient, slug, updatedOrganization.name);
-        onSaved({ name: updatedOrganization.name, slug });
-        await Promise.all([
-          invalidateOrganization(queryClient, slug),
-          invalidateOrganizations(queryClient),
-        ]);
-
-        return;
-      }
-
-      const needsRefresh = await moveOrganization(queryClient, {
-        from: slug,
-        name: updatedOrganization.name,
-        to: updatedOrganization.slug,
-      });
-
-      if (needsRefresh) {
-        router.refresh();
-      }
-
-      onSaved();
-      router.replace(`/dashboard/${updatedOrganization.slug}/settings`);
-      await invalidateOrganizations(queryClient);
+      renameOrganization(queryClient, { id: organizationId, name, slug });
+      onSaved({ name, slug });
+      await Promise.all([
+        invalidateOrganization(queryClient, organizationId),
+        invalidateOrganizations(queryClient),
+      ]);
     },
   });
 };
@@ -99,12 +77,8 @@ export const UpdateOrganizationFormSkeleton = () => (
   </div>
 );
 
-interface UpdateOrganizationFormProps {
-  slug: string;
-}
-
-export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) => {
-  const { data: organizationData } = useOrganization(slug);
+export const UpdateOrganizationForm = () => {
+  const { data: organizationData } = useOrganization();
 
   const form = useAppForm({
     defaultValues: {
@@ -124,7 +98,6 @@ export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) =>
       form.reset(values);
     },
     organizationId: organizationData.organization.id,
-    slug,
   });
 
   return (

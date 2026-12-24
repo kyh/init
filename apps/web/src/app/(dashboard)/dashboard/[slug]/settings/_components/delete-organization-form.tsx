@@ -23,13 +23,13 @@ import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
 import { hasPermission } from "@repo/permissions";
 import {
-  retireSlug,
+  retireOrganization,
   useOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
 type Organization = RouterOutputs["organization"]["get"]["organization"];
 
-const useDeleteOrganization = ({ id, slug }: Organization) => {
+const useDeleteOrganization = ({ id }: Organization) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -44,14 +44,14 @@ const useDeleteOrganization = ({ id, slug }: Organization) => {
     },
     onSuccess: async () => {
       toast.success("Organization successfully deleted");
-      await retireSlug(queryClient, slug);
+      await retireOrganization(queryClient, id);
       router.replace("/dashboard");
       await invalidateOrganizations(queryClient);
     },
   });
 };
 
-const useLeaveOrganization = ({ id, slug }: Organization) => {
+const useLeaveOrganization = ({ id }: Organization) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -66,7 +66,7 @@ const useLeaveOrganization = ({ id, slug }: Organization) => {
     },
     onSuccess: async () => {
       toast.success("Organization successfully left");
-      await retireSlug(queryClient, slug);
+      await retireOrganization(queryClient, id);
       router.replace("/dashboard");
       await invalidateOrganizations(queryClient);
     },
@@ -238,12 +238,8 @@ const Leave = ({ organization }: LeaveProps) => {
   );
 };
 
-interface DeleteOrganizationFormProps {
-  slug: string;
-}
-
-export const DeleteOrganizationForm = ({ slug }: DeleteOrganizationFormProps) => {
-  const { data: organizationData } = useOrganization(slug);
+export const DeleteOrganizationForm = () => {
+  const { data: organizationData } = useOrganization();
 
   const canDeleteOrganization = hasPermission(organizationData.currentUserMember.role, {
     organization: ["delete"],
