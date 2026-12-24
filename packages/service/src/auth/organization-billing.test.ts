@@ -43,12 +43,16 @@ const metadataOf = (form: URLSearchParams) =>
   );
 
 const createStripe = (subscriptions: { status: string }[] = []) => {
+  const during = new Map<string, () => Promise<void>>();
   const checkouts: Checkout[] = [];
   const customers: Customer[] = [];
 
   const answer = async (request: Request) => {
     const { pathname } = new URL(request.url);
     const form = new URLSearchParams(await request.text());
+    const meanwhile = during.get(`${request.method} ${pathname}`);
+    during.delete(`${request.method} ${pathname}`);
+    await meanwhile?.();
 
     if (request.method === "GET") {
       const customer = customers.find(({ id }) => pathname === `/v1/customers/${id}`);
@@ -111,7 +115,7 @@ const createStripe = (subscriptions: { status: string }[] = []) => {
     maxNetworkRetries: 0,
   });
 
-  return { auth: createAuth({ proPriceId: PRICE, stripeClient }), checkouts, customers };
+  return { auth: createAuth({ proPriceId: PRICE, stripeClient }), checkouts, customers, during };
 };
 
 const joinAs = async (organizationId: string, email: string, role: string) => {
@@ -282,6 +286,42 @@ describe("organization billing", { skip: dbSuiteSkip }, () => {
       ["expired"],
     );
     assert.deepEqual(await db.query.organization.findMany(), []);
+  });
+
+  test("an organization deleted while its checkout is opening leaves nothing to pay", async () => {
+    const { auth, checkouts, during } = createStripe();
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+    during.set(`POST ${CHECKOUT_PATH}`, async () => {
+      await auth.api.deleteOrganization({ body: { organizationId: acme.id }, headers });
+    });
+
+    await assertRefused(
+      auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers }),
+      "ORGANIZATION_NOT_FOUND",
+    );
+
+    assert.deepEqual(
+      checkouts.map(({ status }) => status),
+      ["expired"],
+    );
+  });
+
+  test("a checkout opened while its organization is being deleted is expired too", async () => {
+    const { auth, checkouts, during } = createStripe();
+    const acme = await createOrganization("acme");
+    const headers = await joinAs(acme.id, "owner@acme.example", "owner");
+    await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+    during.set("GET /v1/subscriptions", async () => {
+      await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
+    });
+
+    await auth.api.deleteOrganization({ body: { organizationId: acme.id }, headers });
+
+    assert.deepEqual(
+      checkouts.map(({ status }) => status),
+      ["expired", "expired"],
+    );
   });
 
   test("an organization whose checkout was just paid cannot be deleted", async () => {

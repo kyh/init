@@ -132,8 +132,14 @@ interface Billing {
 }
 
 /** The app's better-auth, billing through the Stripe it is given. Everything but a test wants `getAuth`. */
-export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
-  betterAuth({
+export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
+  const closeCheckouts = async ({ organization: deleting }: { organization: { id: string } }) => {
+    if (stripeCustomerSchema.safeParse(deleting).success) {
+      await closeOtherCheckouts(stripeClient, { client_reference_id: deleting.id });
+    }
+  };
+
+  return betterAuth({
     advanced: {
       defaultCookieAttributes: {
         sameSite: "lax",
@@ -188,12 +194,9 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
         ac,
         invitationExpiresIn: INVITATION_HOURS * 60 * 60,
         organizationHooks: {
-          // WARNING: the plugin refuses only a live subscription: an open checkout could still be paid once the organization is gone.
-          beforeDeleteOrganization: async ({ organization: deleting }) => {
-            if (stripeCustomerSchema.safeParse(deleting).success) {
-              await closeOtherCheckouts(stripeClient, { client_reference_id: deleting.id });
-            }
-          },
+          // WARNING: the plugin refuses only a live subscription, and an open checkout can still be paid. Close them before, to refuse when one was paid, and after, for one opened meanwhile.
+          afterDeleteOrganization: closeCheckouts,
+          beforeDeleteOrganization: closeCheckouts,
         },
         roles,
         sendInvitationEmail: async (data) => {
@@ -253,6 +256,7 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins,
   });
+};
 
 type Auth = ReturnType<typeof createAuth>;
 
