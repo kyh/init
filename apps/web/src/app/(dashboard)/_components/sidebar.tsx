@@ -11,7 +11,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@repo/ui/components/dialog";
 import {
   DropdownMenu,
@@ -19,6 +18,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuLinkItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -57,7 +57,7 @@ import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
 interface UserDropdownProps {
   slug?: string;
-  user: RouterOutputs["account"]["get"]["user"];
+  email: string;
   organizations: RouterOutputs["organization"]["list"]["organizations"];
 }
 
@@ -118,7 +118,7 @@ const useSetActiveOrganization = () => {
   });
 };
 
-const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
+const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
   const [isOrganizationsDialogOpen, setIsOrganizationsDialogOpen] = useState(false);
 
   const createOrganization = useCreateOrganization(() => {
@@ -155,7 +155,7 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
         <DropdownMenuTrigger className="mt-auto cursor-pointer">
           <Avatar className="size-9">
             <AvatarFallback className="animate-in fade-in uppercase">
-              {user.email.slice(0, 1)}
+              {email.slice(0, 1)}
             </AvatarFallback>
           </Avatar>
         </DropdownMenuTrigger>
@@ -163,15 +163,15 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
           <DropdownMenuGroup>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col gap-1">
-                <p className="text-sm leading-none font-medium">{user.email}</p>
+                <p className="text-sm leading-none font-medium">{email}</p>
               </div>
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuItem render={<Link href="/dashboard/account" />}>
+            <DropdownMenuLinkItem render={<Link href="/dashboard/account" />}>
               Account Settings
-            </DropdownMenuItem>
+            </DropdownMenuLinkItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
@@ -179,7 +179,7 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
               <DropdownMenuSubTrigger>Switch Organizations</DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-h-[300px] max-w-56 overflow-y-auto">
                 {organizations.map((org) => (
-                  <DropdownMenuItem
+                  <DropdownMenuLinkItem
                     key={org.id}
                     render={
                       <Link
@@ -204,16 +204,18 @@ const UserDropdown = ({ slug, user, organizations }: UserDropdownProps) => {
                         slug === org.slug ? "opacity-100" : "opacity-0",
                       )}
                     />
-                  </DropdownMenuItem>
+                  </DropdownMenuLinkItem>
                 ))}
                 <DropdownMenuSeparator />
-                <DialogTrigger
-                  nativeButton={false}
-                  render={<DropdownMenuItem className="flex w-full gap-2" />}
+                <DropdownMenuItem
+                  className="flex w-full gap-2"
+                  onClick={() => {
+                    setIsOrganizationsDialogOpen(true);
+                  }}
                 >
                   <PlusIcon className="size-4" />
                   Create an Organization
-                </DialogTrigger>
+                </DropdownMenuItem>
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           </DropdownMenuGroup>
@@ -353,7 +355,7 @@ export const Sidebar = () => {
   return (
     <SidebarFrame>
       <SidebarPages slug={params.slug ?? fallback?.slug} />
-      <UserDropdown slug={params.slug} user={user} organizations={organizations} />
+      <UserDropdown slug={params.slug} email={user.email} organizations={organizations} />
     </SidebarFrame>
   );
 };

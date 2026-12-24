@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { shownCode, typedCode } from "@repo/contract/command/command-sign-in";
 import { Button } from "@repo/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
@@ -58,6 +58,7 @@ export const DeviceFormSkeleton = () => (
 
 export const DeviceForm = ({ code: initialCode }: { code: string }) => {
   const [code, setCode] = useState(shownCode(initialCode));
+  const codeId = useId();
 
   const mutation = useMutation({
     mutationFn: decide,
@@ -86,9 +87,9 @@ export const DeviceForm = ({ code: initialCode }: { code: string }) => {
   return (
     <div className="grid gap-4">
       <Field>
-        <FieldLabel htmlFor="device-code">{CODE_LABEL}</FieldLabel>
+        <FieldLabel htmlFor={codeId}>{CODE_LABEL}</FieldLabel>
         <Input
-          id="device-code"
+          id={codeId}
           value={code}
           onChange={(event) => {
             setCode(event.target.value);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import Image from "next/image";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -18,7 +19,11 @@ import { TextFieldSkeleton } from "#/components/form/text-field-skeleton.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import { z } from "zod";
 
-import { invalidateAccount, useAccount } from "#/app/(dashboard)/_components/use-account.ts";
+import {
+  invalidateAccount,
+  renameAccount,
+  useAccount,
+} from "#/app/(dashboard)/_components/use-account.ts";
 import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
@@ -108,8 +113,9 @@ const useDisplayName = (onSaved: (name: string) => void) => {
     },
     onSuccess: async (_data, name) => {
       toast.success("Profile successfully updated");
-      await invalidateAccount(queryClient);
+      renameAccount(queryClient, name);
       onSaved(name);
+      await invalidateAccount(queryClient);
     },
   });
 };
@@ -119,6 +125,8 @@ export const ProfileForm = () => {
     data: { user },
   } = throwPermanentError(useAccount());
 
+  const imageInputId = useId();
+  const emailId = useId();
   const profileImage = useProfileImage();
   const imageAction = profileImage.isPending ? profileImage.variables : undefined;
 
@@ -153,7 +161,7 @@ export const ProfileForm = () => {
     >
       <div className="col-span-full flex items-center gap-x-8">
         <label
-          htmlFor="profile-image-upload"
+          htmlFor={imageInputId}
           className="bg-secondary text-secondary-foreground hover:bg-secondary/80 relative cursor-pointer shadow-sm"
         >
           {hasImage ? (
@@ -172,7 +180,7 @@ export const ProfileForm = () => {
         </label>
         <div>
           <input
-            id="profile-image-upload"
+            id={imageInputId}
             aria-label={hasImage ? "Change profile image" : "Upload profile image"}
             className="sr-only"
             type="file"
@@ -193,7 +201,7 @@ export const ProfileForm = () => {
               disabled={profileImage.isPending}
               nativeButton={false}
               // oxlint-disable-next-line label-has-associated-control -- associated with the file input above via htmlFor
-              render={<label htmlFor="profile-image-upload" />}
+              render={<label htmlFor={imageInputId} />}
             >
               {hasImage ? "Change Profile Image" : "Upload Profile Image"}
             </Button>
@@ -223,9 +231,9 @@ export const ProfileForm = () => {
           {(field) => <field.TextField {...NAME_FIELD} placeholder="Your name" />}
         </form.AppField>
         <Field className="gap-1">
-          <FieldLabel htmlFor="profile-email">{EMAIL_FIELD.label}</FieldLabel>
+          <FieldLabel htmlFor={emailId}>{EMAIL_FIELD.label}</FieldLabel>
           <FieldContent>
-            <Input id="profile-email" placeholder="Email" value={user.email} disabled />
+            <Input id={emailId} placeholder="Email" value={user.email} disabled />
           </FieldContent>
           <FieldDescription>{EMAIL_FIELD.description}</FieldDescription>
         </Field>

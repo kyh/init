@@ -16,6 +16,7 @@ import { useAppForm } from "#/lib/form.ts";
 import {
   invalidateOrganization,
   moveOrganization,
+  renameOrganization,
   useOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 
@@ -30,7 +31,7 @@ const updateOrganizationSchema = z.object({
 type OrganizationValues = z.infer<typeof updateOrganizationSchema>;
 
 interface UpdateOrganizationOptions {
-  onSaved: (values: OrganizationValues) => void;
+  onSaved: (values?: OrganizationValues) => void;
   organizationId: string;
   slug: string;
 }
@@ -56,18 +57,27 @@ const useUpdateOrganization = ({ onSaved, organizationId, slug }: UpdateOrganiza
       toast.success("Organization successfully updated");
 
       if (updatedOrganization.slug === slug) {
-        await invalidateOrganization(queryClient, slug);
-      } else if (
-        await moveOrganization(queryClient, {
-          from: slug,
-          name: updatedOrganization.name,
-          to: updatedOrganization.slug,
-        })
-      ) {
+        renameOrganization(queryClient, slug, updatedOrganization.name);
+        onSaved({ name: updatedOrganization.name, slug });
+        await Promise.all([
+          invalidateOrganization(queryClient, slug),
+          invalidateOrganizations(queryClient),
+        ]);
+
+        return;
+      }
+
+      const needsRefresh = await moveOrganization(queryClient, {
+        from: slug,
+        name: updatedOrganization.name,
+        to: updatedOrganization.slug,
+      });
+
+      if (needsRefresh) {
         router.refresh();
       }
 
-      onSaved({ name: updatedOrganization.name, slug: updatedOrganization.slug });
+      onSaved();
       router.replace(`/dashboard/${updatedOrganization.slug}/settings`);
       await invalidateOrganizations(queryClient);
     },
@@ -111,7 +121,7 @@ export const UpdateOrganizationForm = ({ slug }: UpdateOrganizationFormProps) =>
 
   const { mutate: updateOrganization, isPending } = useUpdateOrganization({
     onSaved: (values) => {
-      form.reset(values.slug === slug ? values : undefined);
+      form.reset(values);
     },
     organizationId: organizationData.organization.id,
     slug,

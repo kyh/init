@@ -10,6 +10,14 @@ export const invalidateAccount = async (queryClient: QueryClient) => {
   await queryClient.invalidateQueries({ queryKey: orpc.account.key() });
 };
 
+/** Shows a saved name at once, ahead of the refetch that confirms it. */
+export const renameAccount = (queryClient: QueryClient, name: string) => {
+  queryClient.setQueryData(
+    orpc.account.get.queryKey(),
+    (current) => current && { ...current, user: { ...current.user, name } },
+  );
+};
+
 /** Not a suspense query: the sidebar still has to navigate and sign out when the list fails to load. */
 export const useOrganizations = () => useQuery(orpc.organization.list.queryOptions());
 

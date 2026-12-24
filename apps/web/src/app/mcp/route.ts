@@ -17,6 +17,7 @@ import {
 import { guidance, guideErrors, toolError } from "#/lib/agent/mcp-guidance.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 import { getLLMText, source } from "#/lib/source.ts";
+import { logUnexpectedErrors } from "#/orpc/log-unexpected-errors.ts";
 
 const readDocs = (title: string, description: string) =>
   mcp.tool({
@@ -114,7 +115,7 @@ const router = {
 };
 
 const registrar = new McpRegistrar(router, {
-  clientInterceptors: [guideErrors, refuseUnknownArguments],
+  clientInterceptors: [guideErrors, refuseUnknownArguments, logUnexpectedErrors],
 });
 
 const handler = createMcpHandler(async () => {

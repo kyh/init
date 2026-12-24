@@ -13,6 +13,14 @@ export const invalidateOrganization = async (queryClient: QueryClient, slug: str
 
 const organizationKey = (slug: string) => orpc.organization.get.queryKey({ input: { slug } });
 
+/** Shows a saved name at once, ahead of the refetch that confirms it. */
+export const renameOrganization = (queryClient: QueryClient, slug: string, name: string) => {
+  queryClient.setQueryData(
+    organizationKey(slug),
+    (current) => current && { ...current, organization: { ...current.organization, name } },
+  );
+};
+
 const todosKey = (slug: string) => orpc.todo.list.queryKey({ input: { slug } });
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer } from "react";
+import { useId, useReducer } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { nameFromEmail, SIGN_IN_CODE_LENGTH, signInErrorOf } from "@repo/permissions/sign-in-code";
@@ -106,6 +106,7 @@ const CodeStep = ({
   nextPath: Promise<string>;
   onBack: () => void;
 }) => {
+  const codeId = useId();
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -133,11 +134,11 @@ const CodeStep = ({
         <span className="text-foreground">{email}</span>.
       </p>
       <Field className="items-center">
-        <FieldLabel className="sr-only" htmlFor="code">
+        <FieldLabel className="sr-only" htmlFor={codeId}>
           Sign-in code
         </FieldLabel>
         <OTPInput
-          id="code"
+          id={codeId}
           data-test="code-input"
           length={SIGN_IN_CODE_LENGTH}
           group

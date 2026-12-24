@@ -5,7 +5,7 @@ import { Button } from "@repo/ui/components/button";
 import { useQueryClient } from "@tanstack/react-query";
 
 interface ErrorBoundaryProps {
-  error: Error & { digest?: string };
+  error: unknown;
   retry: () => void;
 }
 
