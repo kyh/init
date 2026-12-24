@@ -6,25 +6,23 @@ import { signInWithCode } from "./auth/sign-in-code.ts";
 const DEV_EMAIL = "dev@init.local";
 const DEV_NAME = "Dev User";
 
-const seed = async () => {
-  const existing = await db.query.user.findFirst({ where: { email: DEV_EMAIL } });
+const findMembership = async () =>
+  await db.query.member.findFirst({ where: { user: { email: DEV_EMAIL } } });
 
-  let userId: string;
+const seed = async () => {
+  const existing = await findMembership();
 
   if (existing) {
-    userId = existing.id;
     console.log(`  ✓ user ${DEV_EMAIL} already exists`);
   } else {
-    const { user } = await signInWithCode(DEV_EMAIL, DEV_NAME);
-
-    userId = user.id;
-    console.log(`  ✓ created ${DEV_EMAIL} (sign in with a code: pnpm sign-in-code)`);
+    await signInWithCode(DEV_EMAIL, DEV_NAME);
+    console.log(`  ✓ ${DEV_EMAIL} is ready (sign in with a code: pnpm sign-in-code)`);
   }
 
-  const membership = await db.query.member.findFirst({ where: { userId } });
+  const membership = existing ?? (await findMembership());
 
   if (!membership) {
-    throw new Error("dev user has no organization — the signup hook did not run");
+    throw new Error("dev user has no organization — the session hook did not run");
   }
 
   const { organizationId } = membership;

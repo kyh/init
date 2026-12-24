@@ -19,11 +19,12 @@ const ANSWERS = [
   "server_error",
   "unknown_code",
   "outage",
+  "dropped",
 ] as const;
 
 type Answer = (typeof ANSWERS)[number];
 
-const responseOf = (answer: Answer) => {
+const responseOf = (answer: Exclude<Answer, "dropped">) => {
   switch (answer) {
     case "granted": {
       return Response.json({ access_token: BEARER });
@@ -82,6 +83,10 @@ const scripted = (answers: readonly Answer[]) => {
       assert.equal(new URL(request.url).pathname, "/api/auth/device/token");
       const answer = answers.at(polls) ?? "pending";
       polls += 1;
+
+      if (answer === "dropped") {
+        throw new TypeError("fetch failed");
+      }
 
       return await Promise.resolve(responseOf(answer));
     },
@@ -156,7 +161,7 @@ const modelOf = (ask: DeviceAsk, answers: readonly Answer[]) => {
       return { outcome: "refused" satisfies Outcome, polls };
     }
 
-    if (answer === "slow_down" || answer === "rate-limited") {
+    if (answer === "slow_down" || answer === "rate-limited" || answer === "dropped") {
       interval += 5;
     }
   }
@@ -219,7 +224,7 @@ describe("the sign-in statechart in the docs", () => {
       "utf-8",
     );
 
-    for (const code of [...Object.keys(BY_CODE), "HTTP 429", "access_token granted"]) {
+    for (const code of [...Object.keys(BY_CODE), "HTTP 429", "no answer", "access_token granted"]) {
       assert.ok(
         chart.includes(`Waiting --> `) && chart.includes(`: ${code}`),
         `${code} is not on the chart`,
