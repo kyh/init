@@ -1,19 +1,28 @@
 "use client";
 
+import { hasPermission } from "@repo/permissions";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
+import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 
 interface BillingPlanProps {
-  organizationId: string;
   slug: string;
-  canManage: boolean;
 }
+
+const useBillingAccess = (slug: string) => {
+  const { data } = useOrganization(slug);
+
+  return {
+    canManage: hasPermission(data.currentUserMember.role, { billing: ["manage"] }),
+    organizationId: data.organization.id,
+  };
+};
 
 const useSubscriptions = (organizationId: string) =>
   useQuery({
@@ -59,7 +68,8 @@ export const BillingPlanSkeleton = () => (
   </div>
 );
 
-export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProps) => {
+export const BillingPlan = ({ slug }: BillingPlanProps) => {
+  const { canManage, organizationId } = useBillingAccess(slug);
   const { data: subscriptions, isPending } = useSubscriptions(organizationId);
   const { go, redirecting } = useStripeRedirect(organizationId, slug);
 
@@ -121,7 +131,8 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
   );
 };
 
-export const BillingHistory = ({ organizationId, slug, canManage }: BillingPlanProps) => {
+export const BillingHistory = ({ slug }: BillingPlanProps) => {
+  const { canManage, organizationId } = useBillingAccess(slug);
   const { go, redirecting } = useStripeRedirect(organizationId, slug);
 
   if (!canManage) {
