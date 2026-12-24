@@ -66,7 +66,7 @@ export const BillingPlan = ({ organizationId, slug, canManage }: BillingPlanProp
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <span className="text-sm font-medium capitalize">{subscription?.plan ?? "Free"}</span>
+        <span className="text-base font-medium capitalize">{subscription?.plan ?? "Free"}</span>
         {subscription && (
           <Badge className="capitalize" variant="secondary">
             {subscription.status}

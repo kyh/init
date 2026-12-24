@@ -36,19 +36,19 @@ const components = {
     />
   ),
   h2: ({ children, ...props }: ComponentProps<"h2">) => (
-    <h2 {...props} className="text-secondary-foreground mt-10 max-w-2xl">
+    <h2 {...props} className="text-secondary-foreground mt-10 max-w-2xl text-lg font-medium">
       {children}
     </h2>
   ),
   h3: ({ children, ...props }: ComponentProps<"h3">) => (
-    <h3 {...props} className="text-secondary-foreground mt-3 max-w-2xl pt-4">
+    <h3 {...props} className="text-secondary-foreground mt-3 max-w-2xl pt-4 font-medium">
       {children}
     </h3>
   ),
   hr: (props: ComponentProps<"hr">) => <hr {...props} className="border-border mt-10 max-w-2xl" />,
   p: (props: ComponentProps<"p">) => <p {...props} className="mt-3 max-w-2xl" />,
   strong: (props: ComponentProps<"strong">) => (
-    <strong {...props} className="text-secondary-foreground font-normal" />
+    <strong {...props} className="text-secondary-foreground font-medium" />
   ),
   table: (props: ComponentProps<"table">) => (
     <div className="mt-3 overflow-x-auto">
@@ -61,7 +61,7 @@ const components = {
   th: (props: ComponentProps<"th">) => (
     <th
       {...props}
-      className="border-border text-secondary-foreground border p-2 align-top font-normal"
+      className="border-border text-secondary-foreground border p-2 align-top font-medium"
       scope="col"
     />
   ),
@@ -80,11 +80,11 @@ export const SitePageView = async ({ path }: { path: string }) => {
   return (
     <section>
       <div className="border-border mx-auto max-w-7xl border-x border-b p-8 lg:py-24">
-        <article className="text-muted-foreground">
-          <h1 className="text-secondary-foreground max-w-2xl text-2xl font-light text-pretty">
+        <article className="text-foreground/80">
+          <h1 className="text-secondary-foreground max-w-2xl text-2xl font-medium text-pretty">
             {data.title}
           </h1>
-          <p className="mt-4 max-w-2xl font-light">{data.description}</p>
+          <p className="text-muted-foreground mt-3 max-w-2xl">{data.description}</p>
           <div className="[&>:first-child]:mt-10 [&>hr+p]:mt-6 [&>hr+p]:text-sm">
             <Body components={components} />
           </div>

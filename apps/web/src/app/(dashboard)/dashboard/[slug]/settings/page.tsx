@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Skeleton } from "@repo/ui/components/skeleton";
 
-import { PageHeader } from "#/components/header.tsx";
+import { PageHeader, SectionHeader } from "#/components/header.tsx";
 import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 import { resolveOrganizationPage } from "../_components/organization-page.ts";
 import { DeleteOrganizationForm } from "./_components/delete-organization-form.tsx";
@@ -37,12 +37,10 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
     <PageHeader>Organization Settings</PageHeader>
     <section className="divide-border divide-y">
       <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
-        <div>
-          <h2 className="text-primary text-base leading-7 font-light">Organization Information</h2>
-          <p className="text-muted-foreground mt-1 text-sm leading-6">
-            Update your organization&apos;s information
-          </p>
-        </div>
+        <SectionHeader
+          title="Organization Information"
+          description="Update your organization's information"
+        />
         <div className="md:col-span-2">
           <Suspense fallback={<FormSkeleton />}>
             <OrganizationForm params={params} form={UpdateOrganizationForm} />
@@ -50,12 +48,10 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
         </div>
       </div>
       <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
-        <div>
-          <h2 className="text-primary text-base leading-7 font-light">Danger Zone</h2>
-          <p className="text-muted-foreground mt-1 text-sm leading-6">
-            This section contains actions that are irreversible
-          </p>
-        </div>
+        <SectionHeader
+          title="Danger Zone"
+          description="This section contains actions that are irreversible"
+        />
         <div className="md:col-span-2">
           <Suspense fallback={<Skeleton className="h-9 w-40" />}>
             <OrganizationForm params={params} form={DeleteOrganizationForm} />

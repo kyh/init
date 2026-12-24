@@ -153,13 +153,20 @@ const CodeStep = ({
         />
       </Field>
       <div className="flex justify-between">
-        <Button variant="link" size="sm" type="button" onClick={onBack}>
+        <Button
+          variant="link"
+          size="sm"
+          type="button"
+          className="text-muted-foreground hover:text-foreground font-normal"
+          onClick={onBack}
+        >
           Use a different email
         </Button>
         <Button
           variant="link"
           size="sm"
           type="button"
+          className="text-muted-foreground hover:text-foreground font-normal"
           loading={resend.isPending}
           onClick={() => {
             resend.mutate();
