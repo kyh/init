@@ -26,6 +26,8 @@ type Organization = RouterOutputs["organization"]["get"]["organization"];
 /**
  * Shows a saved name and slug at once, ahead of the refetch that confirms them. Changing the slug in
  * the list is what moves an open page to the new URL (`OrganizationProvider`).
+ * Another organization still listed under that slug has lost it since, so it leaves the list until the
+ * refetch brings its new one.
  */
 export const renameOrganization = (
   queryClient: QueryClient,
@@ -39,9 +41,11 @@ export const renameOrganization = (
     orpc.organization.list.queryKey(),
     (current) =>
       current && {
-        organizations: current.organizations.map((organization) =>
-          organization.id === id ? { ...organization, name, slug } : organization,
-        ),
+        organizations: current.organizations
+          .filter((organization) => organization.id === id || organization.slug !== slug)
+          .map((organization) =>
+            organization.id === id ? { ...organization, name, slug } : organization,
+          ),
       },
   );
 };
