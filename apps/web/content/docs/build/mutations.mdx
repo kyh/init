@@ -80,6 +80,8 @@ const removeMember = useMutation({
 
 Lint enforces the one style: `init/no-auth-fetch-options` rejects `fetchOptions` on an `authClient` call, so neither per-call `throw` nor `onSuccess`/`onError` callbacks come back.
 
+Every `authClient.organization` call also names its organization. Without `organizationId` better-auth falls back to the session's active organization, which may not be the one on screen, so `init/name-organization` rejects the call.
+
 Use `mutate` for event handlers. Use `mutateAsync` only when a caller awaits completion and handles rejection. The shared confirmation dialog awaits actions, keeps failures open for retry, and leaves error reporting to each mutation.
 
 ## Cache Invalidation

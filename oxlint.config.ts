@@ -71,6 +71,7 @@ export default defineConfig({
   rules: {
     "anti-slop/require-safety-comment-for-type-assertion": "off",
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
+    "init/name-organization": "error",
     "init/no-auth-fetch-options": "error",
     "init/no-server-actions": "error",
     "node/no-process-env": "error",

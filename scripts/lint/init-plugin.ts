@@ -40,6 +40,77 @@ const noAuthFetchOptions = defineRule({
   },
 });
 
+const propertyOf = (object: ESTree.ObjectExpression, name: string) =>
+  object.properties.find(
+    (property) =>
+      property.type === "Property" &&
+      property.key.type === "Identifier" &&
+      property.key.name === name,
+  );
+
+const namesOrganization = (argument: ESTree.Argument | undefined) => {
+  if (argument?.type !== "ObjectExpression") {
+    return false;
+  }
+
+  const nested = ["data", "query"].map((name) => propertyOf(argument, name));
+
+  const objects = nested.flatMap((property) =>
+    property?.type === "Property" && property.value.type === "ObjectExpression"
+      ? [property.value]
+      : [],
+  );
+
+  return [argument, ...objects].some((object) => propertyOf(object, "organizationId"));
+};
+
+const organizationMethod = (callee: ESTree.Expression | ESTree.Super) =>
+  callee.type === "MemberExpression" &&
+  callee.property.type === "Identifier" &&
+  callee.object.type === "MemberExpression" &&
+  callee.object.property.type === "Identifier" &&
+  callee.object.property.name === "organization" &&
+  rootName(callee) === "authClient"
+    ? callee.property.name
+    : undefined;
+
+const TAKE_NO_ORGANIZATION: ReadonlySet<string> = new Set([
+  "acceptInvitation",
+  "cancelInvitation",
+  "checkSlug",
+  "create",
+  "getInvitation",
+  "list",
+  "listUserInvitations",
+  "rejectInvitation",
+]);
+
+const nameOrganization = defineRule({
+  create(context) {
+    return {
+      CallExpression(node) {
+        const method = organizationMethod(node.callee);
+
+        if (
+          method !== undefined &&
+          !TAKE_NO_ORGANIZATION.has(method) &&
+          !namesOrganization(node.arguments[0])
+        ) {
+          context.report({ data: { method }, messageId: "unnamed", node });
+        }
+      },
+    };
+  },
+  meta: {
+    docs: { description: "Every authClient.organization call names its organization." },
+    messages: {
+      unnamed:
+        "Pass organizationId in the object literal given to authClient.organization.{{method}}. Without it better-auth uses the session's active organization, which another tab can change, not the one on screen.",
+    },
+    type: "problem",
+  },
+});
+
 const noServerActions = defineRule({
   create(context) {
     return {
@@ -85,6 +156,7 @@ const rlsTables = defineRule({
 const plugin = definePlugin({
   meta: { name: "init" },
   rules: {
+    "name-organization": nameOrganization,
     "no-auth-fetch-options": noAuthFetchOptions,
     "no-server-actions": noServerActions,
     "rls-tables": rlsTables,
