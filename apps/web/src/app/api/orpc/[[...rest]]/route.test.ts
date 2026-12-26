@@ -10,7 +10,7 @@ const APP_ORIGIN = "http://localhost:3000";
 
 const rpc = (headers: Record<string, string>) =>
   new NextRequest(`${APP_ORIGIN}/api/orpc/todo/list`, {
-    body: JSON.stringify({ json: { slug: "acme" } }),
+    body: JSON.stringify({ json: {} }),
     headers: { "content-type": "application/json", ...headers },
     method: "POST",
   });

@@ -40,7 +40,7 @@ const Page = () => (
             just typecheck it.
           </h2>
           <Link
-            href="/docs/overview/agent-driven-development"
+            href="/docs"
             className="text-muted-foreground hover:text-secondary-foreground mt-6 inline-block text-sm underline underline-offset-4 transition-colors"
           >
             Read the agent workflow →

@@ -80,7 +80,7 @@ curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
 dev@init.local  (no password: sign in with a code)
 ```
 
-Created by `pnpm db:seed` with a personal organization and three sample todos. Use it to verify any authenticated flow — no signup step needed.
+Created by `pnpm db:seed` with three sample todos. Use it to verify any authenticated flow — no signup step needed.
 
 ## Verify a change end-to-end
 
@@ -152,7 +152,7 @@ apps/
   extension/   # Chrome extension (WXT)
   desktop/     # Electron shell around the web app — has its own AGENTS.md
 packages/
-  permissions/ # Client-safe auth helpers: role permissions, slugify
+  permissions/ # Client-safe auth helpers: auth failures, sign-in codes
   contract/    # oRPC contract: zod inputs, outputs, errors, openapi meta
   service/     # oRPC implementation of the contract + better-auth
   db/          # Drizzle schema + client, local Supabase config
@@ -162,23 +162,23 @@ packages/
 
 ### Contract-first API
 
-`@repo/contract` is the single source of truth: each feature has `<f>-schema.ts` (zod inputs and hand-written output shapes; org-scoped inputs extend `organizationInput`) and `<f>-contract.ts` (built on `publicBase` / `protectedBase` / `organizationBase` from `base.ts`), registered in `src/index.ts`. Name a procedure input `<verb><Noun>Input` and any other shape `<noun>Schema`. The contract ships to browsers and React Native, so it imports neither `@repo/db` nor Node built-ins.
+`@repo/contract` is the single source of truth: each feature has `<f>-schema.ts` (zod inputs and hand-written output shapes; an input never names its owner) and `<f>-contract.ts` (built on `publicBase` / `protectedBase` from `base.ts`), registered in `src/index.ts`. Name a procedure input `<verb><Noun>Input` and any other shape `<noun>Schema`. The contract ships to browsers and React Native, so it imports neither `@repo/db` nor Node built-ins.
 
-`@repo/service` implements it with `os = implement(contract)` — org-scoped: `const authed = os.<f>.use(requireSession); export const <f>Router = { <proc>: authed.<proc>.use(requireOrganization).handler(...) }`; public procedures implement `os.<f>.<proc>` directly (see `waitlist-router.ts`). Mount in `root-router.ts`; `os.router` fails to compile if a procedure is missing or mistyped. Implementer-level `.use` runs before input validation (anonymous → UNAUTHORIZED); procedure-level `.use` runs after. Feature routers stay plain objects — `os.<f>.router()` re-applies implementer middleware, so it would run twice.
+`@repo/service` implements it with `os = implement(contract)` — a person's own data: `const authed = os.<f>.use(requireSession); export const <f>Router = { <proc>: authed.<proc>.handler(...) }`, with every query scoped by `context.session.user.id`, so another person's row answers `NOT_FOUND`; public procedures implement `os.<f>.<proc>` directly (see `waitlist-router.ts`). Mount in `root-router.ts`; `os.router` fails to compile if a procedure is missing or mistyped. Implementer-level `.use` runs before input validation (anonymous → UNAUTHORIZED); procedure-level `.use` runs after. Feature routers stay plain objects — `os.<f>.router()` re-applies implementer middleware, so it would run twice.
 
-Clients type against `ContractClient` / `RouterInputs` / `RouterOutputs` from `@repo/contract` and use `@repo/permissions` for role checks; only server code (web route handlers, RSC) imports `@repo/service`, and only `@repo/service` imports `@repo/db`. The RPC route exports `POST` alone. Auth is `getAuth()` (built on first use), never a module-level instance.
+Clients type against `ContractClient` / `RouterInputs` / `RouterOutputs` from `@repo/contract`; only server code (web route handlers, RSC) imports `@repo/service`, and only `@repo/service` imports `@repo/db`. The RPC route exports `POST` alone. Auth is `getAuth()` (built on first use), never a module-level instance.
 
 ### Mutation path
 
-Mutations go through oRPC or the better-auth client — never Next Server Actions — so every client shares one typed surface. Each mutation invalidates the specific queries it affects in its `onSuccess` (e.g. `queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) })`); there is no global invalidate-everything cache. The better-auth client throws on failure (set once, where it is created), so wrap a call in a TanStack mutation and show `authFailureOf(error).message`. Queries retry through `shouldRetryQuery` (`@repo/contract/client/query-retry`), which never retries an answer the server would repeat.
+Mutations go through oRPC or the better-auth client — never Next Server Actions — so every client shares one typed surface. Each mutation invalidates the specific queries it affects in its `onSuccess` (e.g. `queryClient.invalidateQueries({ queryKey: orpc.todo.list.key() })`); there is no global invalidate-everything cache. The better-auth client throws on failure (set once, where it is created), so wrap a call in a TanStack mutation and show `authFailureOf(error).message`. Queries retry through `shouldRetryQuery` (`@repo/contract/client/query-retry`), which never retries an answer the server would repeat.
 
 ### Rendering
 
-`apps/web` runs Next with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). Request data (`getSession()`, `params`, `searchParams`) is read under `<Suspense>` so the rest of each route prerenders into the App Shell that `<Link>` prefetches; a page stays synchronous and hands the `params` promise to an async child (`dashboard/[slug]/_components/organization-page.tsx` resolves the session and turns the slug into the organization's id, which everything below reads and caches by). Reading request data outside a boundary fails `pnpm build` (not `verify`), so build after touching a page or layout. Route segment config (`dynamic`, `revalidate`, …) is gone: use `connection()` or `"use cache"`. Never plain-`"use cache"` per-user data.
+`apps/web` runs Next with `cacheComponents` and `partialPrefetching` on (`next.config.ts`). Request data (`getSession()`, `params`, `searchParams`) is read under `<Suspense>` so the rest of each route prerenders into the App Shell that `<Link>` prefetches; a page stays synchronous and renders an async child that resolves the session (`dashboard/(home)/page.tsx`). Reading request data outside a boundary fails `pnpm build` (not `verify`), so build after touching a page or layout. Route segment config (`dynamic`, `revalidate`, …) is gone: use `connection()` or `"use cache"`. Never plain-`"use cache"` per-user data.
 
 Page, layout and route props are Next's generated globals (`PageProps<"/route">`, `LayoutProps<"/route">`, `RouteContext<"/route">`), written by `next typegen`; turbo runs it as `generate` before `typecheck`. A query a client component reads with `useSuspenseQuery` is `prefetch`ed in its page (`#/orpc/server.tsx`): the browser oRPC link throws on the server rather than fetching the app over HTTP.
 
-`src/proxy.ts` 307s a dashboard request with no session cookie to login (`nextPath` kept) before rendering; it's optimistic, and each page's `getSession()` stays the real gate. It also negotiates markdown: a request whose `Accept` prefers `text/markdown` is rewritten to `/api/markdown/[[...slug]]`. `next.config.ts` sends the security headers on every path. See `apps/web/content/docs/build/queries.mdx` → Rendering and Prefetching.
+`src/proxy.ts` 307s a dashboard request with no session cookie to login (`nextPath` kept) before rendering; it's optimistic, and each page's `getSession()` stays the real gate. It also negotiates markdown: a request whose `Accept` prefers `text/markdown` is rewritten to `/api/markdown/[[...slug]]`. `next.config.ts` sends the security headers on every path.
 
 ## Rules that matter
 
@@ -194,7 +194,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 - **knip is a gate.** An export meant for code yet to be written carries `@public` in its TSDoc.
 - **New releases wait a day** (`minimumReleaseAge`). To take one sooner, list its exact version under `minimumReleaseAgeExclude`.
 - **Actions are locked.** After changing a `uses:`, run `gh actions-lock` and commit `.github/workflows/actions.lock`; CI fails when it is out of step.
-- **Native apps release from the owner's machine.** CI checks and tests only. Desktop: `pnpm -F @repo/desktop package` signs with the local Developer ID. Mobile: `eas build` from `apps/mobile` (the EAS CLI is global, not a dependency) (`apps/web/content/docs/launch/deployment.mdx`).
+- **Native apps release from the owner's machine.** CI checks and tests only. Desktop: `pnpm -F @repo/desktop package` signs with the local Developer ID. Mobile: `eas build` from `apps/mobile` (the EAS CLI is global, not a dependency).
 - **The trust pages describe what the code does.** `apps/web/content/pages/privacy.mdx` and `terms.mdx` adapt General Legal's templates (about and contact live beside them, as MDX with `title` and `description` frontmatter); change them in the same commit as a product change that makes them untrue (their git history is the policy's version history), and keep the terms' section numbers so cross-references hold.
 
 ## Tearing the project down
@@ -239,6 +239,6 @@ cd packages/ui && pnpm dlx shadcn@latest add <component>
 - `.agents/skills/bootstrap` — turns a copy of init into a new project, with the script that removes the parts it doesn't want
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
 - `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace
-- `apps/web/content/docs` — full docs (served at `/docs`, and as raw markdown per page)
+- `apps/web/content/docs` — the docs (served at `/docs`, and as raw markdown per page)
 - `/llms.txt`, `/.well-known/api-catalog`, `/openapi.json`, `/mcp` — machine-readable surfaces · `apps/web/src/lib/agent` — their builders + the trust pages
 - `packages/service/src/auth/auth.ts` — auth config · `packages/service/src/env.ts` — server env · `packages/db/src/drizzle-schema.ts` — app tables · `packages/service/src/seed.ts` — the seed

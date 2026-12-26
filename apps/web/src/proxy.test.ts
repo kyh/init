@@ -61,12 +61,12 @@ describe("markdown negotiation", () => {
 
 describe("dashboard gate", () => {
   test("sends a signed-out dashboard request to login, keeping its destination", () => {
-    const response = proxy(request("/dashboard/acme/members?tab=a", { accept: "text/markdown" }));
+    const response = proxy(request("/dashboard/billing?tab=a", { accept: "text/markdown" }));
 
     assert.equal(response.status, 307);
     assert.equal(
       response.headers.get("location"),
-      `${APP_ORIGIN}/auth/login?nextPath=%2Fdashboard%2Facme%2Fmembers%3Ftab%3Da`,
+      `${APP_ORIGIN}/auth/login?nextPath=%2Fdashboard%2Fbilling%3Ftab%3Da`,
     );
   });
 });

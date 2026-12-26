@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import * as fc from "fast-check";
 
-import { awaitBearer, BY_CODE, SignInError } from "./device-sign-in.ts";
+import { awaitBearer, SignInError } from "./device-sign-in.ts";
 import type { DeviceAsk, Network } from "./device-sign-in.ts";
 
 const SITE = "http://localhost:3000";
@@ -214,21 +213,5 @@ describe("awaitBearer, over any sequence of the site's answers", () => {
       }),
       { numRuns: 1000 },
     );
-  });
-});
-
-describe("the sign-in statechart in the docs", () => {
-  it("names every answer the command handles", async () => {
-    const chart = await readFile(
-      new URL("../../web/content/docs/architecture/authentication.mdx", import.meta.url),
-      "utf-8",
-    );
-
-    for (const code of [...Object.keys(BY_CODE), "HTTP 429", "no answer", "access_token granted"]) {
-      assert.ok(
-        chart.includes(`Waiting --> `) && chart.includes(`: ${code}`),
-        `${code} is not on the chart`,
-      );
-    }
   });
 });

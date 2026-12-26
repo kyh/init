@@ -11,7 +11,7 @@ const ROOT = path.resolve(import.meta.dirname, "../../../..");
 
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf-8");
 
-const NAMES: readonly TargetName[] = ["bootstrap", "cli", "desktop", "docs", "extension", "mobile"];
+const NAMES: readonly TargetName[] = ["bootstrap", "cli", "desktop", "extension", "mobile"];
 
 const skip = read("package.json").includes(`"name": "init"`) ? false : "a project made from init";
 

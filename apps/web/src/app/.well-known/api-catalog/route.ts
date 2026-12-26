@@ -22,7 +22,7 @@ export const GET = () => {
         ],
         "service-doc": [
           {
-            href: `${siteConfig.url}/docs/architecture/api`,
+            href: `${siteConfig.url}/docs`,
             title: "API documentation",
             type: "text/html",
           },

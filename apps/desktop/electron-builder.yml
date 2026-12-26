@@ -22,6 +22,6 @@ mac:
 win:
   target: [nsis]
 # Updates stay off until a feed is named: electron-builder then writes app-update.yml beside
-# the app, which is what turns the updater on (apps/web/content/docs/launch/deployment.mdx).
+# the app, which is what turns the updater on (https://www.electron.build/docs/features/auto-update).
 # publish:
 #   provider: github

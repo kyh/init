@@ -46,7 +46,7 @@ apps/
   desktop/     # Electron desktop app
   cli/         # The init-cli command: the contract's procedures from a shell
 packages/
-  permissions/ # Client-safe auth helpers: role permissions, slugify
+  permissions/ # Client-safe auth helpers: auth failures, sign-in codes
   contract/    # oRPC contract shared by server and clients
   service/     # oRPC implementation + better-auth
   db/          # Drizzle schema + local Supabase config

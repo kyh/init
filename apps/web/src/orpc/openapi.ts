@@ -75,7 +75,7 @@ export const generateOpenAPIDocument = async () => {
           },
         },
       },
-      externalDocs: { description: "API guide", url: `${siteConfig.url}/docs/architecture/api` },
+      externalDocs: { description: "API guide", url: `${siteConfig.url}/docs` },
       info: {
         contact: { email: siteConfig.email, url: `${siteConfig.url}/contact` },
         description,

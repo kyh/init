@@ -34,8 +34,6 @@ const SCRIPT_ENV = "scripts/env.ts";
 const SURFACES = "scripts/e2e/surfaces.ts";
 const WORKSPACE = "pnpm-workspace.yaml";
 
-const API_GUIDE = "/docs/architecture/api";
-
 const cut = (file: string, from: string, through: string) =>
   ({ file, from, through }) satisfies Cut;
 
@@ -94,7 +92,7 @@ export const TARGETS = {
       drop(AUTH, "  deviceAuthorization,\n"),
       cut(AUTH, "      deviceAuthorization({", "\n      }),\n"),
       cut(AUTH, `        "/device/token"`, "\n"),
-      drop(AUTH_CLIENT, "  deviceAuthorizationClient,\n"),
+      drop(AUTH_CLIENT, "deviceAuthorizationClient, "),
       drop(AUTH_CLIENT, "    deviceAuthorizationClient(),\n"),
       cut("packages/db/src/drizzle-schema-auth.ts", "export const deviceCode", "\n);\n\n"),
       cut(RELATIONS, "  deviceCode: {", "\n  },\n"),
@@ -137,47 +135,6 @@ export const TARGETS = {
       "apps/web/src/components/desktop-menu-listener.tsx",
       "apps/web/src/components/desktop-update-banner.tsx",
       "apps/web/src/lib/desktop-bridge.ts",
-    ],
-  },
-  docs: {
-    edits: [
-      swap(
-        "apps/web/content/docs/meta.json",
-        `"index", "overview", "architecture", "build", "launch", "scale"`,
-        `"index"`,
-      ),
-      swap(
-        "apps/web/src/app/(marketing)/page.tsx",
-        "/docs/overview/agent-driven-development",
-        "/docs",
-      ),
-      swap("apps/web/next.config.ts", API_GUIDE, "/docs"),
-      swap("apps/web/src/app/.well-known/api-catalog/route.ts", API_GUIDE, "/docs"),
-      swap("apps/web/src/orpc/openapi.ts", API_GUIDE, "/docs"),
-      drop("apps/cli/src/device-sign-in.test.ts", `import { readFile } from "node:fs/promises";\n`),
-      swap(
-        "apps/cli/src/device-sign-in.test.ts",
-        "awaitBearer, BY_CODE, SignInError",
-        "awaitBearer, SignInError",
-      ),
-      cut(
-        "apps/cli/src/device-sign-in.test.ts",
-        `\ndescribe("the sign-in statechart in the docs"`,
-        "\n});\n",
-      ),
-      swap(
-        "apps/cli/src/device-sign-in.ts",
-        "/** Each error code the device-token endpoint answers with, and what the command does next. */\nexport const BY_CODE",
-        "const BY_CODE",
-      ),
-    ],
-    mentions: "docs/(overview|architecture|build|launch|scale)\\b",
-    paths: [
-      "apps/web/content/docs/overview",
-      "apps/web/content/docs/architecture",
-      "apps/web/content/docs/build",
-      "apps/web/content/docs/launch",
-      "apps/web/content/docs/scale",
     ],
   },
   extension: {

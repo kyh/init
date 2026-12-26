@@ -25,7 +25,7 @@ const config: NextConfig = {
     const link = [
       '</.well-known/api-catalog>; rel="api-catalog"',
       '</openapi.json>; rel="service-desc"; type="application/openapi+json"',
-      '</docs/architecture/api>; rel="service-doc"; type="text/html"',
+      '</docs>; rel="service-doc"; type="text/html"',
       '</llms.txt>; rel="alternate"; type="text/plain"',
     ].join(", ");
 
