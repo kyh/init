@@ -20,7 +20,7 @@ elsewhere in this repo wins.
 
 ## Starting a new project from init
 
-Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep, whether the project needs billing and a marketing site, and whether it is multi-tenant, removes the rest, sets up the GitHub repo, the cloud environment and the Claude project, and lists it all; `pnpm teardown` undoes it. The multi-tenant version is `main` and the single-tenant one is the `single-tenant` branch: change `main`, and an agent merges it into the branch (`.agents/skills/single-tenant-sync/SKILL.md`). The rest of this file is for working in a project that is already set up.
+Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. You ask what the user wants, `pnpm bootstrap <flags>` makes the project (picks the version, removes the rest, renames what is left, provisions, verifies, creates the GitHub repo), and you do the rest: copy, the cloud environment and the Claude project. A finished project keeps nothing of init but its code: no remote, no history, no bootstrap skill. The multi-tenant version is `main` and the single-tenant one is the `single-tenant` branch: change `main`, and an agent merges it into the branch (`.agents/skills/single-tenant-sync/SKILL.md`). The rest of this file is for working in a project that is already set up.
 
 ## Quickstart (headless)
 
@@ -29,7 +29,7 @@ pnpm install && pnpm bootstrap --yes  # install, then provision everything non-i
 pnpm dev:web                          # web app → http://localhost:3000
 ```
 
-`pnpm bootstrap --yes` (or any run by an agent or without a terminal) writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. Run by a person at a terminal without `--yes`, it opens Claude Code, or Codex when only that is installed, on the `bootstrap` skill instead. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process ([which platforms it supports](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
+`pnpm bootstrap --yes` (or any run by an agent or without a terminal) writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. Run by a person at a terminal without `--yes`, or by anyone with flags such as `--name`, it makes a new project from init instead (above); `pnpm bootstrap --help` lists the flags. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process ([which platforms it supports](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
 
 The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap --yes` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
 
@@ -183,7 +183,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 ## Rules that matter
 
 - **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: development, tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
-- **Lint is the rulebook.** `oxlint.config.ts` (ultracite presets plus `init/*` rules in `scripts/lint/init-plugin.ts`) enforces the type bans (`any`, `!`, `as`), the package walls, comments, test doubles and sleeps, env reads and the one auth call style; every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule there, not a sentence here. Make illegal states unrepresentable; a switch that names every case ends `default: return x satisfies never`. Every TypeScript file belongs to a tsconfig, or it lints with `error` types. What the config adds to the presets, and why, is in the `practices-tooling` skill.
+- **Lint is the rulebook.** `oxlint.config.ts` (ultracite presets plus `repo/*` rules in `scripts/lint/repo-plugin.ts`) enforces the type bans (`any`, `!`, `as`), the package walls, comments, test doubles and sleeps, env reads and the one auth call style; every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule there, not a sentence here. Make illegal states unrepresentable; a switch that names every case ends `default: return x satisfies never`. Every TypeScript file belongs to a tsconfig, or it lints with `error` types. What the config adds to the presets, and why, is in the `practices-tooling` skill.
 
 - **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, which leaves only Claude, where that is set up (`packages/service/src/email/send-email.ts`).
 - **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it; there are no migration files. `pnpm db:push-remote` prints the plan and waits for a typed `yes`, and agents are denied it. CI proves a second push is a no-op (`push:check`).
@@ -197,15 +197,15 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 - **Native apps release from the owner's machine.** CI checks and tests only. Desktop: `pnpm -F @repo/desktop package` signs with the local Developer ID. Mobile: `eas build` from `apps/mobile` (the EAS CLI is global, not a dependency) (`apps/web/content/docs/launch/deployment.mdx`).
 - **The trust pages describe what the code does.** `apps/web/content/pages/privacy.mdx` and `terms.mdx` adapt General Legal's templates (about and contact live beside them, as MDX with `title` and `description` frontmatter); change them in the same commit as a product change that makes them untrue (their git history is the policy's version history), and keep the terms' section numbers so cross-references hold.
 
-## Tearing the project down
+## Deleting a trial project
 
-`pnpm teardown` lists everything the project has outside its code: its GitHub repository, its local databases, and what only the user can remove, such as a cloud environment, with links. It deletes nothing until it is given the project's name, typed at its prompt or as `--confirm <name>`. **Pass `--confirm` only when the user has seen that list and said to delete it**: it deletes the GitHub repository. `setup.json` records what exists outside this folder. Add an entry when you create such a thing for this project alone.
+`pnpm teardown ../<name>`, run here, lists what `pnpm bootstrap` made for a project on this machine: its GitHub repository, its local databases and its folder. It deletes them once it is given the project's name, typed at its prompt or as `--confirm <name>`. **Pass `--confirm` only when the user has seen that list and said to delete it.** Projects don't get this command: it is only for our own trials.
 
 ## Commands
 
 ```bash
-pnpm bootstrap        # Open Claude or Codex to turn a copy of init into a project; --yes provisions DB + .env + schema + seed
-pnpm teardown         # List what the project has outside its code; deletes it once given the project's name
+pnpm bootstrap        # Make a new project from init, then open Claude or Codex for the rest; --yes provisions DB + .env + schema + seed
+pnpm teardown <folder> # Delete a project that a trial of pnpm bootstrap made, once given its name
 pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
@@ -236,7 +236,7 @@ cd packages/ui && pnpm dlx shadcn@latest add <component>
 ## Map
 
 - `apps/{web,mobile,extension,desktop,cli}` · `packages/{contract,service,permissions,db,ui}`
-- `.agents/skills/bootstrap` — turns a copy of init into a new project, with the script that removes the parts it doesn't want
+- `.agents/skills/bootstrap` — turns a copy of init into a new project: the script behind `pnpm bootstrap`, and what the agent does after it
 - `.agents/skills/single-tenant-sync` — how the `single-tenant` branch follows `main`
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
 - `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace

@@ -1,40 +1,16 @@
-import { execSync, spawnSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { startedByAgent } from "./env.ts";
+const USAGE = `pnpm bootstrap --yes  Set up this checkout: .env, local database, schema and seeded login`;
 
-const { yes = false } = parseArgs({ options: { yes: { type: "boolean" } } }).values;
+const { help } = parseArgs({
+  options: { help: { type: "boolean" }, yes: { type: "boolean" } },
+}).values;
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
-
-const SKILL = ".agents/skills/bootstrap/SKILL.md";
-
-const IS_WINDOWS = process.platform === "win32";
-
-interface CodingAgent {
-  command: string;
-  install: string;
-  name: string;
-  prompt: string;
-}
-
-const AGENTS: readonly CodingAgent[] = [
-  {
-    command: "claude",
-    install: "https://code.claude.com/docs/en/setup",
-    name: "Claude Code",
-    prompt: "/bootstrap",
-  },
-  {
-    command: "codex",
-    install: "https://learn.chatgpt.com/docs/codex/cli",
-    name: "Codex",
-    prompt: "$bootstrap",
-  },
-];
 
 const SLOW_DOWNLOAD_MS = 4.5 * 60 * 1000;
 
@@ -153,43 +129,8 @@ const provision = () => {
   console.log(`  Agents: read ${CYAN}AGENTS.md${RESET}\n`);
 };
 
-const isPersonStartingAProject = () =>
-  existsSync(at(SKILL)) && process.stdin.isTTY && process.stdout.isTTY && !yes && !startedByAgent();
-
-const isInstalled = ({ command }: CodingAgent) =>
-  spawnSync(command, ["--version"], { shell: IS_WINDOWS, stdio: "ignore" }).status === 0;
-
-const openAgent = () => {
-  const agent = AGENTS.find(isInstalled);
-
-  if (agent === undefined) {
-    const installs = AGENTS.map(({ install, name }) => `  - install ${name} (${install})`);
-
-    console.error(
-      [
-        `\n  ${DIM}✗ Found neither Claude Code nor Codex.${RESET} Either:`,
-        ...installs,
-        `  - tell another coding agent: ${CYAN}Follow ${SKILL}${RESET}`,
-        `  - run init as it is, with every app: ${CYAN}pnpm bootstrap --yes${RESET}\n`,
-      ].join("\n"),
-    );
-
-    return 1;
-  }
-
-  console.log(`\n  Opening ${agent.name} to turn this copy of init into your project...\n`);
-
-  const { status } = spawnSync(agent.command, [agent.prompt], {
-    cwd: ROOT_DIR,
-    shell: IS_WINDOWS,
-    stdio: "inherit",
-  });
-
-  return status ?? 1;
-};
-
-if (isPersonStartingAProject()) {
-  process.exitCode = openAgent();
+if (help === true) {
+  console.log(USAGE);
 } else {
   provision();
 }

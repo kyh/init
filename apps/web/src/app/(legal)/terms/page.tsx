@@ -1,4 +1,4 @@
-import { SitePageView, sitePageMetadata } from "#/app/(marketing)/_components/site-page-view.tsx";
+import { SitePageView, sitePageMetadata } from "#/components/site-page-view.tsx";
 
 export const metadata = sitePageMetadata("/terms");
 

@@ -22,7 +22,7 @@ init/
 │   ├── service/           # oRPC implementation of the contract + better-auth
 │   ├── db/                # Drizzle schema + local Supabase config
 │   └── ui/                # Shared React components
-├── scripts/               # bootstrap, smoke, e2e, the init/* lint plugin
+├── scripts/               # bootstrap, smoke, e2e, the repo/* lint plugin
 ├── package.json           # Root workspace scripts
 ├── turbo.json             # Turborepo pipeline + env
 └── pnpm-workspace.yaml    # Workspaces + version catalog
@@ -47,6 +47,7 @@ apps/web/
 │   │   │       └── account/   # User account settings
 │   │   ├── (docs)/        # Docs routes (fumadocs)
 │   │   ├── (marketing)/   # Public landing page
+│   │   ├── (legal)/       # Terms and privacy policy
 │   │   └── api/
 │   │       ├── auth/[...all]/  # better-auth handler
 │   │       ├── orpc/[[...rest]]/ # oRPC endpoint
@@ -63,7 +64,7 @@ apps/web/
 
 #### Route Conventions
 
-- `(auth)/`, `(dashboard)/`, `(marketing)/`, `(docs)/` - route groups
+- `(auth)/`, `(dashboard)/`, `(marketing)/`, `(legal)/`, `(docs)/` - route groups
 - `[slug]/` - dynamic org routes
 - `_components/` - colocated components, not routes
 
@@ -231,7 +232,7 @@ No separate docs package - these pages are MDX files in `apps/web/content/docs/`
 - `package.json` - Workspace scripts (`dev:web`, `db:push`, ...)
 - `turbo.json` - Pipeline + `globalEnv` allow-list for env vars
 - `pnpm-workspace.yaml` - Workspaces and the shared version catalog
-- `oxlint.config.ts` - Linting (oxlint, ultracite presets plus the `init/*` rules); formatting is oxfmt
+- `oxlint.config.ts` - Linting (oxlint, ultracite presets plus the `repo/*` rules); formatting is oxfmt
 
 ## Key Design Principles
 
