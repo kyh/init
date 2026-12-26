@@ -170,7 +170,7 @@ Clients type against `ContractClient` / `RouterInputs` / `RouterOutputs` from `@
 
 ### Mutation path
 
-Mutations go through oRPC or the better-auth client — never Next Server Actions — so all four platforms share one typed surface. Each mutation invalidates the specific queries it affects in its `onSuccess` (e.g. `queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) })`); there is no global invalidate-everything cache. The better-auth client throws on failure (set once, where it is created), so wrap a call in a TanStack mutation and show `authFailureOf(error).message`. Queries retry through `shouldRetryQuery` (`@repo/contract/client/query-retry`), which never retries an answer the server would repeat.
+Mutations go through oRPC or the better-auth client — never Next Server Actions — so every client shares one typed surface. Each mutation invalidates the specific queries it affects in its `onSuccess` (e.g. `queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) })`); there is no global invalidate-everything cache. The better-auth client throws on failure (set once, where it is created), so wrap a call in a TanStack mutation and show `authFailureOf(error).message`. Queries retry through `shouldRetryQuery` (`@repo/contract/client/query-retry`), which never retries an answer the server would repeat.
 
 ### Rendering
 
