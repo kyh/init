@@ -5,7 +5,8 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 import { renamed, titleOf } from "./rename.ts";
-import { trimRepo } from "./trim-repo.ts";
+import { TARGETS } from "./targets.ts";
+import { isTarget, trimRepo } from "./trim-repo.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 
@@ -72,4 +73,28 @@ describe(renamed.name, () => {
 
     assert.deepEqual(left, []);
   });
+});
+
+describe("the guides a project keeps", { skip }, () => {
+  const guides = ["AGENTS.md", ...tracked.filter((file) => file.includes("/practices-"))];
+
+  const choices = Object.keys(TARGETS)
+    .filter(isTarget)
+    .filter((name) => name !== "init" && name !== "bootstrap");
+
+  for (const name of choices) {
+    it(`say nothing about ${name} once it is removed: give it lines of its own, and cut them in targets.ts`, () => {
+      const mention = new RegExp(TARGETS[name].mentions, "iu");
+      const { files } = trimRepo([name, "init"], read);
+
+      const left = guides.flatMap((file) =>
+        renamed(files.get(file) ?? read(file), { ...IDENTITY, apps: [] })
+          .split("\n")
+          .filter((line) => mention.test(line))
+          .map((line) => `${file}: ${line}`),
+      );
+
+      assert.deepEqual(left, []);
+    });
+  }
 });
