@@ -1,11 +1,13 @@
 ---
 name: bootstrap
-description: Turns a fresh copy of init into the user's own project. Asks for a name, the apps to keep and single or multi-tenant, removes the rest, provisions and proves it, then sets up its GitHub repo, Claude cloud environment and Claude project. Use when starting a new project from init, or when `pnpm bootstrap` opens you.
+description: Turns a fresh copy of init into the user's own project. Asks for a name, the apps to keep and single or multi-tenant, removes the rest, provisions and proves it, then sets up its GitHub repo and its cloud environment for Claude or Codex. Use when starting a new project from init, or when `pnpm bootstrap` opens you.
 ---
 
 # Bootstrap a project from init
 
-You turn this copy of init into the user's **project**: their name on it, only the parts they want, proved to run, and ready for Claude to work on in the cloud. Finish each step before the next. Commands and flags live in `package.json`, `AGENTS.md` and the linked docs: read them there.
+You turn this copy of init into the user's **project**: their name on it, only the parts they want, proved to run, and ready for their coding agent to work on in the cloud. Finish each step before the next. Commands and flags live in `package.json`, `AGENTS.md` and the linked docs: read them there.
+
+Your own sandbox may protect `.agents` and `.git`, or block the network, as Codex's does by default. These steps write to both and install packages, so ask the user to approve running them outside it. A removal that is cut off halfway leaves a broken copy: undo it with git and repeat the step.
 
 ## 1. Check that this is a copy
 
@@ -65,9 +67,12 @@ Commit. If the project has no GitHub repository yet, create the one they describ
 
 _Done when_ the default branch is on GitHub.
 
-## 8. Set up Claude in the cloud
+## 8. Set up the cloud
 
-Follow [references/claude-cloud.md](references/claude-cloud.md).
+Set it up for the agent you are, unless they asked for the other one or both:
+
+- Claude: follow [references/claude-cloud.md](references/claude-cloud.md).
+- Codex: follow [references/codex-cloud.md](references/codex-cloud.md).
 
 ## 9. Remove this skill
 
@@ -77,4 +82,4 @@ _Done when_ the default branch on GitHub no longer has `.agents/skills/bootstrap
 
 ## Finish
 
-Tell the user, briefly: what the project is and where, what was removed, what each gate showed, and what only they can do (the Claude project, the legal pages, keys for production in `.env.example`).
+Tell the user, briefly: what the project is and where, what was removed, what each gate showed, and what only they can do (the rest of the cloud setup, the legal pages, keys for production in `.env.example`).

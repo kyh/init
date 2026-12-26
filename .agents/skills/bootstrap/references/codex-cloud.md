@@ -1,0 +1,13 @@
+# Set up Codex for the project
+
+One thing: a **cloud environment**, the prepared machine that Codex Cloud tasks start from. It needs the project's repository on GitHub, and the user's GitHub account connected to ChatGPT. Current docs: [cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments). Trust them over this page.
+
+**Only the user can start one**, on the web or in the desktop app. Codex then reads the repository, installs what it needs and tests it, in a conversation. Hand them, in one message:
+
+1. The docs' section on creating and publishing an environment, and the repository to select.
+2. A first message to paste there. It asks Codex to follow `AGENTS.md`, install the packages, prove the setup with `pnpm bootstrap --yes` and `pnpm verify`, and record how to start the database for later tasks. If the machine runs as root, Postgres needs the system user and the variable that the `SessionStart` hook in `.claude/settings.json` sets up: tell it to do the same.
+3. The network it needs: package registries, and GitHub, where the first `pnpm db:start` downloads Postgres from. Add only the hosts the product calls.
+4. Secrets: none. Local development needs no keys.
+5. A reminder to publish: a saved environment that isn't published can't be picked for new tasks.
+
+_Done when_ the user has the link and the message to paste.

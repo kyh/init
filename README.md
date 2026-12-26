@@ -13,13 +13,13 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 
 **Prerequisites**: [pnpm](https://pnpm.io/installation) at the version `packageManager` names in `package.json` (pnpm installs the Node that `devEngines.runtime` names), and a platform the Supabase CLI's [native runtime](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) supports, for the local database
 
-### Start a project with Claude
+### Start a project with Claude or Codex
 
-Tell Claude:
+Tell your agent:
 
 > Use https://github.com/kyh/init as the boilerplate for a new project.
 
-Claude copies init into a new folder, asks what you're building, which apps you want and whether it's multi-tenant, removes the rest, proves that it runs, pushes it to GitHub, and walks you through its Claude cloud environment and project. Or make the copy yourself, and `pnpm bootstrap` opens [Claude Code](https://code.claude.com/docs/en/setup) on the same steps:
+It copies init into a new folder, asks what you're building, which apps you want and whether it's multi-tenant, removes the rest, proves that it runs, pushes it to GitHub, and walks you through setting up its cloud environment. Or make the copy yourself, and `pnpm bootstrap` opens [Claude Code](https://code.claude.com/docs/en/setup) on the same steps, or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have Claude Code:
 
 ```sh
 gh repo create my-app --template kyh/init --private --clone && cd my-app

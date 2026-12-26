@@ -15,7 +15,7 @@ pnpm bootstrap --yes
 
 This writes `.env`, starts local Postgres, pushes the schema, and seeds a dev user, with no questions. It's idempotent: re-run it, or `pnpm db:reset`, any time.
 
-At a terminal, without `--yes`, `pnpm bootstrap` opens Claude Code on the bootstrap skill instead, which turns a copy of Init into [a project of your own](/docs/overview/installation).
+At a terminal, without `--yes`, `pnpm bootstrap` opens Claude Code, or Codex if you don't have Claude Code, on the bootstrap skill instead, which turns a copy of Init into [a project of your own](/docs/overview/installation).
 
 The Supabase CLI runs local Postgres as a native process, so cloud sandboxes run the whole stack. Postgres refuses root, so the repo's SessionStart hook gives Claude Code cloud sessions a system user to run it as. Every checkout and git branch gets its own database on its own port, so parallel agents and worktrees never share data — and a new branch starts empty, which one more `pnpm bootstrap --yes` fixes.
 

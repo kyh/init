@@ -4,13 +4,37 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { startedByClaude } from "./env.ts";
+import { startedByAgent } from "./env.ts";
 
 const { yes = false } = parseArgs({ options: { yes: { type: "boolean" } } }).values;
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 
 const SKILL = ".agents/skills/bootstrap/SKILL.md";
+
+const IS_WINDOWS = process.platform === "win32";
+
+interface CodingAgent {
+  command: string;
+  install: string;
+  name: string;
+  prompt: string;
+}
+
+const AGENTS: readonly CodingAgent[] = [
+  {
+    command: "claude",
+    install: "https://code.claude.com/docs/en/setup",
+    name: "Claude Code",
+    prompt: "/bootstrap",
+  },
+  {
+    command: "codex",
+    install: "https://learn.chatgpt.com/docs/codex/cli",
+    name: "Codex",
+    prompt: "$bootstrap",
+  },
+];
 
 const CYAN = "\u001B[36m";
 const DIM = "\u001B[2m";
@@ -109,37 +133,42 @@ const provision = () => {
 };
 
 const isPersonStartingAProject = () =>
-  existsSync(at(SKILL)) &&
-  process.stdin.isTTY &&
-  process.stdout.isTTY &&
-  !yes &&
-  !startedByClaude();
+  existsSync(at(SKILL)) && process.stdin.isTTY && process.stdout.isTTY && !yes && !startedByAgent();
 
-const openClaude = () => {
-  console.log("\n  Opening Claude to turn this copy of init into your project...\n");
+const isInstalled = ({ command }: CodingAgent) =>
+  spawnSync(command, ["--version"], { shell: IS_WINDOWS, stdio: "ignore" }).status === 0;
 
-  const { error, status } = spawnSync("claude", ["/bootstrap"], {
+const openAgent = () => {
+  const agent = AGENTS.find(isInstalled);
+
+  if (agent === undefined) {
+    const installs = AGENTS.map(({ install, name }) => `  - install ${name} (${install})`);
+
+    console.error(
+      [
+        `\n  ${DIM}✗ Found neither Claude Code nor Codex.${RESET} Either:`,
+        ...installs,
+        `  - tell another coding agent: ${CYAN}Follow ${SKILL}${RESET}`,
+        `  - run init as it is, with every app: ${CYAN}pnpm bootstrap --yes${RESET}\n`,
+      ].join("\n"),
+    );
+
+    return 1;
+  }
+
+  console.log(`\n  Opening ${agent.name} to turn this copy of init into your project...\n`);
+
+  const { status } = spawnSync(agent.command, [agent.prompt], {
     cwd: ROOT_DIR,
-    shell: process.platform === "win32",
+    shell: IS_WINDOWS,
     stdio: "inherit",
   });
 
-  if (error === undefined) {
-    return status ?? 1;
-  }
-
-  console.error(
-    `  ${DIM}✗ Couldn't start Claude Code (${error.message}).${RESET} Either:\n` +
-      `  - install it (https://code.claude.com/docs/en/setup) and run ${CYAN}pnpm bootstrap${RESET} again\n` +
-      `  - tell another coding agent: ${CYAN}Follow ${SKILL}${RESET}\n` +
-      `  - run init as it is, with every app: ${CYAN}pnpm bootstrap --yes${RESET}\n`,
-  );
-
-  return 1;
+  return status ?? 1;
 };
 
 if (isPersonStartingAProject()) {
-  process.exitCode = openClaude();
+  process.exitCode = openAgent();
 } else {
   provision();
 }

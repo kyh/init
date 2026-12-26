@@ -17,8 +17,10 @@ export const databaseUrl = () => text(process.env.POSTGRES_URL);
 /** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);
 
-/** Whether Claude Code ran this command itself, rather than a person in a terminal. */
-export const startedByClaude = () => text(process.env.CLAUDE_CODE_CHILD_SESSION) !== undefined;
+/** Whether Claude Code or Codex ran this command itself, rather than a person in a terminal. */
+export const startedByAgent = () =>
+  text(process.env.CLAUDE_CODE_CHILD_SESSION) !== undefined ||
+  text(process.env.CODEX_THREAD_ID) !== undefined;
 
 /** The Android SDK: ANDROID_HOME, else where Android Studio puts it. */
 export const androidHome = () =>
