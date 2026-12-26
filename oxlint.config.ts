@@ -26,7 +26,7 @@ export default defineConfig({
   extends: [core, react, antiSlop, landmines],
   jsPlugins: [...landmines.jsPlugins, "./scripts/lint/init-plugin.ts"],
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
-  ignorePatterns: [...core.ignorePatterns, ".wxt", ".source", ".claude", ".codex", ".agents"],
+  ignorePatterns: [...core.ignorePatterns, ".wxt", ".source", ".claude", ".codex"],
   overrides: [
     {
       files: ["**/env.ts"],

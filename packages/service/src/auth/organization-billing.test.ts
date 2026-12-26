@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { describe, test } from "node:test";
 import { db } from "@repo/db/drizzle-client";
 import { APIError } from "better-auth/api";
+import { makeSignature } from "better-auth/crypto";
 import { Stripe } from "stripe";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
@@ -12,7 +13,7 @@ import {
   createSignedInContext,
 } from "../test-support/organization.test-utils.ts";
 import { APP_URL } from "./app-url.ts";
-import { createAuth } from "./auth.ts";
+import { createAuth, getAuth } from "./auth.ts";
 
 const PRICE = "price_pro";
 const CHECKOUT_PATH = "/v1/checkout/sessions";
@@ -118,11 +119,18 @@ const createStripe = (subscriptions: { status: string }[] = []) => {
   return { auth: createAuth({ proPriceId: PRICE, stripeClient }), checkouts, customers, during };
 };
 
+const headersOf = async ({ token }: { token: string }) => {
+  const { authCookies, secret } = await getAuth().$context;
+  const signed = `${token}.${await makeSignature(token, secret)}`;
+
+  return new Headers({ cookie: `${authCookies.sessionToken.name}=${encodeURIComponent(signed)}` });
+};
+
 const joinAs = async (organizationId: string, email: string, role: string) => {
   const context = await createSignedInContext(email);
   await addMember(context, organizationId, role);
 
-  return new Headers({ authorization: `Bearer ${context.session.session.token}` });
+  return await headersOf(context.session.session);
 };
 
 const billing = (referenceId: string) => ({ customerType: "organization", referenceId }) as const;
@@ -188,7 +196,7 @@ describe("organization billing", { skip: dbSuiteSkip }, () => {
     const person = await createSignedInContext("owner@acme.example");
     await addMember(person, acme.id);
     await addMember(person, globex.id);
-    const headers = new Headers({ authorization: `Bearer ${person.session.session.token}` });
+    const headers = await headersOf(person.session.session);
 
     await auth.api.upgradeSubscription({ body: upgradeOf(acme.id), headers });
     await auth.api.upgradeSubscription({ body: upgradeOf(globex.id), headers });

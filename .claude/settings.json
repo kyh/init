@@ -11,6 +11,7 @@
       "Bash(pnpm e2e *)",
       "Bash(pnpm sign-in-code *)"
     ],
+    "ask": ["Bash(pnpm teardown *)"],
     "deny": ["Bash(*push-remote*)", "Bash(*push:remote*)", "Read(.env.production*)"]
   },
   "hooks": {

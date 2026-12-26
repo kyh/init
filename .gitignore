@@ -16,7 +16,7 @@ coverage
 out/
 next-env.d.ts
 
-# wxt build output
+# electron-vite and wxt build output
 .output/
 
 # build output

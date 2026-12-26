@@ -1,10 +1,12 @@
 ---
 title: "Installation"
 description: "Prerequisites and the commands that take a fresh clone to a running local app"
-modified: 2026-12-22
+modified: 2026-12-24
 ---
 
 Get Init running locally in a few minutes.
+
+**Starting a project of your own?** Tell Claude or Codex to use `https://github.com/kyh/init` as the boilerplate, or run `pnpm bootstrap` in your copy, which opens Claude Code, or Codex if you don't have Claude Code. The bootstrap skill renames the copy, keeps only the apps you want, makes it single-tenant if you don't need organizations, proves that it runs, creates its GitHub repository and cloud environment, and walks you through making its Claude project. `pnpm teardown` lists all of that and deletes it again. The steps are in [`.agents/skills/bootstrap/SKILL.md`](https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md). The rest of this page runs Init as it is.
 
 ## Prerequisites
 
@@ -31,6 +33,8 @@ cd init
 pnpm install
 ```
 
+`pnpm bootstrap --yes` does steps 3 and 4 for you, and seeds a dev user (`dev@init.local`, signed in with a code from `pnpm sign-in-code`). It asks nothing, so a coding agent can run it.
+
 ### 3. Environment Setup
 
 One `.env` file at the repo root drives everything:
@@ -54,20 +58,11 @@ pnpm db:start   # local Supabase; writes this checkout's POSTGRES_URL into .env.
 pnpm db:push    # drizzle-kit push
 ```
 
-The first start downloads Postgres (~400 MB, cached after that). Every git branch gets its own database on its own port, so a new branch starts empty: run `pnpm db:start && pnpm db:push` there.
+The first start downloads Postgres (about 100 MB, cached after that). Every git branch gets its own database on its own port, so a new branch starts empty: run `pnpm db:start && pnpm db:push` there.
 
 Using a hosted database instead? Create a [Supabase](https://supabase.com) project (or use any Postgres host), point `POSTGRES_URL` at it, and run `pnpm db:push`.
 
-### 5. Trim the Starter (Optional)
-
-`pnpm bootstrap` is the one-command alternative to steps 3–4: it writes `.env`, starts Postgres, pushes the schema, and seeds a dev user (`dev@init.local`, signed in with a code from `pnpm sign-in-code`), then ends with an interactive checklist — deselect mobile, extension, or desktop and it deletes them cleanly. Pass `--yes` to keep all apps and run unattended (how a coding agent provisions).
-
-```bash
-pnpm bootstrap        # interactive
-pnpm bootstrap --yes  # headless: keep all apps, no prompts
-```
-
-### 6. Start Development
+### 5. Start Development
 
 ```bash
 pnpm dev        # All apps

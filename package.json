@@ -24,10 +24,11 @@
     "format:fix": "oxfmt --write",
     "knip": "NODE_ENV=production POSTGRES_URL=postgresql://placeholder@127.0.0.1:5432/placeholder knip",
     "typecheck": "tsrs --noEmit && turbo run typecheck",
-    "test": "turbo run test",
+    "test": "turbo run test && node --test scripts/teardown-plan.test.ts \".agents/skills/bootstrap/scripts/*.test.ts\"",
     "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
     "smoke": "dotenv -e .env.database -e .env -- node --test scripts/smoke.test.ts",
     "bootstrap": "node scripts/bootstrap.ts",
+    "teardown": "node scripts/teardown.ts",
     "cli": "pnpm --silent -F @repo/cli build >/dev/null && node apps/cli/dist/init-cli.js",
     "e2e": "dotenv -e .env.database -e .env -- node scripts/e2e/run.ts",
     "e2e:android": "node scripts/e2e/android-emulator.ts"

@@ -62,4 +62,4 @@ export const searchGuidance = (matched: number, limit: number) => {
   return matched > limit ? moreGuidance(matched, limit) : undefined;
 };
 
-export const mcpInstructions = `${siteConfig.name} is a TypeScript starter for web, mobile, extension and desktop apps on one typed stack. Use docs_search to find the page that covers a task (setup, auth, the API, the database, deploys), then docs_get for that page as Markdown. Start a project from the template with \`gh repo create my-app --template kyh/init --clone\`, then \`pnpm install && pnpm bootstrap --yes\`.`;
+export const mcpInstructions = `${siteConfig.name} is a TypeScript starter for web, mobile, extension and desktop apps on one typed stack. Use docs_search to find the page that covers a task (setup, auth, the API, the database, deploys), then docs_get for that page as Markdown. Start a project from the template with \`gh repo create my-app --template kyh/init --private --clone\`, then follow \`.agents/skills/bootstrap/SKILL.md\` in the copy.`;

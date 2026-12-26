@@ -1,289 +1,101 @@
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import fs from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { z } from "zod";
+import { parseArgs } from "node:util";
+
+import { startedByAgent } from "./env.ts";
+
+const { yes = false } = parseArgs({ options: { yes: { type: "boolean" } } }).values;
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
-const DRY_RUN = process.argv.includes("--dry-run");
-const YES = process.argv.includes("--yes") || !process.stdin.isTTY;
 
-const fileExists = (p: string) => fs.existsSync(path.resolve(ROOT_DIR, p));
+const SKILL = ".agents/skills/bootstrap/SKILL.md";
 
-const packageSchema = z
-  .object({
-    dependencies: z.record(z.string(), z.string()).optional(),
-    scripts: z.record(z.string(), z.string()).optional(),
-  })
-  .catchall(z.json());
+const IS_WINDOWS = process.platform === "win32";
 
-const readText = (p: string) => fs.readFileSync(path.resolve(ROOT_DIR, p), "utf-8");
-
-const writeText = (p: string, data: string) => {
-  if (DRY_RUN) {
-    console.log(`  [dry-run] write ${p}`);
-
-    return;
-  }
-
-  fs.writeFileSync(path.resolve(ROOT_DIR, p), data);
-};
-
-const readPackage = (p: string) => packageSchema.parse(JSON.parse(readText(p)));
-
-const writeJson = (p: string, data: z.JSONType) => {
-  writeText(p, `${JSON.stringify(data, null, 2)}\n`);
-};
-
-const rmDir = (p: string) => {
-  if (DRY_RUN) {
-    console.log(`  [dry-run] rm -rf ${p}`);
-
-    return;
-  }
-
-  fs.rmSync(path.resolve(ROOT_DIR, p), { force: true, recursive: true });
-};
-
-const CYAN = "\u001B[36m";
-const DIM = "\u001B[2m";
-const BOLD = "\u001B[1m";
-const RESET = "\u001B[0m";
-const GREEN = "\u001B[32m";
-const CLEAR_LINE = "\u001B[2K\r";
-const HIDE_CURSOR = "\u001B[?25l";
-const SHOW_CURSOR = "\u001B[?25h";
-
-interface CheckboxItem {
-  label: string;
-  checked: boolean;
-}
-
-const checkbox = async (message: string, items: CheckboxItem[]) =>
-  // oxlint-disable-next-line promise/avoid-new -- adapts raw stdin key events into a promise
-  await new Promise<boolean[]>((resolve) => {
-    const { stdin, stdout } = process;
-    stdin.setRawMode(true);
-    stdin.resume();
-    stdin.setEncoding("utf-8");
-
-    let cursor = 0;
-
-    const render = () => {
-      stdout.write(HIDE_CURSOR);
-
-      for (const [i, item] of items.entries()) {
-        stdout.write(CLEAR_LINE);
-        const isActive = i === cursor;
-        const mark = item.checked ? `${GREEN}◼${RESET}` : `${DIM}◻${RESET}`;
-        const label = isActive ? `${CYAN}${BOLD}${item.label}${RESET}` : item.label;
-        const pointer = isActive ? `${CYAN}❯${RESET}` : " ";
-        stdout.write(`  ${pointer} ${mark} ${label}\n`);
-      }
-
-      stdout.write(`${DIM}  ↑/↓ navigate · space toggle · enter confirm${RESET}`);
-      stdout.write(`\u001B[${items.length}A\r`);
-    };
-
-    stdout.write(`\n${CYAN}?${RESET} ${BOLD}${message}${RESET}\n`);
-
-    render();
-
-    const onKey = (key: string) => {
-      if (key === "\u0003") {
-        stdin.setRawMode(false);
-        stdout.write(SHOW_CURSOR);
-        process.exit(0);
-      }
-
-      if (key === "\u001B[A" || key === "k") {
-        cursor = (cursor - 1 + items.length) % items.length;
-        render();
-
-        return;
-      }
-
-      if (key === "\u001B[B" || key === "j") {
-        cursor = (cursor + 1) % items.length;
-        render();
-
-        return;
-      }
-
-      if (key === " ") {
-        const item = items[cursor];
-
-        if (item) {
-          item.checked = !item.checked;
-        }
-
-        render();
-
-        return;
-      }
-
-      if (key === "a") {
-        const allChecked = items.every((i) => i.checked);
-
-        for (const item of items) {
-          item.checked = !allChecked;
-        }
-
-        render();
-
-        return;
-      }
-
-      if (key === "\r" || key === "\n") {
-        stdin.removeListener("data", onKey);
-        stdin.setRawMode(false);
-        stdin.pause();
-        stdout.write(`\u001B[${items.length + 1}B\r\n`);
-        stdout.write(SHOW_CURSOR);
-        resolve(items.map((i) => i.checked));
-      }
-    };
-
-    stdin.on("data", onKey);
-  });
-
-interface App {
+interface CodingAgent {
+  command: string;
+  install: string;
   name: string;
-  dir: string;
-  devScript: string;
-  cleanup?: () => void;
+  prompt: string;
 }
 
-const dropRecommendations = (...ids: string[]) => {
-  if (!fileExists(".vscode/extensions.json")) {
-    return;
-  }
-
-  const ext = z
-    .object({ recommendations: z.array(z.string()) })
-    .catchall(z.json())
-    .parse(JSON.parse(readText(".vscode/extensions.json")));
-
-  ext.recommendations = ext.recommendations.filter((r) => !ids.includes(r));
-  writeJson(".vscode/extensions.json", ext);
-};
-
-const removeMobile = () => {
-  if (fileExists("pnpm-workspace.yaml")) {
-    let ws = readText("pnpm-workspace.yaml");
-    ws = ws.replaceAll(/^ {2}"@better-auth\/expo":[^\n]*\n/gmu, "");
-    ws = ws.replaceAll(/^ {2}"@expo\/dom-webview":[^\n]*\n/gmu, "");
-    ws = ws.replace(/^ {2}expo:\n(?:    [^\n]*\n)+/mu, "");
-    ws = ws.replace(/^catalogs:\n(?:[ \t]*#[^\n]*\n|\n)*(?=\S|$)/mu, "");
-    writeText("pnpm-workspace.yaml", ws);
-  }
-
-  if (fileExists("packages/service/package.json")) {
-    const apiPkg = readPackage("packages/service/package.json");
-    delete apiPkg.dependencies?.["@better-auth/expo"];
-    writeJson("packages/service/package.json", apiPkg);
-  }
-
-  const authPath = "packages/service/src/auth/auth.ts";
-
-  if (fileExists(authPath)) {
-    let auth = readText(authPath);
-    auth = auth.replace(/import \{ expo \} from "@better-auth\/expo";\n/u, "");
-    auth = auth.replace(/\s*expo\(\),\n/u, "\n");
-    auth = auth.replace(/, "expo:\/\/"/u, "");
-    writeText(authPath, auth);
-  }
-
-  if (fileExists(".gitignore")) {
-    let gi = readText(".gitignore");
-    gi = gi.replace(/\n# expo\n\.expo\/\nexpo-env\.d\.ts\napps\/mobile\/\.gitignore\n/u, "\n");
-    writeText(".gitignore", gi);
-  }
-
-  dropRecommendations("expo.vscode-expo-tools");
-};
-
-const removeExtension = () => {
-  if (fileExists(".gitignore")) {
-    let gi = readText(".gitignore");
-    gi = gi.replace(/\n# wxt\n\.wxt\/\n/u, "\n");
-    writeText(".gitignore", gi);
-  }
-};
-
-const removeDesktop = () => {
-  const workspacePath = "pnpm-workspace.yaml";
-
-  if (fileExists(workspacePath)) {
-    writeText(
-      workspacePath,
-      readText(workspacePath).replace(/^ {2}electron-winstaller: false\n/mu, ""),
-    );
-  }
-};
-
-const apps: App[] = [
+const AGENTS: readonly CodingAgent[] = [
   {
-    devScript: "dev:web",
-    dir: "apps/web",
-    name: "Web (Next.js)",
+    command: "claude",
+    install: "https://code.claude.com/docs/en/setup",
+    name: "Claude Code",
+    prompt: "/bootstrap",
   },
   {
-    cleanup: removeMobile,
-    devScript: "dev:mobile",
-    dir: "apps/mobile",
-    name: "Mobile (Expo/React Native)",
-  },
-  {
-    cleanup: removeExtension,
-    devScript: "dev:extension",
-    dir: "apps/extension",
-    name: "Extension (Chrome/WXT)",
-  },
-  {
-    cleanup: removeDesktop,
-    devScript: "dev:desktop",
-    dir: "apps/desktop",
-    name: "Desktop (Electron)",
+    command: "codex",
+    install: "https://learn.chatgpt.com/docs/codex/cli",
+    name: "Codex",
+    prompt: "$bootstrap",
   },
 ];
 
-const exec = (cmd: string, opts?: { stdio?: "inherit" | "ignore" | "pipe" }) => {
-  if (DRY_RUN) {
-    console.log(`  [dry-run] exec: ${cmd}`);
+const SLOW_DOWNLOAD_MS = 4.5 * 60 * 1000;
 
-    return Buffer.from("");
-  }
+const CYAN = "\u001B[36m";
+const DIM = "\u001B[2m";
+const RESET = "\u001B[0m";
+const GREEN = "\u001B[32m";
 
-  return execSync(cmd, { cwd: ROOT_DIR, ...opts });
+const at = (file: string) => path.join(ROOT_DIR, file);
+
+const run = (command: string) => {
+  execSync(command, { cwd: ROOT_DIR, stdio: "inherit" });
 };
 
 const createEnv = () => {
-  const envPath = ".env";
-
-  if (fileExists(envPath)) {
+  if (existsSync(at(".env"))) {
     console.log("  ✓ .env already exists, skipping");
 
     return;
   }
 
   const secret = `BETTER_AUTH_SECRET="${randomBytes(32).toString("base64")}"`;
-  const env = readText(".env.example").replace(/^BETTER_AUTH_SECRET=.*$/mu, secret);
 
-  writeText(envPath, env);
+  const env = readFileSync(at(".env.example"), "utf-8").replace(
+    /^BETTER_AUTH_SECRET=.*$/mu,
+    secret,
+  );
+
+  writeFileSync(at(".env"), env);
   console.log("  ✓ .env created from .env.example, with a fresh BETTER_AUTH_SECRET");
 };
 
-const startPostgres = () => {
-  console.log("\nStarting local Supabase...");
+const startOrDownload = () => {
+  const startedAt = Date.now();
 
   try {
-    exec("pnpm db:start", { stdio: "inherit" });
+    run("pnpm db:start");
+  } catch (error) {
+    if (Date.now() - startedAt < SLOW_DOWNLOAD_MS) {
+      throw error;
+    }
+
+    console.log(
+      "\n  The download of Postgres was too slow for the 5 minutes that a start waits.\n" +
+        "  Downloading without a limit, then starting again. This one fetches every Supabase\n" +
+        "  service (about 400 MB), and keeps each it finishes if you stop and run this again.\n",
+    );
+    run("pnpm -F db download");
+    run("pnpm db:start");
+  }
+};
+
+const startPostgres = () => {
+  console.log("\nStarting local Supabase (the first time, this downloads Postgres)...");
+
+  try {
+    startOrDownload();
   } catch (error) {
     console.log(
-      `\n  ${DIM}✗ Local Supabase didn't start.${RESET} Its native runtime needs macOS 14+ on ` +
-        "Apple silicon or Linux (glibc 2.35+); other platforms aren't supported. As root, the " +
-        "CLI's message above says how to run Postgres as another user.",
+      `\n  ${DIM}✗ Local Supabase didn't start.${RESET} The CLI's message above says why. Its native ` +
+        "runtime needs macOS 14+ on Apple silicon or Linux (glibc 2.35+).",
     );
     throw error;
   }
@@ -293,7 +105,7 @@ const startPostgres = () => {
 
 const pushSchema = () => {
   console.log("\nPushing database schema...");
-  exec("pnpm db:push", { stdio: "inherit" });
+  run("pnpm db:push");
   console.log("  ✓ Schema pushed to the dev and test databases");
 };
 
@@ -301,11 +113,11 @@ const runSeed = () => {
   console.log("\nSeeding database...");
 
   try {
-    exec("pnpm db:seed", { stdio: "inherit" });
+    run("pnpm db:seed");
   } catch (error) {
     console.log(
       `\n  ${DIM}✗ Seeding failed.${RESET} If the local database has a leftover or conflicting ` +
-        "schema, run 'pnpm db:reset' to rebuild it, then re-run 'pnpm bootstrap'.",
+        "schema, run 'pnpm db:reset' to rebuild it, then re-run 'pnpm bootstrap --yes'.",
     );
     throw error;
   }
@@ -322,57 +134,12 @@ const checkAgentTooling = () => {
   );
 };
 
-const main = async () => {
-  console.log("\n  Welcome to init setup!\n");
-
-  const available = apps.filter((app) => fileExists(app.dir));
-
-  if (available.length === 0) {
-    console.log("No apps found to configure.");
-
-    return;
-  }
-
-  const selected =
-    DRY_RUN || YES
-      ? available.map(() => true)
-      : await checkbox(
-          "Which apps do you want to include?",
-          available.map((app) => ({ checked: true, label: app.name })),
-        );
-
-  const toKeep = available.filter((_, i) => selected[i] === true);
-  const toRemove = available.filter((_, i) => selected[i] !== true);
-
-  if (toKeep.length === 0) {
-    console.log("You must keep at least one app.");
-    process.exit(1);
-  }
-
-  if (toRemove.length === 0) {
-    console.log("Keeping all apps. Nothing to remove.");
-  } else {
-    for (const app of toRemove) {
-      console.log(`  Removing ${app.name}...`);
-      rmDir(app.dir);
-      const pkg = readPackage("package.json");
-      delete pkg.scripts?.[app.devScript];
-      writeJson("package.json", pkg);
-      app.cleanup?.();
-    }
-
-    console.log("\nReinstalling dependencies...");
-    exec("pnpm install", { stdio: "inherit" });
-  }
-
+const provision = () => {
   console.log("\nConfiguring environment...");
   createEnv();
   startPostgres();
-
   pushSchema();
-
   runSeed();
-
   checkAgentTooling();
 
   console.log(`\n  ${GREEN}Setup complete!${RESET}\n`);
@@ -386,9 +153,43 @@ const main = async () => {
   console.log(`  Agents: read ${CYAN}AGENTS.md${RESET}\n`);
 };
 
-try {
-  await main();
-} catch (error: unknown) {
-  console.error(error);
-  process.exit(1);
+const isPersonStartingAProject = () =>
+  existsSync(at(SKILL)) && process.stdin.isTTY && process.stdout.isTTY && !yes && !startedByAgent();
+
+const isInstalled = ({ command }: CodingAgent) =>
+  spawnSync(command, ["--version"], { shell: IS_WINDOWS, stdio: "ignore" }).status === 0;
+
+const openAgent = () => {
+  const agent = AGENTS.find(isInstalled);
+
+  if (agent === undefined) {
+    const installs = AGENTS.map(({ install, name }) => `  - install ${name} (${install})`);
+
+    console.error(
+      [
+        `\n  ${DIM}✗ Found neither Claude Code nor Codex.${RESET} Either:`,
+        ...installs,
+        `  - tell another coding agent: ${CYAN}Follow ${SKILL}${RESET}`,
+        `  - run init as it is, with every app: ${CYAN}pnpm bootstrap --yes${RESET}\n`,
+      ].join("\n"),
+    );
+
+    return 1;
+  }
+
+  console.log(`\n  Opening ${agent.name} to turn this copy of init into your project...\n`);
+
+  const { status } = spawnSync(agent.command, [agent.prompt], {
+    cwd: ROOT_DIR,
+    shell: IS_WINDOWS,
+    stdio: "inherit",
+  });
+
+  return status ?? 1;
+};
+
+if (isPersonStartingAProject()) {
+  process.exitCode = openAgent();
+} else {
+  provision();
 }
