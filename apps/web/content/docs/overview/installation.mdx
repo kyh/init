@@ -6,7 +6,7 @@ modified: 2026-12-24
 
 Get Init running locally in a few minutes.
 
-**Starting a project of your own?** Tell Claude or Codex to use `https://github.com/kyh/init` as the boilerplate, or run `pnpm bootstrap` in your copy, which opens Claude Code, or Codex if you don't have Claude Code. The bootstrap skill renames the copy, keeps only the apps you want, makes it single-tenant if you don't need organizations, proves that it runs, and walks you through setting up its cloud environment. The steps are in [`.agents/skills/bootstrap/SKILL.md`](https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md). The rest of this page runs Init as it is.
+**Starting a project of your own?** Tell Claude or Codex to use `https://github.com/kyh/init` as the boilerplate, or run `pnpm bootstrap` in your copy, which opens Claude Code, or Codex if you don't have Claude Code. The bootstrap skill renames the copy, keeps only the apps you want, makes it single-tenant if you don't need organizations, proves that it runs, creates its GitHub repository and cloud environment, and walks you through making its Claude project. `pnpm teardown` lists all of that and deletes it again. The steps are in [`.agents/skills/bootstrap/SKILL.md`](https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md). The rest of this page runs Init as it is.
 
 ## Prerequisites
 
@@ -58,7 +58,7 @@ pnpm db:start   # local Supabase; writes this checkout's POSTGRES_URL into .env.
 pnpm db:push    # drizzle-kit push
 ```
 
-The first start downloads Postgres (~400 MB, cached after that). Every git branch gets its own database on its own port, so a new branch starts empty: run `pnpm db:start && pnpm db:push` there.
+The first start downloads Postgres (about 100 MB, cached after that). Every git branch gets its own database on its own port, so a new branch starts empty: run `pnpm db:start && pnpm db:push` there.
 
 Using a hosted database instead? Create a [Supabase](https://supabase.com) project (or use any Postgres host), point `POSTGRES_URL` at it, and run `pnpm db:push`.
 

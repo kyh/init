@@ -34,6 +34,8 @@ Work from the bottom up and let `pnpm typecheck` lead: schema and relations, con
 - The e2e flow that revisits pages offline must first visit both pages **through links**: the page that a full load opened isn't kept.
 - Flows and tests wait for `/dashboard/` with a slash after it. The home page no longer has one.
 - After the code compiles, `pnpm knip` finds the dependencies, catalog entries and exports that only organizations used. Run it until it finds nothing: each removal can free another.
+- Rows in the `practices-*` skills point at files that go: the dialog example in `practices-nextjs`, the property test in `practices-testing`. Give each another example.
+- `@repo/permissions` is left with the auth-failure and sign-in-code helpers, so rename it after what it holds.
 - The prose is the last part: `AGENTS.md`, the `practices-*` rows on Stripe, the site's pages, the e-mail warning, the device page's text.
 
 _Done when_ `git grep -iE 'organi[sz]ation|membership|invitation|tenant'` finds only the schema.org `Organization` that describes the company behind the site, and the legal pages, which are the user's to replace; and step 6 passes, with the database tests **run**, not skipped.

@@ -11,7 +11,7 @@ const ROOT = path.resolve(import.meta.dirname, "../../../..");
 const USAGE = `pnpm exec node .agents/skills/bootstrap/scripts/trim.ts <target...>
 
 Removes each target's folders and every trace of it in code and config, then lists the
-files that still mention it. Targets: ${Object.keys(TARGETS).join(", ")}.`;
+places that still mention it. Targets: ${Object.keys(TARGETS).join(", ")}.`;
 
 const WORKSPACE = "pnpm-workspace.yaml";
 
@@ -26,15 +26,15 @@ const write = (file: string, text: string) => {
   writeFileSync(path.join(ROOT, file), text);
 };
 
-const filesMentioning = (pattern: string) =>
+const mentionsOf = (pattern: string) =>
   spawnSync(
     "git",
     [
       "grep",
       "--no-index",
       "--exclude-standard",
-      "-ciIP",
-      pattern,
+      "-noiIP",
+      `.{0,50}(${pattern}).{0,50}`,
       "--",
       ".",
       ":!pnpm-lock.yaml",
@@ -73,8 +73,8 @@ const main = (args: readonly string[]) => {
   write(WORKSPACE, pruneCatalog(read(WORKSPACE), manifests.map(read)));
 
   for (const name of names) {
-    console.log(`Removed ${name}. Files that still mention it, with the count of lines:`);
-    console.log(filesMentioning(TARGETS[name].mentions) || "  none");
+    console.log(`\nRemoved ${name}. What still mentions it, by line:`);
+    console.log(mentionsOf(TARGETS[name].mentions) || "  none");
   }
 
   console.log("\nNext: pnpm install && pnpm typecheck && pnpm lint:fix && pnpm format:fix");

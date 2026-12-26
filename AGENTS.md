@@ -20,7 +20,7 @@ elsewhere in this repo wins.
 
 ## Starting a new project from init
 
-Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep and whether the project is multi-tenant, removes the rest, and covers the GitHub repo and the cloud setup for Claude or Codex. The rest of this file is for working in a project that is already set up.
+Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep and whether the project is multi-tenant, removes the rest, sets up the GitHub repo, the cloud environment and the Claude project, and lists it all; `pnpm teardown` undoes it. The rest of this file is for working in a project that is already set up.
 
 ## Quickstart (headless)
 
@@ -33,7 +33,7 @@ pnpm dev:web                          # web app → http://localhost:3000
 
 The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap --yes` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
 
-The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`: a second branch's stack then fails to bind. The first start downloads Postgres (~400 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the cloud environment names an unprivileged user in `SUPABASE_NATIVE_POSTGRES_USER` (Cloud sessions, below); anywhere else that runs as root, do the same (the CLI's error says how).
+The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`: a second branch's stack then fails to bind. The first start downloads Postgres (about 100 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the cloud environment names an unprivileged user in `SUPABASE_NATIVE_POSTGRES_USER` (Cloud sessions, below); anywhere else that runs as root, do the same (the CLI's error says how).
 
 Liveness: `curl -s localhost:3000/api/health` → `{"status":"ok"}`.
 
@@ -62,7 +62,7 @@ Everything an agent needs is committed — all config and the `practices-*` skil
 pnpm install && pnpm bootstrap --yes
 ```
 
-A clone has everything except `node_modules` and `.env` (bootstrap writes `.env`). Local Postgres runs as a plain process, so a cloud sandbox runs the full stack — data, auth and all — the same way a laptop does. The committed `.codex` / `.superset` cloud-runner descriptors install deps on clone.
+A clone has everything except `node_modules` and `.env` (bootstrap writes `.env`). Local Postgres runs as a plain process, so a cloud sandbox runs the full stack — data, auth and all — the same way a laptop does. The committed `.codex` descriptor installs deps on clone.
 
 Headless auth (no browser) — sign-in is an emailed code (better-auth's `emailOTP`), never a password, and one form both signs in and signs up. Mint one straight into the database and exchange it for a session cookie to hand to a browser agent or curl:
 
@@ -104,6 +104,8 @@ Smoke gate (also in CI) — drives a **running** server over HTTP, no browser; w
 pnpm dev:web &        # or a production build: pnpm -F @repo/web build && pnpm -F @repo/web start
 pnpm smoke            # SMOKE_URL=https://<preview>.vercel.app pnpm smoke for a deployment, with its POSTGRES_URL: the sign-in code is minted into its database
 ```
+
+Run `pnpm smoke` and `pnpm e2e` one after the other: both mint a sign-in code for the seeded user, and a new code replaces the last.
 
 When calling better-auth from your own Node `fetch`, send an `Origin` header matching the app: Node sends `Sec-Fetch-Mode: cors`, which makes better-auth reject an Origin-less request with a 403 it doesn't log. `curl` sends neither, so it needs no such header.
 
@@ -195,10 +197,15 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 - **Native apps release from the owner's machine.** CI checks and tests only. Desktop: `pnpm -F @repo/desktop package` signs with the local Developer ID. Mobile: `eas build` from `apps/mobile` (the EAS CLI is global, not a dependency) (`apps/web/content/docs/launch/deployment.mdx`).
 - **The trust pages describe what the code does.** `apps/web/content/pages/privacy.mdx` and `terms.mdx` adapt General Legal's templates (about and contact live beside them, as MDX with `title` and `description` frontmatter); change them in the same commit as a product change that makes them untrue (their git history is the policy's version history), and keep the terms' section numbers so cross-references hold.
 
+## Tearing the project down
+
+`pnpm teardown` lists everything the project has outside its code: its GitHub repository, its local databases, and what only the user can remove, such as a cloud environment, with links. It deletes nothing until it is given the project's name, typed at its prompt or as `--confirm <name>`. **Pass `--confirm` only when the user has seen that list and said to delete it**: it deletes the GitHub repository. `setup.json` records what exists outside this folder. Add an entry when you create such a thing for this project alone.
+
 ## Commands
 
 ```bash
 pnpm bootstrap        # Open Claude or Codex to turn a copy of init into a project; --yes provisions DB + .env + schema + seed
+pnpm teardown         # List what the project has outside its code; deletes it once given the project's name
 pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)

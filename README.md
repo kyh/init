@@ -19,7 +19,7 @@ Tell your agent:
 
 > Use https://github.com/kyh/init as the boilerplate for a new project.
 
-It copies init into a new folder, asks what you're building, which apps you want and whether it's multi-tenant, removes the rest, proves that it runs, pushes it to GitHub, and walks you through setting up its cloud environment. Or make the copy yourself, and `pnpm bootstrap` opens [Claude Code](https://code.claude.com/docs/en/setup) on the same steps, or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have Claude Code:
+It copies init into a new folder, asks what you're building, which apps you want and whether it's multi-tenant, removes the rest, proves that it runs, creates its GitHub repository and cloud environment, and walks you through making its Claude project. It ends with a list of everything it made, and `pnpm teardown` takes that down again. Or make the copy yourself, and `pnpm bootstrap` opens [Claude Code](https://code.claude.com/docs/en/setup) on the same steps, or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have Claude Code:
 
 ```sh
 gh repo create my-app --template kyh/init --private --clone && cd my-app

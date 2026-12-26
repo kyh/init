@@ -36,6 +36,8 @@ const AGENTS: readonly CodingAgent[] = [
   },
 ];
 
+const SLOW_DOWNLOAD_MS = 4.5 * 60 * 1000;
+
 const CYAN = "\u001B[36m";
 const DIM = "\u001B[2m";
 const RESET = "\u001B[0m";
@@ -65,16 +67,36 @@ const createEnv = () => {
   console.log("  ✓ .env created from .env.example, with a fresh BETTER_AUTH_SECRET");
 };
 
-const startPostgres = () => {
-  console.log("\nStarting local Supabase...");
+const startOrDownload = () => {
+  const startedAt = Date.now();
 
   try {
     run("pnpm db:start");
   } catch (error) {
+    if (Date.now() - startedAt < SLOW_DOWNLOAD_MS) {
+      throw error;
+    }
+
     console.log(
-      `\n  ${DIM}✗ Local Supabase didn't start.${RESET} Its native runtime needs macOS 14+ on ` +
-        "Apple silicon or Linux (glibc 2.35+); other platforms aren't supported. As root, the " +
-        "CLI's message above says how to run Postgres as another user.",
+      "\n  The download of Postgres was too slow for the 5 minutes that a start waits.\n" +
+        "  Downloading without a limit, then starting again. This one fetches every Supabase\n" +
+        "  service (about 400 MB), and keeps each it finishes if you stop and run this again.\n",
+    );
+    run("pnpm -F db download");
+    run("pnpm db:start");
+  }
+};
+
+const startPostgres = () => {
+  console.log("\nStarting local Supabase (the first time, this downloads Postgres)...");
+
+  try {
+    startOrDownload();
+  } catch (error) {
+    console.log(
+      `\n  ${DIM}✗ Local Supabase didn't start.${RESET} The CLI's message above says why. Two ` +
+        "common reasons: its native runtime needs macOS 14+ on Apple silicon or Linux (glibc " +
+        "2.35+), and Postgres refuses to run as root (the message says how to name another user).",
     );
     throw error;
   }
