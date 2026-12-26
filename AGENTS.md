@@ -29,9 +29,19 @@ pnpm dev:web                          # web app → http://localhost:3000
 
 The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap --yes` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
 
-The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`: a second branch's stack then fails to bind. The first start downloads Postgres (~400 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the SessionStart hook in `.claude/settings.json` creates a `supabase-postgres` system user and exports `SUPABASE_NATIVE_POSTGRES_USER` for the session; anywhere else that runs as root, do the same (the CLI's error says how).
+The CLI keeps one local database per checkout **and git branch**, each on its own port, so worktrees and parallel agents never share data or fight over a port. A new branch therefore starts with an empty database: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`: a second branch's stack then fails to bind. The first start downloads Postgres (~400 MB from GitHub releases, then cached in `~/.supabase/cache`). Postgres refuses to run as root, which is how cloud sessions run: the cloud environment names an unprivileged user in `SUPABASE_NATIVE_POSTGRES_USER` (Cloud sessions, below); anywhere else that runs as root, do the same (the CLI's error says how).
 
 Liveness: `curl -s localhost:3000/api/health` → `{"status":"ok"}`.
+
+## Cloud sessions
+
+The same text in every kyh repo: change it in `kyh/init` first, then copy it out.
+
+Start cloud sessions, on this repo alone or in a project thread, on the "kyh" cloud environment; any
+other sets nothing up. Its setup script installs dependencies, writes `.env` from each `.env.example`
+with fresh secrets, adds the user Postgres runs as (sessions are root) and links the Vercel Blob
+stores without a real key. It starts no process: carry on from the quickstart. Whatever else a cloud
+session needs goes there, not in a `SessionStart` hook, which project threads never run.
 
 ## Fresh clone & remote sessions
 
