@@ -121,7 +121,7 @@ pnpm -F db studio  # Drizzle Studio, to browse data
 The CLI keeps one database per checkout **and git branch**, each on its own port, so clones, worktrees and parallel agents never share data or fight over a port. That's why the config pins no port: a pinned one makes a second branch's database fail to bind. `pnpm db:start` is stock CLI calls (the `start` script in `packages/db/package.json`): start the native runtime, then write its URL, and the test database's, into `.env.database`, which the `with-env` scripts load before `.env`. A branch you haven't used before starts empty - `pnpm db:push && pnpm db:seed` there.
 
 - The first start downloads Postgres (~400 MB, cached in `~/.supabase/cache`); later starts take seconds.
-- Postgres refuses to run as root. Cloud sessions run as root, so the SessionStart hook in `.claude/settings.json` creates a `supabase-postgres` system user and exports `SUPABASE_NATIVE_POSTGRES_USER` for the session; elsewhere as root, the CLI's error says how.
+- Postgres refuses to run as root. Cloud sessions run as root, so have the cloud environment's setup script add a system user (`useradd --system --user-group supabase-postgres`) and name it in the environment variable `SUPABASE_NATIVE_POSTGRES_USER`; the CLI's error says the same.
 - Platforms the native runtime doesn't support can't run the local database: see [Docker and native runtimes](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes), or point `POSTGRES_URL` at a hosted Postgres.
 - Keep `major_version` in `config.toml` the same as production's (`SHOW server_version;`).
 

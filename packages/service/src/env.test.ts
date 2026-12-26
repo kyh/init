@@ -7,6 +7,13 @@ import { ENV_KEYS, PLATFORM_ENV_KEYS, parseEnv } from "./env.ts";
 
 const READ_BY_APPS = ["BLOB_READ_WRITE_TOKEN", "EXPO_PUBLIC_API_URL", "SITE_URL"];
 
+const OPTIONAL_CLOUD_SETUP_KEYS = new Set([
+  "BLOB_STORE_ID",
+  "VERCEL_GIT_REPO_SLUG",
+  "VERCEL_ORG_ID",
+  "VERCEL_PROJECT_ID",
+]);
+
 const WRITTEN_BY_DB_START = ["POSTGRES_URL"];
 
 const turboSchema = z.object({
@@ -73,7 +80,9 @@ describe("env", () => {
       [...ENV_KEYS, ...READ_BY_APPS, ...WRITTEN_BY_DB_START].toSorted(),
     );
     assert.deepEqual(
-      exampleKeys(repoFile(".env.example")).toSorted(),
+      exampleKeys(repoFile(".env.example"))
+        .filter((key) => !OPTIONAL_CLOUD_SETUP_KEYS.has(key))
+        .toSorted(),
       [...ENV_KEYS, ...READ_BY_APPS].toSorted(),
     );
   });
