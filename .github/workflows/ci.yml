@@ -181,5 +181,5 @@ jobs:
           git config --global user.name ci
           git config --global user.email ci@example.com
           pnpm bootstrap --name acme --about "A project made in CI" --apps none --billing no \
-            --marketing no --github none \
+            --marketing no --legal no --github none \
             --tenancy "$([ -d packages/contract/src/organization ] && echo multi || echo single)"

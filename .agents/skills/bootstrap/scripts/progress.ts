@@ -30,8 +30,8 @@ const progressFile = (root: string) => {
  * The answers and the steps done so far. The file is inside .git: no commit carries it, and it
  * survives the swap to init's other version.
  */
-export const readProgress = () => {
-  const file = progressFile(ROOT);
+export const readProgress = (root = ROOT) => {
+  const file = progressFile(root);
 
   return file !== undefined && existsSync(file)
     ? progressSchema.parse(JSON.parse(readFileSync(file, "utf-8")))

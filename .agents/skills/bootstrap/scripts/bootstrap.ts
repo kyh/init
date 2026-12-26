@@ -25,11 +25,12 @@ import {
   githubLogin,
   start,
 } from "./start.ts";
-import { doStep, targetsOf, trimCommand } from "./steps.ts";
+import { detach, doStep, trimCommand } from "./steps.ts";
 
 const USAGE = `pnpm bootstrap          Make a project from init: asks what you want, then opens your coding agent
 pnpm bootstrap --yes    Set up this checkout as it is: .env, database, schema, seed
 pnpm bootstrap --status What a project made from init is made of, what is done and what is next
+pnpm bootstrap --finish Once all is done: remove this script and its skill, which ends the tie to init
 pnpm bootstrap <flags>  Make a project without questions. Needs every flag without a default:
 
 ${QUESTIONS.map(({ ask, flag, otherwise }) => `  --${flag.padEnd(11)} ${ask}${otherwise === undefined ? "" : ` [${otherwise}]`}`).join("\n")}
@@ -40,7 +41,7 @@ const STEP_LABELS: Record<StepName, string> = {
   check: "Run pnpm verify",
   github: "Push to GitHub",
   provision: "Set up the local database, .env and a seeded login",
-  remove: "Rename it and remove what it doesn't need",
+  remove: "Remove what it doesn't need, and rename the rest",
   version: "Take the version of init with the right tenancy",
 };
 
@@ -138,25 +139,25 @@ const planOf = (answers: Answers) =>
     `  Removed    ${listOr(unwanted(answers), "nothing")}`,
     `  GitHub     ${repoLine(answers)}`,
     "  Database   a local Postgres, with a seeded login",
-    "  Then       your coding agent rewrites init's names and copy, and sets up the cloud",
-    "\npnpm teardown lists all of this later, and deletes it if you say so.\n",
+    "  Then       your coding agent rewrites init's copy, and sets up the cloud",
+    "",
   ].join("\n");
 
 const statusOf = (progress: Progress) => {
   const answers = answersFrom(progress.given);
   const left = leftOf(progress);
-  const { about, apps, billing, docs, github, marketing, name, tenancy } = answers;
+  const { about, apps, billing, docs, github, legal, marketing, name, tenancy } = answers;
 
   return [
     `\n${name}: ${about}`,
-    `  ${tenancy}-tenant · apps: ${["web", ...apps].join(", ")} · billing: ${billing ? "on" : "off"} · marketing site: ${marketing ? "on" : "off"} · init's docs: ${docs ? "kept" : "removed"} · GitHub: ${github ?? "none"}\n`,
+    `  ${tenancy}-tenant · apps: ${["web", ...apps].join(", ")} · billing: ${billing ? "on" : "off"} · marketing site: ${marketing ? "on" : "off"} · legal pages: ${legal ? "on" : "off"} · init's docs: ${docs ? "kept" : "removed"} · GitHub: ${github ?? "none"}\n`,
     ...stepsOf(progress).map((step) => `  ${left.includes(step) ? "○" : "✓"} ${STEP_LABELS[step]}`),
     left.length === 0
       ? "\nThe script's part is done. The rest is for your coding agent: .agents/skills/bootstrap/SKILL.md"
       : "\nNot done yet: ○. Fix what stops it, commit the fix, and run pnpm bootstrap again, without flags.",
-    ...(left.includes("remove") || targetsOf(answers).length === 0
+    ...(left.includes("remove")
       ? []
-      : [`Prose that still mentions what was removed: ${trimCommand(answers)}`]),
+      : [`Prose that still mentions init, or what was removed: ${trimCommand(answers)}`]),
     "",
   ].join("\n");
 };
@@ -244,21 +245,36 @@ const provision = () =>
     stdio: "inherit",
   }).status ?? 1;
 
+const finishProject = (progress: Progress | undefined) => {
+  if (progress === undefined || leftOf(progress).length > 0) {
+    return fail(progress === undefined ? "No project started here yet." : statusOf(progress));
+  }
+
+  try {
+    detach();
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+
+  return 0;
+};
+
 const parseFlags = () => {
-  const { help, status, yes, ...given } = parseArgs({
+  const { finish, help, status, yes, ...given } = parseArgs({
     options: {
       ...Object.fromEntries(QUESTIONS.map(({ flag }) => [flag, { type: "string" }] as const)),
+      finish: { type: "boolean" },
       help: { type: "boolean" },
       status: { type: "boolean" },
       yes: { type: "boolean" },
     },
   }).values;
 
-  return { given: givenSchema.parse(given), help, status, yes };
+  return { finish, given: givenSchema.parse(given), help, status, yes };
 };
 
 const main = async () => {
-  const { given, help = false, status = false, yes = false } = parseFlags();
+  const { finish = false, given, help = false, status = false, yes = false } = parseFlags();
   const hasAnswers = Object.keys(given).length > 0;
 
   if (help || (yes && hasAnswers)) {
@@ -277,6 +293,10 @@ const main = async () => {
     console.log(progress === undefined ? "No project started here yet." : statusOf(progress));
 
     return 0;
+  }
+
+  if (finish) {
+    return finishProject(progress);
   }
 
   if (progress !== undefined) {

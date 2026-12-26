@@ -22,18 +22,26 @@ export interface Target {
   readonly mentions: string;
 }
 
+const AGENTS = "AGENTS.md";
 const AUTH = "packages/service/src/auth/auth.ts";
 const AUTH_CLIENT = "apps/web/src/lib/auth-client.ts";
 const AUTH_FORM = "apps/web/src/app/(auth)/_components/auth-form.tsx";
+const CI = ".github/workflows/ci.yml";
+const DOCS = "apps/web/content/docs/overview";
+const ENV_EXAMPLE = ".env.example";
 const FLOWS = "scripts/e2e/flows.ts";
+const FOOTER = "apps/web/src/app/(marketing)/_components/footer.tsx";
 const LAYOUT = "apps/web/src/app/layout.tsx";
 const LLMS = "apps/web/src/lib/agent/llms-txt.ts";
 const LLMS_TEST = "apps/web/src/lib/agent/llms-txt.test.ts";
+const LEGAL_LAYOUT = "apps/web/src/app/(legal)/layout.tsx";
 const LINT = "oxlint.config.ts";
 const MARKDOWN = "apps/web/src/lib/agent/markdown.ts";
 const MARKDOWN_ROUTE = "apps/web/src/app/api/markdown/[[...slug]]/route.ts";
 const MARKDOWN_TEST = "apps/web/src/lib/agent/markdown.test.ts";
+const MCP = "apps/web/src/lib/agent/mcp-docs.ts";
 const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
+const OG_PAGES = "apps/web/src/app/og/pages/[...slug]/route.tsx";
 const OPENAPI = "apps/web/src/orpc/openapi.ts";
 const OPENAPI_TEST = "apps/web/src/orpc/openapi.test.ts";
 const RELATIONS = "packages/db/src/drizzle-relations.ts";
@@ -42,12 +50,14 @@ const PAGE_METADATA = "apps/web/src/lib/page-metadata.ts";
 const PAGE_METADATA_TEST = "apps/web/src/lib/page-metadata.test.ts";
 const PERMISSIONS = "packages/permissions/src/permissions.ts";
 const PERMISSIONS_TEST = "packages/permissions/src/permissions.test.ts";
+const PRACTICES_DEVELOPMENT = ".agents/skills/practices-development/SKILL.md";
 const RUN = "scripts/e2e/run.ts";
 const SCHEMA = "packages/db/src/drizzle-schema.ts";
 const SCHEMA_AUTH = "packages/db/src/drizzle-schema-auth.ts";
 const SCRIPT_ENV = "scripts/env.ts";
 const SIDEBAR = "apps/web/src/app/(dashboard)/_components/sidebar.tsx";
 const SITEMAP = "apps/web/src/app/sitemap.ts";
+const SITE_PAGES_TEST = "apps/web/src/lib/site-pages.test.ts";
 const SOURCE = "apps/web/src/lib/source.ts";
 const STRUCTURED = "apps/web/src/lib/agent/structured-data.ts";
 const STRUCTURED_TEST = "apps/web/src/lib/agent/structured-data.test.ts";
@@ -56,9 +66,36 @@ const WORKSPACE = "pnpm-workspace.yaml";
 
 const API_GUIDE = "/docs/architecture/api";
 
+const SAME_TEXT =
+  "The same text in every kyh repo: change it in `kyh/init` first, then copy it out.";
+
+const PROVISION = "pnpm bootstrap --yes  # Provision DB + .env + schema + seed\n";
+
+const DESCRIPTION = `\${siteConfig.description}`;
+
 const PREFETCHING = "  partialPrefetching: true,\n";
 
 const HOME_REDIRECT = `  redirects: () => [{ destination: "/dashboard", permanent: false, source: "/" }],\n`;
+
+const SHARED_LAYOUT = `import MarketingLayout from "#/app/(marketing)/layout.tsx";
+
+const Layout = (props: LayoutProps<"/">) => <MarketingLayout {...props} />;
+`;
+
+const PLAIN_LAYOUT = `import Link from "next/link";
+import { Logo } from "@repo/ui/components/logo";
+
+const Layout = (props: LayoutProps<"/">) => (
+  <main>
+    <div className="mx-auto max-w-7xl px-8 pt-8">
+      <Link className="-ml-2 inline-block" href="/">
+        <Logo className="size-10" />
+      </Link>
+    </div>
+    {props.children}
+  </main>
+);
+`;
 
 const cut = (file: string, from: string, through: string) =>
   ({ file, from, through }) satisfies Cut;
@@ -73,6 +110,9 @@ const flow = (name: string) => cut(FLOWS, `  "${name}": {\n`, "\n  },\n");
 const test = (file: string, title: string) => cut(file, `\n  test("${title}"`, "\n  });\n");
 
 const script = (name: string) => cut("package.json", `    "${name}": "`, "\n");
+
+const footerItem = (page: string) =>
+  `            <li className="sr-only">\n              <Link href="/${page}"`;
 
 const statement = (file: string, from: string) => cut(file, from, "\n};\n\n");
 
@@ -153,29 +193,17 @@ export const TARGETS = {
   },
   bootstrap: {
     edits: [
-      swap(".github/workflows/ci.yml", "branches: [main, single-tenant]", "branches: [main]"),
-      cut(
-        ".github/workflows/ci.yml",
-        "\n  # Makes a project the way `pnpm bootstrap` does",
-        'echo multi || echo single)"\n',
-      ),
       cut("knip.json", `    ".": {`, "\n    },\n"),
       swap(
         "package.json",
         "node .agents/skills/bootstrap/scripts/bootstrap.ts",
         "node scripts/bootstrap.ts",
       ),
-      drop("package.json", ` \\".agents/skills/bootstrap/scripts/*.test.ts\\"`),
+      drop("package.json", ` && node --test \\".agents/skills/bootstrap/scripts/*.test.ts\\"`),
       drop("tsconfig.json", `, ".agents/skills/bootstrap/scripts/**/*.ts"`),
     ],
-    mentions: "skills/bootstrap|bootstrap`? skill|opens? \\[?claude|new project|single-tenant",
-    paths: [
-      ".agents/skills/bootstrap",
-      ".agents/skills/single-tenant-sync",
-      ".claude/skills/bootstrap",
-      ".claude/skills/single-tenant-sync",
-      "apps/web/vercel.json",
-    ],
+    mentions: "skills/bootstrap|bootstrap`? skill|opens? \\[?claude|new project",
+    paths: [".agents/skills/bootstrap", ".claude/skills/bootstrap"],
   },
   cli: {
     edits: [
@@ -295,10 +323,62 @@ export const TARGETS = {
       "apps/extension|dev:extension|chrome|(browser|the|,) extension\\b|extension-popup|\\bwxt\\b",
     paths: ["apps/extension"],
   },
-  marketing: {
+  init: {
     edits: [
-      swap("apps/web/next.config.ts", PREFETCHING, PREFETCHING + HOME_REDIRECT),
-      cut(FLOWS, `      await page.locator("a[href='/auth/login']")`, "\n"),
+      swap(CI, "branches: [main, single-tenant]", "branches: [main]"),
+      cut(
+        CI,
+        "\n  # Makes a project the way `pnpm bootstrap` does",
+        'echo multi || echo single)"\n',
+      ),
+      script("teardown"),
+      cut(".claude/settings.json", `    "ask": ["Bash(pnpm teardown *)"]`, "\n"),
+      cut(ENV_EXAMPLE, "# The store's id and, for cloud", `VERCEL_GIT_REPO_SLUG="init"\n`),
+      swap(AGENTS, `${SAME_TEXT} A stricter rule\nelsewhere`, "A stricter rule elsewhere"),
+      drop(AGENTS, `${SAME_TEXT}\n\n`),
+      cut(AGENTS, "## Starting a new project from init", "already set up.\n\n"),
+      drop(AGENTS, " (or any run by an agent or without a terminal)"),
+      cut(AGENTS, " Run by a person at a terminal without `--yes`", "lists the flags."),
+      cut(AGENTS, " The script skips ids\nthat name another repo", "or delete the lines."),
+      cut(AGENTS, "## Deleting a trial project", "for our own trials.\n\n"),
+      swap(
+        AGENTS,
+        "pnpm bootstrap        # Make a new project",
+        `${PROVISION}# Make a new project`,
+      ),
+      cut(AGENTS, "# Make a new project", "\n"),
+      cut(AGENTS, "pnpm teardown <folder>", "\n"),
+      cut(AGENTS, "- `.agents/skills/bootstrap`", "\n"),
+      cut(AGENTS, "- `.agents/skills/single-tenant-sync`", "\n"),
+      drop(PRACTICES_DEVELOPMENT, "the `bootstrap` skill, "),
+      cut(PRACTICES_DEVELOPMENT, "| A new project starts from the `bootstrap` skill.", "\n"),
+      drop(PRACTICES_DEVELOPMENT, ", the same in every kyh repo"),
+      cut(`${DOCS}/installation.mdx`, "**Starting a project of your own?**", "\n\n"),
+      cut(`${DOCS}/agent-driven-development.mdx`, "At a terminal, without `--yes`", "\n\n"),
+      cut(`${DOCS}/introduction.mdx`, "- **Only What You Need**", "\n"),
+      swap(MARKDOWN, ":** starting a new", `:** ${DESCRIPTION} starting a new`),
+      cut(MARKDOWN, " starting a new TypeScript product", "verification is one command."),
+      cut(MARKDOWN, "  `**How to use it:**", "\n"),
+      cut(MARKDOWN, `  "**Not a fit:**`, "\n"),
+      cut(LLMS_TEST, "    assert.match(prose, /\\*\\*Not a fit", "\n"),
+      swap(MCP, "} is a TypeScript starter", `}: ${DESCRIPTION}\\n\\n is a TypeScript starter`),
+      cut(MCP, " is a TypeScript starter", "typed stack. "),
+      cut(MCP, " Start a project from the template", "in the copy."),
+    ],
+    mentions:
+      "(^|[^@])kyh|kaiyu|discord\\.gg|OWNER/|example\\.com|starter kit|boilerplate|template|teardown|single-tenant",
+    paths: [
+      ".agents/skills/single-tenant-sync",
+      ".claude/skills/single-tenant-sync",
+      ".agents/skills/bootstrap/scripts/teardown.ts",
+      ".agents/skills/bootstrap/scripts/teardown-plan.ts",
+      ".agents/skills/bootstrap/scripts/teardown-plan.test.ts",
+      "README.md",
+      "apps/web/vercel.json",
+    ],
+  },
+  legal: {
+    edits: [
       cut(AUTH_FORM, "import Link from", "\n"),
       cut(AUTH_FORM, `      <p className="text-muted-foreground text-center text-xs`, "</p>\n"),
       cut(MOBILE_SIGN_IN, "import { openBrowserAsync }", "\n"),
@@ -309,49 +389,39 @@ export const TARGETS = {
         `      <Text className="text-muted-foreground text-center text-xs">`,
         "      </Text>\n",
       ),
-      swap(SOURCE, "defineCollections, defineDocs", "defineDocs"),
-      cut(SOURCE, "\nimport { renderSitePageMarkdown }", "\n"),
-      cut(SOURCE, "const pages = defineCollections", "});\n\n"),
-      cut(SOURCE, "\nconst sitePageSource", "  });\n"),
-      swap(SITEMAP, "sitePageLinks, source", "source"),
-      cut(SITEMAP, "  const lastModified", "\n\n"),
+      cut(FOOTER, footerItem("privacy"), "</li>\n"),
+      cut(FOOTER, footerItem("terms"), "</li>\n"),
+      cut(OG_PAGES, "const LEGAL_PAGES", "\n\n"),
+      swap(OG_PAGES, "(about, contact, privacy, terms)", "(about, contact)"),
+      cut(OG_PAGES, "  const eyebrow =", "\n\n"),
+      swap(OG_PAGES, "    eyebrow,\n", `    eyebrow: "Project",\n`),
+      cut(OPENAPI, "        termsOfService:", "\n"),
+      cut(OPENAPI_TEST, "    termsOfService: z", "\n"),
+      cut(OPENAPI_TEST, `  test("links the terms of use"`, "\n  });\n\n"),
+      swap(SITE_PAGES_TEST, "the four files", "the two files"),
+      drop(SITE_PAGES_TEST, `      "privacy.mdx",\n      "terms.mdx",\n`),
+    ],
+    mentions: "\\blegal|privacy|terms of use|terms\\.mdx|trust pages?",
+    paths: [
+      "apps/web/src/app/(legal)",
+      "apps/web/content/pages/privacy.mdx",
+      "apps/web/content/pages/terms.mdx",
+      "apps/web/src/lib/legal-pages.test.ts",
+    ],
+  },
+  marketing: {
+    edits: [
+      swap("apps/web/next.config.ts", PREFETCHING, PREFETCHING + HOME_REDIRECT),
+      swap(LEGAL_LAYOUT, SHARED_LAYOUT, PLAIN_LAYOUT),
+      cut(FLOWS, `      await page.locator("a[href='/auth/login']")`, "\n"),
       cut(SITEMAP, `    {\n      changeFrequency: "weekly",`, "    },\n"),
-      cut(SITEMAP, "    ...sitePageLinks()", "    })),\n"),
-      cut(PAGE_METADATA, "/**\n * A marketing page's share card", "\n};\n\n"),
-      swap(PAGE_METADATA_TEST, "pageMetadata, sitePageImage", "pageMetadata"),
-      test(PAGE_METADATA_TEST, "a marketing page's card lives under /og/pages"),
-      swap("apps/web/src/app/llms.txt/route.ts", "sitePageLinks, source", "source"),
-      swap("apps/web/src/app/llms.txt/route.ts", "docs, sitePageLinks()", "docs"),
-      cut(LLMS, "import type { PageLink }", "\n"),
-      drop(LLMS, ", pages: PageLink[]"),
-      cut(LLMS, "    ...pages.map(", "\n"),
-      cut(LLMS_TEST, "const pages = ", "}));\n\n"),
-      swap(LLMS_TEST, " }], pages);", " }]);"),
-      test(LLMS_TEST, "lists every site page it is given"),
-      cut(MARKDOWN, "/** A page as an index lists it", "export "),
       cut(MARKDOWN, "export const renderHomeMarkdown", "\n  ]);\n\n"),
-      cut(MARKDOWN, "/** A site page as Markdown", "]);\n\n"),
-      swap(
-        MARKDOWN_TEST,
-        "renderHomeMarkdown, renderNotFoundMarkdown, renderSitePageMarkdown",
-        "renderNotFoundMarkdown",
-      ),
+      swap(MARKDOWN_TEST, "renderHomeMarkdown, renderNotFound", "renderNotFound"),
       cut(MARKDOWN_TEST, "const pages = ", "}));\n\n"),
       cut(MARKDOWN_TEST, `describe("renderHomeMarkdown"`, "\n});\n\n"),
-      cut(MARKDOWN_TEST, `\ndescribe("renderSitePageMarkdown"`, "\n});\n"),
       swap(MARKDOWN_ROUTE, "renderHomeMarkdown, renderNotFound", "renderNotFound"),
-      swap(
-        MARKDOWN_ROUTE,
-        "findSitePage, getLLMText, getSitePageText, sitePageLinks, source",
-        "getLLMText, source",
-      ),
+      drop(MARKDOWN_ROUTE, "sitePageLinks, "),
       cut(MARKDOWN_ROUTE, "  if (slug.length === 0) {", "\n  }\n\n"),
-      swap(
-        MARKDOWN_ROUTE,
-        `if (slug[0] === "docs") {\n    const page = source.getPage(slug.slice(1));`,
-        `const page = slug[0] === "docs" ? source.getPage(slug.slice(1)) : undefined;`,
-      ),
-      cut(MARKDOWN_ROUTE, "\n  }\n\n  const sitePage", ": undefined;"),
       swap(
         STRUCTURED,
         "import type { Graph, Organization, QuantitativeValue, VideoObject }",
@@ -376,10 +446,7 @@ export const TARGETS = {
         `contact: { email: siteConfig.email, url: \`\${siteConfig.url}/contact\` }`,
         "contact: { email: siteConfig.email }",
       ),
-      cut(OPENAPI, "        termsOfService:", "\n"),
       cut(OPENAPI, `        { description: "Pre-launch email signups`, "\n"),
-      cut(OPENAPI_TEST, "    termsOfService: z", "\n"),
-      cut(OPENAPI_TEST, `  test("links the terms of use"`, "\n  });\n\n"),
       swap(OPENAPI_TEST, "every operation except waitlist.join", "every operation"),
       swap(OPENAPI_TEST, `["post /waitlist/join"]`, "[]"),
       cut("apps/web/src/app/api/v1/[[...rest]]/route.test.ts", `      "/waitlist/join"`, "\n"),
@@ -392,12 +459,11 @@ export const TARGETS = {
       cut(SCHEMA, "export const waitlist", "\n);\n\n"),
       cut(RELATIONS, "  waitlist: {", "\n  },\n"),
     ],
-    mentions:
-      "marketing|waitlist|home ?page|landing page|\\blegal|privacy|terms of use|terms\\.mdx|content/pages|trust pages?|site[- ]?pages?",
+    mentions: "marketing|waitlist|home ?page|landing page|trust pages?|site[- ]?pages?|about\\.mdx",
     paths: [
       "apps/web/src/app/(marketing)",
-      "apps/web/content/pages",
-      "apps/web/src/app/og/pages",
+      "apps/web/content/pages/about.mdx",
+      "apps/web/content/pages/contact.mdx",
       "apps/web/src/lib/site-pages.test.ts",
       "packages/contract/src/waitlist",
       "packages/service/src/waitlist",
@@ -460,6 +526,7 @@ export type TargetName = keyof typeof TARGETS;
 interface Leftover {
   readonly of: readonly TargetName[];
   readonly edits: readonly Edit[];
+  readonly paths?: readonly string[];
 }
 
 /** Code that several targets share, removed with the last of them. */
@@ -480,5 +547,40 @@ export const LEFTOVERS: readonly Leftover[] = [
       drop(SURFACES, ", and each app built\n * once before its first flow"),
     ],
     of: ["desktop", "extension"],
+  },
+  {
+    edits: [
+      swap(SOURCE, "defineCollections, defineDocs", "defineDocs"),
+      cut(SOURCE, "\nimport { renderSitePageMarkdown }", "\n"),
+      cut(SOURCE, "const pages = defineCollections", "});\n\n"),
+      cut(SOURCE, "\nconst sitePageSource", "  });\n"),
+      swap(SITEMAP, "sitePageLinks, source", "source"),
+      cut(SITEMAP, "  const lastModified", "\n\n"),
+      cut(SITEMAP, "    ...sitePageLinks()", "    })),\n"),
+      cut(PAGE_METADATA, "/**\n * A marketing page's share card", "\n};\n\n"),
+      swap(PAGE_METADATA_TEST, "pageMetadata, sitePageImage", "pageMetadata"),
+      test(PAGE_METADATA_TEST, "a marketing page's card lives under /og/pages"),
+      swap("apps/web/src/app/llms.txt/route.ts", "sitePageLinks, source", "source"),
+      swap("apps/web/src/app/llms.txt/route.ts", "docs, sitePageLinks()", "docs"),
+      cut(LLMS, "import type { PageLink }", "\n"),
+      drop(LLMS, ", pages: PageLink[]"),
+      cut(LLMS, "    ...pages.map(", "\n"),
+      cut(LLMS_TEST, "const pages = ", "}));\n\n"),
+      swap(LLMS_TEST, " }], pages);", " }]);"),
+      test(LLMS_TEST, "lists every site page it is given"),
+      cut(MARKDOWN, "/** A page as an index lists it", "export "),
+      cut(MARKDOWN, "/** A site page as Markdown", "]);\n\n"),
+      drop(MARKDOWN_TEST, ", renderSitePageMarkdown"),
+      cut(MARKDOWN_TEST, `\ndescribe("renderSitePageMarkdown"`, "\n});\n"),
+      swap(MARKDOWN_ROUTE, "findSitePage, getLLMText, getSitePageText", "getLLMText"),
+      swap(
+        MARKDOWN_ROUTE,
+        `if (slug[0] === "docs") {\n    const page = source.getPage(slug.slice(1));`,
+        `const page = slug[0] === "docs" ? source.getPage(slug.slice(1)) : undefined;`,
+      ),
+      cut(MARKDOWN_ROUTE, "\n  }\n\n  const sitePage", ": undefined;"),
+    ],
+    of: ["legal", "marketing"],
+    paths: ["apps/web/src/components/site-page-view.tsx", "apps/web/src/app/og/pages"],
   },
 ];

@@ -26,6 +26,7 @@ const FIELDS = {
     .string()
     .regex(/^(?:none|[a-z\d][\w-]*\/[\w.-]+)$/iu, "Write it as owner/name, or answer none")
     .transform((repo) => (repo === "none" ? undefined : repo)),
+  legal: yesNo,
   marketing: yesNo,
   name: z
     .string()
@@ -78,8 +79,13 @@ export const QUESTIONS: readonly Question[] = [
     suggest: "no",
   },
   {
-    ask: "Marketing site: home page, waitlist, about, contact, privacy, terms. yes or no",
+    ask: "Marketing site: home page, waitlist, about, contact. yes or no",
     flag: "marketing",
+    suggest: "yes",
+  },
+  {
+    ask: "Legal pages: terms and a privacy policy to rewrite as yours, linked from sign-in. yes or no",
+    flag: "legal",
     suggest: "yes",
   },
   {
@@ -115,9 +121,10 @@ export const answersFrom = (given: Given) => {
 };
 
 /** The words for trim.ts: everything init has that `answers` turned down. */
-export const unwanted = ({ apps, billing, docs, marketing }: Answers) => [
+export const unwanted = ({ apps, billing, docs, legal, marketing }: Answers) => [
   ...APPS.filter((app) => !apps.includes(app)),
   ...(billing ? [] : ["billing"]),
   ...(marketing ? [] : ["marketing"]),
+  ...(legal ? [] : ["legal"]),
   ...(docs ? [] : ["docs"]),
 ];

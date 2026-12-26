@@ -8,6 +8,7 @@ const GIVEN = {
   apps: "none",
   billing: "no",
   github: "none",
+  legal: "no",
   marketing: "no",
   name: "acme",
   tenancy: "multi",
@@ -55,6 +56,7 @@ describe(unwanted.name, () => {
       "cli",
       "billing",
       "marketing",
+      "legal",
       "docs",
     ]);
   });
@@ -64,6 +66,7 @@ describe(unwanted.name, () => {
       apps: "mobile, desktop,extension,cli",
       billing: "y",
       docs: "yes",
+      legal: "yes",
       marketing: "yes",
     };
 

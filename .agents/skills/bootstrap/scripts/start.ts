@@ -83,7 +83,7 @@ export const start = (given: Given, { github, name }: Answers) => {
 
   if (!hasCommit(folder)) {
     run("git", ["add", "--all"], folder);
-    run("git", ["commit", "--quiet", "--message=Start from init"], folder);
+    run("git", ["commit", "--quiet", "--message=Initial commit"], folder);
   }
 
   writeProgress({ done: [], given, newRepo }, folder);

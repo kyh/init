@@ -1,0 +1,86 @@
+import type { Answers } from "./answers.ts";
+
+const APP_LINES: Record<Answers["apps"][number], string> = {
+  cli: "- `apps/cli`: a command for the shell (`pnpm cli`)",
+  desktop: "- `apps/desktop`: an Electron desktop app (`pnpm dev:desktop`)",
+  extension: "- `apps/extension`: a Chrome extension (`pnpm dev:extension`)",
+  mobile: "- `apps/mobile`: an Expo app for iOS and Android (`pnpm dev:mobile`)",
+};
+
+type Identity = Pick<Answers, "about" | "github" | "name">;
+
+/** `my-app` as people read it: My App. */
+export const titleOf = (name: string) =>
+  name
+    .split("-")
+    .map((word) => word.slice(0, 1).toUpperCase() + word.slice(1))
+    .join(" ");
+
+const siteOf = (name: string) => `${name}.example.com`;
+
+const quoted = (text: string) => JSON.stringify(text);
+
+const STARTER = " is an agent-first, multi-platform TypeScript starter: one typed stack";
+
+const replacementsFor = ({ about, github, name }: Identity) => {
+  const title = titleOf(name);
+  const bundle = `com.${name.replaceAll("-", "")}`;
+
+  return [
+    [STARTER, `: ${about.replace(/\.$/u, "")}. One typed stack`],
+    [`"An AI native starter kit to build, launch, and scale your next project."`, quoted(about)],
+    [/"Chrome extension for Init - [^"]+"/gu, quoted(about)],
+    ["Init - AI Starter Kit", title],
+    ["init.kyh.io", siteOf(name)],
+    ["kyh/init", github ?? `OWNER/${name}`],
+    [`"author": "kyh"`, `"author": ${quoted(title)}`],
+    ["com.init.desktop", `${bundle}.desktop`],
+    ["your.bundle.identifier", `${bundle}.mobile`],
+    [`name: "expo"`, `name: ${quoted(title)}`],
+    [`scheme: "expo"`, `scheme: ${quoted(name)}`],
+    [`slug: "expo"`, `slug: ${quoted(name)}`],
+    ["expo://", `${name}://`],
+    ["INIT_SITE", `${name.replaceAll("-", "_").toUpperCase()}_SITE`],
+    [/\binit(?=-(?:cli|command|e2e|git-branch)\b)/gu, name],
+    [/\binit(?=\.(?:example|local|test)\b)/gu, name],
+    [/(?<=["*])init(?=["*])|\binit(?= <)/gu, name],
+    [/(?<=\bcd )init\b/gu, name],
+    [/\bInit\b/gu, title],
+  ] as const;
+};
+
+/** `text` with init's names, addresses and bundle IDs swapped for the project's own. */
+export const renamed = (text: string, identity: Identity) => {
+  let result = text;
+
+  for (const [find, replacement] of replacementsFor(identity)) {
+    result = result.replaceAll(find, () => replacement);
+  }
+
+  return result;
+};
+
+/** The project's own README, in place of the one that sells init. */
+export const readmeOf = ({ about, apps, name }: Answers) =>
+  `# ${titleOf(name)}
+
+${about}
+
+## Getting started
+
+You need [pnpm](https://pnpm.io/installation), at the version \`packageManager\` names in \`package.json\`, and a platform the Supabase CLI's [native runtime](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) supports, for the local database.
+
+\`\`\`sh
+pnpm install && pnpm bootstrap --yes # writes .env, starts Postgres, pushes the schema, seeds a user
+pnpm dev:web                         # http://localhost:3000
+\`\`\`
+
+Sign in as \`dev@${name}.local\` with the code that \`pnpm sign-in-code\` prints.
+
+## What's inside
+
+- \`apps/web\`: the Next.js web app, which also serves the API (\`pnpm dev:web\`)
+${apps.map((app) => `${APP_LINES[app]}\n`).join("")}- \`packages\`: the API contract and its implementation, the database schema, and the shared UI
+
+[\`AGENTS.md\`](./AGENTS.md) has the rest: every command, how the code is laid out, and how to check a change. It is written for coding agents, and people can read it too.
+`;

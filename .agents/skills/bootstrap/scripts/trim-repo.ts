@@ -50,8 +50,6 @@ export const trimRepo = (
   gone: readonly TargetName[] = [],
 ) => {
   const targets: readonly Target[] = names.map((name) => TARGETS[name]);
-  const paths = targets.flatMap((target) => target.paths);
-  const missing = [...paths, ...gone.flatMap((name) => TARGETS[name].paths)];
   const files = new Map<string, string>();
 
   const leftovers = LEFTOVERS.filter(
@@ -59,6 +57,16 @@ export const trimRepo = (
       of.some((name) => names.includes(name)) &&
       of.every((name) => names.includes(name) || gone.includes(name)),
   );
+
+  const paths = [...targets, ...leftovers].flatMap((removed) => removed.paths ?? []);
+
+  const missing = [
+    ...paths,
+    ...gone.flatMap((name) => TARGETS[name].paths),
+    ...LEFTOVERS.filter(({ of }) => of.every((name) => gone.includes(name))).flatMap(
+      (leftover) => leftover.paths ?? [],
+    ),
+  ];
 
   for (const edit of [...targets, ...leftovers].flatMap(({ edits }) => edits)) {
     if (!isInside(edit.file, missing)) {

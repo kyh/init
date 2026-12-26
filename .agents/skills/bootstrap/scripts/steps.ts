@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { answersFrom, unwanted } from "./answers.ts";
 import type { Answers } from "./answers.ts";
 import type { Progress, StepName } from "./progress.ts";
+import { readmeOf, renamed } from "./rename.ts";
 import { git, output, pnpm, ROOT, run } from "./shell.ts";
 import { isTarget } from "./trim-repo.ts";
 
@@ -14,14 +15,16 @@ const BRANCHES = { multi: "main", single: "single-tenant" };
 
 const SCRIPT = ".agents/skills/bootstrap/scripts/bootstrap.ts";
 
+const NOT_RENAMED = ["LICENSE", "pnpm-lock.yaml", ".agents/skills/bootstrap/"];
+
 const TRIM = ".agents/skills/bootstrap/scripts/trim.ts";
 
 const at = (file: string) => path.join(ROOT, file);
 
 const isClean = () => output("git", ["status", "--porcelain"]) === "";
 
-const commit = (message: string, ...paths: readonly string[]) => {
-  git("add", "--all", "--", ...paths);
+const commit = (message: string) => {
+  git("add", "--all");
 
   if (output("git", ["diff", "--cached", "--quiet"]) === undefined) {
     git("commit", "--quiet", `--message=${message}`);
@@ -37,8 +40,7 @@ const stashLeftovers = () => {
   }
 };
 
-/** What trim.ts has to remove. The single-tenant version has no `docs` target. */
-export const targetsOf = (answers: Answers) => unwanted(answers).filter(isTarget);
+const targetsOf = (answers: Answers) => [...unwanted(answers), "init"].filter(isTarget);
 
 export const trimCommand = (answers: Answers) =>
   `pnpm exec node ${TRIM} ${targetsOf(answers).join(" ")}`;
@@ -63,39 +65,62 @@ const takeVersion = ({ tenancy }: Answers) => {
   }
 
   git("read-tree", "--reset", "-u", "FETCH_HEAD");
-  commit(`Take init's ${tenancy}-tenant version`, ".");
+  commit(`Take the ${tenancy}-tenant version`);
   pnpm("install");
 
   return "relaunch";
 };
 
-const rename = (name: string) => {
-  const manifest = readFileSync(at("package.json"), "utf-8");
+const trackedFiles = () =>
+  (output("git", ["ls-files", "-z"]) ?? "")
+    .split("\0")
+    .filter(
+      (file) =>
+        lstatSync(at(file), { throwIfNoEntry: false })?.isFile() === true &&
+        !NOT_RENAMED.some((kept) => file.startsWith(kept)),
+    );
 
-  writeFileSync(at("package.json"), manifest.replace(`"name": "init"`, `"name": "${name}"`));
-};
+const rename = (answers: Answers) => {
+  for (const file of trackedFiles()) {
+    const bytes = readFileSync(at(file));
+    const text = bytes.includes(0) ? "" : bytes.toString("utf-8");
+    const after = renamed(text, answers);
 
-const remove = (answers: Answers) => {
-  const targets = targetsOf(answers);
-
-  stashLeftovers();
-  rename(answers.name);
-
-  if (targets.length > 0) {
-    const { status } = spawnSync(process.execPath, [at(TRIM), ...targets], {
-      stdio: ["ignore", "ignore", "inherit"],
-    });
-
-    if (status !== 0) {
-      throw new Error("The removal script stopped before it changed anything");
+    if (after !== text) {
+      writeFileSync(at(file), after);
     }
   }
 
+  writeFileSync(at("README.md"), readmeOf(answers));
+};
+
+const trim = (targets: readonly string[], stdout: "ignore" | "inherit" = "ignore") => {
+  const { status } = spawnSync(process.execPath, [at(TRIM), ...targets], {
+    stdio: ["ignore", stdout, "inherit"],
+  });
+
+  if (status !== 0) {
+    throw new Error("The removal script stopped before it changed anything");
+  }
+};
+
+const remove = (answers: Answers) => {
+  stashLeftovers();
+  trim(targetsOf(answers));
+  rename(answers);
+
   pnpm("install --no-frozen-lockfile");
   pnpm("typecheck");
+  pnpm("format:fix");
   pnpm("lint:fix");
   pnpm("format:fix");
-  commit(`Make ${answers.name} from init`, ".");
+  commit(`Make it ${answers.name}`);
+};
+
+const hasOrigin = () => output("git", ["remote", "get-url", "origin"]) !== undefined;
+
+const push = () => {
+  git("push", "--set-upstream", "origin", "HEAD");
 };
 
 const publish = ({ about, github, visibility }: Answers, newRepo: boolean) => {
@@ -103,24 +128,34 @@ const publish = ({ about, github, visibility }: Answers, newRepo: boolean) => {
     return;
   }
 
-  if (newRepo) {
-    if (output("git", ["remote", "get-url", "origin"]) === undefined) {
-      run("gh", [
-        "repo",
-        "create",
-        github,
-        `--${visibility}`,
-        `--description=${about}`,
-        `--source=${ROOT}`,
-        "--remote=origin",
-      ]);
-    }
-
-    writeFileSync(at("setup.json"), `${JSON.stringify({ github }, null, 2)}\n`);
-    commit("Record the GitHub repository", "setup.json");
+  if (newRepo && !hasOrigin()) {
+    run("gh", [
+      "repo",
+      "create",
+      github,
+      `--${visibility}`,
+      `--description=${about}`,
+      `--source=${ROOT}`,
+      "--remote=origin",
+    ]);
   }
 
-  git("push", "--set-upstream", "origin", "HEAD");
+  push();
+};
+
+/** The last thing that ties the project to init goes: the bootstrap skill, this script with it. */
+export const detach = () => {
+  if (!isClean()) {
+    throw new Error("Commit your changes first");
+  }
+
+  trim(["bootstrap"], "inherit");
+  pnpm("format:fix");
+  commit("Remove the bootstrap skill");
+
+  if (hasOrigin()) {
+    push();
+  }
 };
 
 /** Does one step. "relaunch" means this script's own files changed under it. */
