@@ -16,7 +16,7 @@ interface PageMetadataInput {
   type?: "website" | "article";
   /** Defaults to the site's OpenGraph image. */
   image?: PageImage;
-  /** Attaches the site's og:video clip (marketing pages). */
+  /** Attaches the site's og:video clip. */
   video?: boolean;
 }
 
