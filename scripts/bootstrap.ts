@@ -94,9 +94,8 @@ const startPostgres = () => {
     startOrDownload();
   } catch (error) {
     console.log(
-      `\n  ${DIM}✗ Local Supabase didn't start.${RESET} The CLI's message above says why. Two ` +
-        "common reasons: its native runtime needs macOS 14+ on Apple silicon or Linux (glibc " +
-        "2.35+), and Postgres refuses to run as root (the message says how to name another user).",
+      `\n  ${DIM}✗ Local Supabase didn't start.${RESET} The CLI's message above says why. Its native ` +
+        "runtime needs macOS 14+ on Apple silicon or Linux (glibc 2.35+).",
     );
     throw error;
   }
