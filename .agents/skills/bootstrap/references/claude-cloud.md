@@ -8,7 +8,7 @@ What this repo needs from its machine is written in `.claude/settings.json`, und
 
 - **Setup script**: create the hook's system user, then install the packages in the repo's folder. The script starts in the folder that _holds_ the repo.
 - **Environment variable**: the one the hook exports.
-- **Network**: package registries, and GitHub, where the first `pnpm db:start` downloads Postgres from. Add only the hosts the product calls.
+- **Network**: package registries, `nodejs.org`, where `pnpm install` gets the Node version this repo pins, and GitHub with its release downloads, where the first `pnpm db:start` gets Postgres. A new environment allows all of them through its package manager setting. Add only the hosts the product calls.
 - **Secrets**: none. Local development needs no keys, and everyone who uses the environment can read its variables.
 
 If you have a tool that creates an environment, you are in a cloud session: run the setup lines here first, then propose the environment with it. The user approves it on a card. Without that tool, give the user the four settings above, filled in and ready to paste, and the link to https://claude.ai/code, where a new environment is made.

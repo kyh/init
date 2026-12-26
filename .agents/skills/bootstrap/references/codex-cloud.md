@@ -6,7 +6,7 @@ One thing: a **cloud environment**, the prepared machine that Codex Cloud tasks 
 
 1. The docs' section on creating and publishing an environment, and the repository to select.
 2. A first message to paste there. It asks Codex to follow `AGENTS.md`, install the packages, prove the setup with `pnpm bootstrap --yes` and `pnpm verify`, and record how to start the database for later tasks. If the machine runs as root, Postgres needs the system user and the variable that the `SessionStart` hook in `.claude/settings.json` sets up: tell it to do the same.
-3. The network it needs: package registries, and GitHub, where the first `pnpm db:start` downloads Postgres from. Add only the hosts the product calls.
+3. The network it needs: the package manager domains, which include the GitHub releases that the first `pnpm db:start` downloads Postgres from, plus `nodejs.org`, where `pnpm install` gets the Node version this repo pins. Add only the hosts the product calls.
 4. Secrets: none. Local development needs no keys.
 5. A reminder to publish: a saved environment that isn't published can't be picked for new tasks.
 
