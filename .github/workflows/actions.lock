@@ -11,6 +11,7 @@ workflows:
     '.github/workflows/claude.yml':
         - 'actions/checkout@v7.0.1'
         - 'anthropics/claude-code-action@v1.0.298'
+    '.github/workflows/single-tenant-sync.yml': []
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'
