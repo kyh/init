@@ -39,6 +39,8 @@ const removeGithub = (repo: string) => {
   }
 
   if (succeeds("gh", ["repo", "delete", repo, "--yes"])) {
+    console.log(`  ✓ ${repo} is deleted`);
+
     return true;
   }
 

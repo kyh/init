@@ -37,6 +37,8 @@ const mentionsOf = (pattern: string) =>
       ".",
       ":!pnpm-lock.yaml",
       ":!.agents/skills/bootstrap",
+      ":!LICENSE",
+      ":!*.test.ts",
     ],
     { cwd: ROOT, encoding: "utf-8" },
   ).stdout.trim();

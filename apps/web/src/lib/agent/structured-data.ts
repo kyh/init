@@ -82,7 +82,7 @@ export const buildHomeGraph = () =>
 export interface DocGraphInput {
   title: string;
   description?: string;
-  /** Site-relative, e.g. `/docs/build/queries`. */
+  /** Site-relative, e.g. `/docs`. */
   path: string;
   /** Site-relative URL of the page's OpenGraph image. */
   image: string;

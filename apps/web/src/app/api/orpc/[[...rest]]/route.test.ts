@@ -35,7 +35,7 @@ describe("rpc endpoint", () => {
     assert.match(await response.text(), /UNAUTHORIZED/u);
   });
 
-  test("allows a POST with no Origin at all, so the mobile client still reaches it", async () => {
+  test("allows a POST with no Origin at all, so a client outside the browser still reaches it", async () => {
     const response = await POST(rpc({}));
 
     assert.strictEqual(response.status, 401);

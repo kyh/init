@@ -44,7 +44,7 @@ SQL as the source, with types read from the live database ([Reylo](https://reylo
 
 ## Turso lane
 
-Postgres is this template's default. A project built from it may use Turso instead; both are supported, and the rest of the stack (push-only schema, `packages/db` layout, service-only database access) stays the same.
+Postgres is the default. A project may use Turso instead; both are supported, and the rest of the stack (push-only schema, `packages/db` layout, service-only database access) stays the same.
 
 | Practice                                                                                                                | Where (in a Turso project)          | Upstream                                                                                                                                 |
 | ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

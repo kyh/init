@@ -18,8 +18,7 @@ const noService = {
 
 const noNode = {
   group: ["node:*"],
-  message:
-    "@repo/contract ships to browsers and React Native. Node built-ins belong in @repo/service.",
+  message: "@repo/contract ships inside every client. Node built-ins belong in @repo/service.",
 };
 
 export default defineConfig({

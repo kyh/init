@@ -15,12 +15,13 @@ const BASE_URL = appUrl().replace(/\/$/u, "");
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
 const USAGE = `pnpm e2e --list          the feature map: every flow, its route and its files
-pnpm e2e <flow> [flow...]  drive those flows: the site, desktop, extension or mobile app
+pnpm e2e <flow> [flow...]  drive those flows, each on the surface --list names
 pnpm e2e --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
 Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).
-Desktop, extension and mobile flows build their app first; mobile needs a device adb reaches.`;
+A flow on another surface than the web builds its app first.
+A mobile flow needs a device adb reaches.`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
 

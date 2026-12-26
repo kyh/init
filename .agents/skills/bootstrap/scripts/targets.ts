@@ -18,7 +18,7 @@ export interface Target {
   /** Deleted whole. The first one tells whether the target is still here. */
   readonly paths: readonly string[];
   readonly edits: readonly Edit[];
-  /** What to look for afterwards in prose, which no edit here touches. */
+  /** What to look for afterwards in prose that no edit here removes. */
   readonly mentions: string;
 }
 
@@ -50,7 +50,12 @@ const PAGE_METADATA = "apps/web/src/lib/page-metadata.ts";
 const PAGE_METADATA_TEST = "apps/web/src/lib/page-metadata.test.ts";
 const PERMISSIONS = "packages/permissions/src/permissions.ts";
 const PERMISSIONS_TEST = "packages/permissions/src/permissions.test.ts";
+const PRACTICES_BETTER_AUTH = ".agents/skills/practices-better-auth/SKILL.md";
 const PRACTICES_DEVELOPMENT = ".agents/skills/practices-development/SKILL.md";
+const PRACTICES_NEXTJS = ".agents/skills/practices-nextjs/SKILL.md";
+const PRACTICES_TESTING = ".agents/skills/practices-testing/SKILL.md";
+const PRACTICES_TOOLING = ".agents/skills/practices-tooling/SKILL.md";
+const PRACTICES_UI = ".agents/skills/practices-ui/SKILL.md";
 const RUN = "scripts/e2e/run.ts";
 const SCHEMA = "packages/db/src/drizzle-schema.ts";
 const SCHEMA_AUTH = "packages/db/src/drizzle-schema-auth.ts";
@@ -117,13 +122,16 @@ const footerItem = (page: string) =>
 const statement = (file: string, from: string) => cut(file, from, "\n};\n\n");
 
 /**
- * What each word given to trim.ts removes. Only code and config are here, so the checks pass after
- * a trim. trim.test.ts fails when an edit no longer matches the repo: fix the edit in the same
+ * What each word given to trim.ts removes: its code and config, so the checks pass after a trim,
+ * and the lines of AGENTS.md and the skills that are about it alone. trim-repo.test.ts fails when an edit no longer matches the repo: fix the edit in the same
  * commit. No edit may match text that another target removes, since any set of them can run.
  */
 export const TARGETS = {
   billing: {
     edits: [
+      drop(AGENTS, " · **Billing**: Stripe via `@better-auth/stripe`"),
+      cut(PRACTICES_BETTER_AUTH, "| The organization is the Stripe customer", "\n"),
+      cut(PRACTICES_BETTER_AUTH, "| One organization has one payable checkout", "\n"),
       cut(".env.example", "# Stripe billing", `# STRIPE_PRO_PRICE_ID=""\n\n`),
       cut("turbo.json", `    "STRIPE_SECRET_KEY"`, `"STRIPE_PRO_PRICE_ID",\n`),
       cut("apps/web/package.json", `    "@better-auth/stripe"`, "\n"),
@@ -207,6 +215,10 @@ export const TARGETS = {
   },
   cli: {
     edits: [
+      cut(AGENTS, "| Command (CLI) ", "\n"),
+      cut(AGENTS, "  cli/ ", "\n"),
+      cut(PRACTICES_BETTER_AUTH, "| The command signs in by device authorization", "\n"),
+      drop(PRACTICES_TESTING, "`apps/cli/src/device-sign-in.test.ts`, "),
       cut(AGENTS, "pnpm cli sign-in ", "\n"),
       script("cli"),
       drop(LINT, `"apps/cli/**", `),
@@ -224,11 +236,17 @@ export const TARGETS = {
       cut(RELATIONS, "  deviceCode: {", "\n  },\n"),
       cut(RELATIONS, "    deviceCodes: ", "\n"),
     ],
-    mentions: "apps/cli|init-cli|pnpm cli|command \\(cli|the command\\b|device",
+    mentions: "apps/cli|init-cli|pnpm cli|command \\(cli|device[- ](sign|auth|code)|auth/device",
     paths: ["apps/cli", "apps/web/src/app/(auth)/auth/device", "packages/contract/src/command"],
   },
   desktop: {
     edits: [
+      cut(AGENTS, "- **Desktop**: a flow", "\n"),
+      cut(AGENTS, "| Desktop (Electron) ", "\n"),
+      cut(AGENTS, "  desktop/ ", "\n"),
+      cut(AGENTS, "- **The desktop app releases", "\n"),
+      cut(PRACTICES_DEVELOPMENT, "| Desktop is tested by flows", "\n"),
+      cut(PRACTICES_TOOLING, "| Desktop releases run", "\n"),
       cut(AGENTS, "pnpm -F @repo/desktop package ", "\n"),
       script("dev:desktop"),
       drop(LINT, `"apps/desktop/**", `),
@@ -256,7 +274,7 @@ export const TARGETS = {
       statement(SURFACES, "const openDesktop"),
       cut(SURFACES, `      case "desktop": {`, "\n      }\n\n"),
     ],
-    mentions: "desktop|electron",
+    mentions: "desktop|\\belectron\\b",
     paths: [
       "apps/desktop",
       "apps/web/src/components/desktop-menu-listener.tsx",
@@ -266,6 +284,10 @@ export const TARGETS = {
   },
   docs: {
     edits: [
+      cut("apps/cli/README.md", " How it\nworks is", "→ Command."),
+      drop("apps/desktop/AGENTS.md", " (`apps/web/content/docs/launch/deployment.mdx`)"),
+      drop(AGENTS, " See `apps/web/content/docs/build/queries.mdx` → Rendering and Prefetching."),
+      drop(PRACTICES_UI, " (`apps/web/content/docs/build/mutations.mdx` → Pending States)"),
       swap(
         "apps/web/content/docs/meta.json",
         `"index", "overview", "architecture", "build", "launch", "scale"`,
@@ -307,6 +329,12 @@ export const TARGETS = {
   },
   extension: {
     edits: [
+      cut(AGENTS, "- **Extension**: a flow", "\n"),
+      cut(AGENTS, "| Extension (WXT) ", "\n"),
+      cut(AGENTS, "  extension/ ", "\n"),
+      cut(PRACTICES_DEVELOPMENT, "| The extension is tested by flows", "\n"),
+      drop(PRACTICES_TOOLING, ", `wxt prepare`"),
+      drop(PRACTICES_UI, ", `apps/extension/src/entrypoints/options/settings-machine.ts`"),
       script("dev:extension"),
       drop(LINT, `"apps/extension/**", `),
       drop(LINT, `".wxt", `),
@@ -322,7 +350,7 @@ export const TARGETS = {
       cut(SURFACES, `      case "extension": {`, "\n      }\n\n"),
     ],
     mentions:
-      "apps/extension|dev:extension|chrome|(browser|the|,) extension\\b|extension-popup|\\bwxt\\b",
+      "apps/extension|dev:extension|chrome extension|browser extension|extension-popup|\\bwxt\\b",
     paths: ["apps/extension"],
   },
   init: {
@@ -368,7 +396,7 @@ export const TARGETS = {
       cut(MCP, " Start a project from the template", "in the copy."),
     ],
     mentions:
-      "(^|[^@])kyh|kaiyu|discord\\.gg|OWNER/|example\\.com|starter kit|boilerplate|template|teardown|single-tenant",
+      "(^|[^@])kyh|kaiyu|discord\\.gg|OWNER/|\\w\\.example\\.com|starter kit|starter template|boilerplate|teardown|single-tenant",
     paths: [
       ".agents/skills/single-tenant-sync",
       ".claude/skills/single-tenant-sync",
@@ -380,6 +408,7 @@ export const TARGETS = {
   },
   legal: {
     edits: [
+      cut(AGENTS, "- **The legal pages describe", "\n"),
       cut(AUTH_FORM, "import Link from", "\n"),
       cut(AUTH_FORM, `      <p className="text-muted-foreground text-center text-xs`, "</p>\n"),
       cut(MOBILE_SIGN_IN, "import { openBrowserAsync }", "\n"),
@@ -402,7 +431,7 @@ export const TARGETS = {
       swap(SITE_PAGES_TEST, "the four files", "the two files"),
       drop(SITE_PAGES_TEST, `      "privacy.mdx",\n      "terms.mdx",\n`),
     ],
-    mentions: "\\blegal|privacy|terms of use|terms\\.mdx|trust pages?",
+    mentions: "\\blegal|privacy|terms of use|terms\\.mdx",
     paths: [
       "apps/web/src/app/(legal)",
       "apps/web/content/pages/privacy.mdx",
@@ -412,6 +441,7 @@ export const TARGETS = {
   },
   marketing: {
     edits: [
+      drop(AGENTS, " (see `waitlist-router.ts`)"),
       swap("apps/web/next.config.ts", PREFETCHING, PREFETCHING + HOME_REDIRECT),
       swap(LEGAL_LAYOUT, SHARED_LAYOUT, PLAIN_LAYOUT),
       cut(FLOWS, `      await page.locator("a[href='/auth/login']")`, "\n"),
@@ -460,7 +490,7 @@ export const TARGETS = {
       cut(SCHEMA, "export const waitlist", "\n);\n\n"),
       cut(RELATIONS, "  waitlist: {", "\n  },\n"),
     ],
-    mentions: "marketing|waitlist|home ?page|landing page|trust pages?|site[- ]pages?|about\\.mdx",
+    mentions: "marketing|waitlist|landing page|about\\.mdx",
     paths: [
       "apps/web/src/app/(marketing)",
       "apps/web/content/pages/about.mdx",
@@ -472,6 +502,26 @@ export const TARGETS = {
   },
   mobile: {
     edits: [
+      cut(AGENTS, "- **Mobile**: a flow", "\n"),
+      cut(AGENTS, "| Mobile (Expo) ", "\n"),
+      cut(AGENTS, "  mobile/ ", "\n"),
+      cut(AGENTS, "- **The mobile app releases", "\n"),
+      cut(AGENTS, " everywhere but `apps/mobile`, whose", "extensionless imports"),
+      drop(PRACTICES_BETTER_AUTH, ", `apps/mobile/src/utils/auth.ts`"),
+      cut(
+        PRACTICES_BETTER_AUTH,
+        ", `apps/mobile/src/components/sign-in-form.tsx`",
+        "account-menu.tsx`",
+      ),
+      cut(PRACTICES_BETTER_AUTH, "| The mobile oRPC link", "\n"),
+      cut(PRACTICES_BETTER_AUTH, "| React Native has no `window` events", "\n"),
+      cut(PRACTICES_DEVELOPMENT, "| Mobile is tested by flows", "\n"),
+      cut(PRACTICES_TOOLING, " `apps/mobile` has its own version", "SDK pins."),
+      cut(PRACTICES_TOOLING, "| EAS takes an exact Node version", "\n"),
+      cut(PRACTICES_TOOLING, " but `apps/mobile`, where Metro", "extensionless specifiers"),
+      cut(PRACTICES_TOOLING, "| Mobile releases run", "\n"),
+      cut(PRACTICES_UI, "| The mobile app repeats the web's dark tokens", "\n"),
+      drop(RUN, "\nA mobile flow needs a device adb reaches."),
       cut(AGENTS, "pnpm e2e:android ", "\n"),
       script("dev:mobile"),
       cut("package.json", `,\n    "e2e:android"`, `.ts"`),
@@ -511,7 +561,7 @@ export const TARGETS = {
       drop(SURFACES, "    await Promise.allSettled([uninstallMobile()]);\n\n"),
       swap(SURFACES, "return { close, open, openMobile };", "return { close, open };"),
     ],
-    mentions: "mobile|\\bexpo\\b|android|nativewind|react native|\\beas\\b",
+    mentions: "(?<!apple-)mobile|\\bexpo\\b|android|nativewind|react native|\\beas\\b",
     paths: [
       "apps/mobile",
       "scripts/e2e/adb.ts",
@@ -539,6 +589,7 @@ export const LEFTOVERS: readonly Leftover[] = [
   },
   {
     edits: [
+      drop(AGENTS, ", Vite"),
       cut(".gitignore", "# electron-vite and wxt", "\n\n"),
       cut(SURFACES, "import { execFileSync }", "\n"),
       cut(SURFACES, "import path from", "\n"),
@@ -551,7 +602,13 @@ export const LEFTOVERS: readonly Leftover[] = [
     of: ["desktop", "extension"],
   },
   {
+    edits: [drop(RUN, "\nA flow on another surface than the web builds its app first.")],
+    of: ["desktop", "extension", "mobile"],
+  },
+  {
     edits: [
+      cut(PRACTICES_NEXTJS, "| Prose pages are MDX", "\n"),
+      drop(PRACTICES_UI, ", `apps/web/src/components/site-page-view.tsx`"),
       swap(SOURCE, "defineCollections, defineDocs", "defineDocs"),
       cut(SOURCE, "\nimport { renderSitePageMarkdown }", "\n"),
       cut(SOURCE, "const pages = defineCollections", "});\n\n"),

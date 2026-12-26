@@ -60,9 +60,9 @@ _Done when_ `pnpm bootstrap --status` shows ✓ for every step.
 
 ## 4. Make it theirs
 
-The script has already put the project's name, repository, bundle IDs, seeded email address and README in place, and removed init's own docs from `AGENTS.md`. What is left takes judgment.
+The script has already put the project's name, repository, bundle IDs, seeded email address and README in place, and removed the lines of `AGENTS.md` and the `practices-*` skills that were about init or about what they don't want. What is left takes judgment.
 
-First the **prose**. `--status` prints a command that lists each line still mentioning init, its owner, or what was removed: `AGENTS.md`, the `practices-*` skills, READMEs, page copy. No check catches these, so read every one and fix what is no longer true. Some point at a file that is gone: point them at another example, or drop the pointer.
+First the **prose**. `--status` prints a command that lists each line still mentioning init, its owner, or what was removed, outside tests. Expect a handful, more if they kept a marketing site, legal pages or init's docs. No check catches these, so read every one and fix what is no longer true. Some point at a file that is gone: point them at another example, or drop the pointer.
 
 Then what only the user's answers can fill:
 

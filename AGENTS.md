@@ -109,7 +109,7 @@ Run `pnpm smoke` and `pnpm e2e` one after the other: both mint a sign-in code fo
 
 When calling better-auth from your own Node `fetch`, send an `Origin` header matching the app: Node sends `Sec-Fetch-Mode: cors`, which makes better-auth reject an Origin-less request with a 403 it doesn't log. `curl` sends neither, so it needs no such header.
 
-Evidence — drive the **real** UI (the site, the desktop shell, the extension or the Android app) and keep what it showed:
+Evidence — drive the **real** UI on every surface the change reaches, and keep what it showed:
 
 ```sh
 pnpm e2e --list         # the feature map: each flow, its route and the files behind it
@@ -130,7 +130,9 @@ Don't stop at typecheck/tests — exercise the actual flow and observe the resul
 | Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup`    |
 | Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm e2e mobile-todos`   |
 
-A desktop or extension flow builds its app, then drives it against `pnpm dev:web`: the shell through Playwright's Electron driver, the extension unpacked in Chromium (`scripts/e2e/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) e2e runs Electron as `nobody` through `setpriv`, sandbox on. A mobile flow builds the Android release app and drives it over adb, on any device or emulator adb reaches; `pnpm e2e:android` boots one, in a cloud session too (`apps/mobile/AGENTS.md` → Verifying). iOS needs a Mac and has no harness: say in the PR that it went unchecked.
+- **Desktop**: a flow builds the shell and drives it against `pnpm dev:web` through Playwright's Electron driver (`scripts/e2e/surfaces.ts`). The shell sandboxes every process, which Chromium refuses as root, so under root (a cloud session) e2e runs Electron as `nobody` through `setpriv`, sandbox on.
+- **Extension**: a flow builds it and drives it against `pnpm dev:web`, unpacked in Chromium (`scripts/e2e/surfaces.ts`).
+- **Mobile**: a flow builds the Android release app and drives it over adb, on any device or emulator adb reaches; `pnpm e2e:android` boots one, in a cloud session too (`apps/mobile/AGENTS.md` → Verifying). iOS needs a Mac and has no harness: say in the PR that it went unchecked.
 
 ## Stack
 
@@ -162,7 +164,7 @@ packages/
 
 ### Contract-first API
 
-`@repo/contract` is the single source of truth: each feature has `<f>-schema.ts` (zod inputs and hand-written output shapes; org-scoped inputs extend `organizationInput`) and `<f>-contract.ts` (built on `publicBase` / `protectedBase` / `organizationBase` from `base.ts`), registered in `src/index.ts`. Name a procedure input `<verb><Noun>Input` and any other shape `<noun>Schema`. The contract ships to browsers and React Native, so it imports neither `@repo/db` nor Node built-ins.
+`@repo/contract` is the single source of truth: each feature has `<f>-schema.ts` (zod inputs and hand-written output shapes; org-scoped inputs extend `organizationInput`) and `<f>-contract.ts` (built on `publicBase` / `protectedBase` / `organizationBase` from `base.ts`), registered in `src/index.ts`. Name a procedure input `<verb><Noun>Input` and any other shape `<noun>Schema`. The contract ships inside every client, so it imports neither `@repo/db` nor Node built-ins.
 
 `@repo/service` implements it with `os = implement(contract)` — org-scoped: `const authed = os.<f>.use(requireSession); export const <f>Router = { <proc>: authed.<proc>.use(requireOrganization).handler(...) }`; public procedures implement `os.<f>.<proc>` directly (see `waitlist-router.ts`). Mount in `root-router.ts`; `os.router` fails to compile if a procedure is missing or mistyped. Implementer-level `.use` runs before input validation (anonymous → UNAUTHORIZED); procedure-level `.use` runs after. Feature routers stay plain objects — `os.<f>.router()` re-applies implementer middleware, so it would run twice.
 
@@ -185,7 +187,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 - **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: development, tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
 - **Lint is the rulebook.** `oxlint.config.ts` (ultracite presets plus `repo/*` rules in `scripts/lint/repo-plugin.ts`) enforces the type bans (`any`, `!`, `as`), the package walls, comments, test doubles and sleeps, env reads and the one auth call style; every rule is an error. Fix the code, not the config; a `// oxlint-disable-next-line rule -- why` needs its reason, and an unused one fails. A recurring review finding becomes a rule there, not a sentence here. Make illegal states unrepresentable; a switch that names every case ends `default: return x satisfies never`. Every TypeScript file belongs to a tsconfig, or it lints with `error` types. What the config adds to the presets, and why, is in the `practices-tooling` skill.
 
-- **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. Missing keys (Stripe, Resend) disable a feature, they don't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, which leaves only Claude, where that is set up (`packages/service/src/email/send-email.ts`).
+- **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A missing key disables its feature; it doesn't crash boot. Without `RESEND_API_KEY` mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code, which leaves only Claude, where that is set up (`packages/service/src/email/send-email.ts`).
 - **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it; there are no migration files. `pnpm db:push-remote` prints the plan and waits for a typed `yes`, and agents are denied it. CI proves a second push is a no-op (`push:check`).
 - **Tests use real implementations.** A test sits beside its subject as `*.test.ts`; shared helpers live in `src/test-support/<name>.test-utils.ts`. A database test runs against a real, schema-pushed Postgres: gate its suite with `{ skip: dbSuiteSkip }`, call `resetDatabaseBeforeEach()`, insert rows through Drizzle and assert on what comes back and what is stored. Logic with many paths (a protocol client, a permission table) gets a `fast-check` property test against a model. See the `practices-testing` skill.
 - **Node runs the TypeScript.** Every script and test runs on plain `node` (`node file.ts`, `node --test`): no tsx, no loader, no build step. Syntax must be erasable (no enums, no parameter properties), and imports name the file (`.ts`/`.tsx`; lint enforces it everywhere but `apps/mobile`, whose Metro platform suffixes need extensionless imports).
@@ -194,8 +196,9 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 - **knip is a gate.** An export meant for code yet to be written carries `@public` in its TSDoc.
 - **New releases wait a day** (`minimumReleaseAge`). To take one sooner, list its exact version under `minimumReleaseAgeExclude`.
 - **Actions are locked.** After changing a `uses:`, run `gh actions-lock` and commit `.github/workflows/actions.lock`; CI fails when it is out of step.
-- **Native apps release from the owner's machine.** CI checks and tests only. Desktop: `pnpm -F @repo/desktop package` signs with the local Developer ID. Mobile: `eas build` from `apps/mobile` (the EAS CLI is global, not a dependency) (`apps/web/content/docs/launch/deployment.mdx`).
-- **The trust pages describe what the code does.** `apps/web/content/pages/privacy.mdx` and `terms.mdx` adapt General Legal's templates (about and contact live beside them, as MDX with `title` and `description` frontmatter); change them in the same commit as a product change that makes them untrue (their git history is the policy's version history), and keep the terms' section numbers so cross-references hold.
+- **The desktop app releases from the owner's machine.** CI checks and tests only: `pnpm -F @repo/desktop package` signs with the local Developer ID.
+- **The mobile app releases from the owner's machine.** CI checks and tests only: run `eas build` from `apps/mobile` (the EAS CLI is global, not a dependency).
+- **The legal pages describe what the code does.** `apps/web/content/pages/privacy.mdx` and `terms.mdx` adapt General Legal's templates; change them in the same commit as a product change that makes them untrue (their git history is the policy's version history), and keep the terms' section numbers so cross-references hold.
 
 ## Deleting a trial project
 
@@ -207,13 +210,13 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 pnpm bootstrap        # Make a new project from init, then open Claude or Codex for the rest; --yes provisions DB + .env + schema + seed
 pnpm teardown <folder> # Delete a project that a trial of pnpm bootstrap made, once given its name
 pnpm dev              # Run all apps
-pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
+pnpm dev:web          # Next.js only; the platform matrix has the other apps
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
 pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
-pnpm e2e <flow>     # Drive a feature on the site, desktop, extension or Android app; evidence in .evidence/ (--list, --all)
+pnpm e2e <flow>     # Drive a feature on its real surface; evidence in .evidence/ (--list, --all)
 pnpm e2e:android    # Boot an Android emulator for the mobile flows (installs the SDK parts it lacks)
 pnpm build            # Build all packages
-pnpm typecheck        # tsrs, after turbo's generate (next typegen, wxt prepare)
+pnpm typecheck        # tsrs, after turbo's generate
 pnpm lint             # oxlint (lint:fix to autofix, --type-check to add type errors)
 pnpm format           # oxfmt --check (format:fix to write)
 pnpm test             # node:test; database suites run on TEST_POSTGRES_URL (.env.database, from
@@ -235,11 +238,11 @@ cd packages/ui && pnpm dlx shadcn@latest add <component>
 
 ## Map
 
-- `apps/{web,mobile,extension,desktop,cli}` · `packages/{contract,service,permissions,db,ui}`
+- `apps/*` · `packages/{contract,service,permissions,db,ui}`
 - `.agents/skills/bootstrap` — turns a copy of init into a new project: the script behind `pnpm bootstrap`, and what the agent does after it
 - `.agents/skills/single-tenant-sync` — how the `single-tenant` branch follows `main`
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
-- `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace
+- `AGENTS.md` in a workspace (`packages/ui` has one) — what only matters inside that workspace
 - `apps/web/content/docs` — full docs (served at `/docs`, and as raw markdown per page)
-- `/llms.txt`, `/.well-known/api-catalog`, `/openapi.json`, `/mcp` — machine-readable surfaces · `apps/web/src/lib/agent` — their builders + the trust pages
+- `/llms.txt`, `/.well-known/api-catalog`, `/openapi.json`, `/mcp` — machine-readable surfaces · `apps/web/src/lib/agent` — their builders
 - `packages/service/src/auth/auth.ts` — auth config · `packages/service/src/env.ts` — server env · `packages/db/src/drizzle-schema.ts` — app tables · `packages/service/src/seed.ts` — the seed
