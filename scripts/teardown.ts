@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-import { lacksDeleteScope, listed, readSetup, stacksIn } from "./teardown-plan.ts";
+import { deleteScope, listed, readSetup, stacksIn, withoutGithub } from "./teardown-plan.ts";
 
 const { confirm } = parseArgs({ options: { confirm: { type: "string" } } }).values;
 
@@ -32,7 +32,9 @@ const supabase = (...args: readonly string[]) => [
   ...args,
 ];
 
-const DELETE_SCOPE = "gh auth refresh -h github.com -s delete_repo";
+const ALLOW_DELETE = "gh auth refresh -h github.com -s delete_repo";
+
+const DISALLOW_DELETE = "gh auth refresh -h github.com -r delete_repo";
 
 const lookUp = (repo: string) => output("gh", ["api", "--include", `repos/${repo}`]);
 
@@ -44,6 +46,8 @@ const removeGithub = (repo: string) => {
   }
 
   if (succeeds("gh", ["repo", "delete", repo, "--yes"])) {
+    writeFileSync(at("setup.json"), withoutGithub(read("setup.json") ?? "{}"));
+
     return true;
   }
 
@@ -106,9 +110,11 @@ const main = async () => {
     return confirm === undefined ? 0 : 1;
   }
 
-  if (setup.github !== undefined && lacksDeleteScope(lookUp(setup.github) ?? "")) {
+  const scope = setup.github === undefined ? "unknown" : deleteScope(lookUp(setup.github) ?? "");
+
+  if (scope === "missing") {
     console.log(
-      `Nothing was deleted: your GitHub login may not delete repositories yet. Allow it, then run this again:\n  ${DELETE_SCOPE}`,
+      `Nothing was deleted: your GitHub login may not delete repositories yet. Allow it, then run this again:\n  ${ALLOW_DELETE}`,
     );
 
     return 1;
@@ -125,7 +131,13 @@ const main = async () => {
     return 1;
   }
 
-  console.log("\nDeleted. What is left is yours to remove, from the list above.");
+  console.log("\nDone. What is left is yours to remove, from the list above.");
+
+  if (scope === "granted") {
+    console.log(
+      `\nYour GitHub login may still delete repositories. If you allowed that only for this, take it back:\n  ${DISALLOW_DELETE}`,
+    );
+  }
 
   return 0;
 };

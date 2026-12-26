@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { lacksDeleteScope, listed, readSetup, stacksIn } from "./teardown-plan.ts";
+import { deleteScope, listed, readSetup, stacksIn, withoutGithub } from "./teardown-plan.ts";
 
 const PACKAGE = `{ "name": "acme", "private": true }`;
 
@@ -44,12 +44,20 @@ describe(stacksIn.name, () => {
   });
 });
 
-describe(lacksDeleteScope.name, () => {
-  it("is true only for a login whose scopes GitHub names, without that one", () => {
-    assert.equal(lacksDeleteScope(answer("X-Oauth-Scopes: gist, repo, workflow")), true);
-    assert.equal(lacksDeleteScope(answer("X-Oauth-Scopes: delete_repo, repo")), false);
-    assert.equal(lacksDeleteScope(answer("X-Oauth-Scopes: ")), false);
-    assert.equal(lacksDeleteScope(answer("Server: github.com")), false);
+describe(deleteScope.name, () => {
+  it("knows only what the scopes GitHub names say", () => {
+    assert.equal(deleteScope(answer("X-Oauth-Scopes: gist, repo, workflow")), "missing");
+    assert.equal(deleteScope(answer("X-Oauth-Scopes: delete_repo, repo")), "granted");
+    assert.equal(deleteScope(answer("X-Oauth-Scopes: ")), "unknown");
+    assert.equal(deleteScope(answer("Server: github.com")), "unknown");
+  });
+});
+
+describe(withoutGithub.name, () => {
+  it("forgets the repository and keeps what only the user can remove", () => {
+    const after = withoutGithub(JSON.stringify({ byHand: [project], github: "kai/acme" }));
+
+    assert.deepEqual(readSetup(PACKAGE, after), { byHand: [project], name: "acme" });
   });
 });
 

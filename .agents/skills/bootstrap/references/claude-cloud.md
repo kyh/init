@@ -16,7 +16,7 @@ Otherwise make one, named after the project. What it needs is what that section 
 Make it in the first of these ways that works here:
 
 1. **You have a tool that creates an environment**: you are in a cloud session. Run the setup lines here first, then propose the environment. The user approves it on a card.
-2. **You are on the user's computer, with the `claude` command signed in**: start a cloud session from the project's folder with `claude --cloud "<task>"`. The task: run those setup lines, propose an environment with them under the name you chose, and stop. It prints a link; the user opens it and approves the card. If your permissions stop you from starting it, give the user the command to run. The session is only a messenger, so record it as well, to be deleted.
+2. **You are on the user's computer, with the `claude` command signed in**: start a cloud session from the project's folder with `claude --cloud "<task>"`. The task: run those setup lines, propose an environment with them under the name you chose, and stop. It prints a link; the user opens it and approves the card. If your permissions stop you from starting it, give the user the command to run. The session is only a messenger: tell the user they can delete it afterwards.
 3. **Neither**: give the user the four settings, filled in and ready to paste, and https://claude.ai/code, where the environment menu under the message box has **New environment**.
 
 Then put the environment's name in `AGENTS.md`, where init names its owner's, and rewrite the rest of that section to match.

@@ -24,11 +24,22 @@ export const readSetup = (packageJson: string, setupJson: string | undefined) =>
   ...setupSchema.parse(JSON.parse(setupJson ?? "{}")),
 });
 
-/** Whether GitHub's answer, headers included, shows a login that may not delete repositories. */
-export const lacksDeleteScope = (response: string) => {
+/** setup.json once its repository is deleted, so that the next list no longer names it. */
+export const withoutGithub = (setupJson: string) => {
+  const { byHand } = setupSchema.parse(JSON.parse(setupJson));
+
+  return `${JSON.stringify({ byHand }, null, 2)}\n`;
+};
+
+/** Whether the login behind GitHub's answer, headers included, may delete repositories. */
+export const deleteScope = (response: string) => {
   const scopes = /^x-oauth-scopes:(?<scopes>.*)$/imu.exec(response)?.groups?.scopes?.trim() ?? "";
 
-  return scopes !== "" && !scopes.split(/,\s*/u).includes("delete_repo");
+  if (scopes === "") {
+    return "unknown";
+  }
+
+  return scopes.split(/,\s*/u).includes("delete_repo") ? "granted" : "missing";
 };
 
 type Setup = ReturnType<typeof readSetup>;
@@ -61,6 +72,7 @@ export const listed = (
 
   const left = [
     ...byHand.map((item) => `  ${item.name}\n    ${item.url}\n    ${item.remove}`),
+    "  Cloud sessions you started on it, if any\n    https://claude.ai/code\n    Delete each one from the list there",
     `  This folder, once you no longer need the code\n    rm -rf '${folder}'`,
   ];
 
