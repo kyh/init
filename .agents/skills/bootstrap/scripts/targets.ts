@@ -238,4 +238,5 @@ export const LEFTOVERS: readonly Leftover[] = [
     ],
     of: ["desktop", "extension"],
   },
+  { edits: [cut(FLOWS, "import { z }", "\n")], of: ["cli", "desktop"] },
 ];
