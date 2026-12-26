@@ -5,7 +5,7 @@ import path from "node:path";
 import { answersFrom, unwanted } from "./answers.ts";
 import type { Answers } from "./answers.ts";
 import type { Progress, StepName } from "./progress.ts";
-import { readmeOf, renamed } from "./rename.ts";
+import { docsHomeOf, readmeOf, renamed } from "./rename.ts";
 import { git, output, pnpm, ROOT, run } from "./shell.ts";
 import { isTarget } from "./trim-repo.ts";
 
@@ -92,6 +92,13 @@ const rename = (answers: Answers) => {
   }
 
   writeFileSync(at("README.md"), readmeOf(answers));
+
+  if (!existsSync(at("apps/web/content/docs/overview"))) {
+    writeFileSync(
+      at("apps/web/content/docs/index.mdx"),
+      docsHomeOf(answers, new Date().toISOString().slice(0, 10)),
+    );
+  }
 };
 
 const trim = (targets: readonly string[], stdout: "ignore" | "inherit" = "ignore") => {

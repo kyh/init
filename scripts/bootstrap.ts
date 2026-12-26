@@ -4,7 +4,11 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-parseArgs({ options: { yes: { type: "boolean" } } });
+const USAGE = `pnpm bootstrap --yes  Set up this checkout: .env, local database, schema and seeded login`;
+
+const { help } = parseArgs({
+  options: { help: { type: "boolean" }, yes: { type: "boolean" } },
+}).values;
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
 
@@ -125,4 +129,8 @@ const provision = () => {
   console.log(`  Agents: read ${CYAN}AGENTS.md${RESET}\n`);
 };
 
-provision();
+if (help === true) {
+  console.log(USAGE);
+} else {
+  provision();
+}

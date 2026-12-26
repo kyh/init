@@ -66,19 +66,18 @@ First the **prose**. `--status` prints a command that lists each line still ment
 
 Then what only the user's answers can fill:
 
-- **`apps/web/src/lib/site-config.ts`** still names init's owner: author, contact address and social links. So do the site's footer and `apps/web/src/lib/agent/structured-data.ts`.
+- **`apps/web/src/lib/site-config.ts`** still names init's owner: author, contact address and social links. So does the site's footer. If they kept the legal pages, put the new contact address in `privacy.mdx` and `terms.mdx` too: a test keeps them equal.
 - **`<name>.example.com`** stands in for the production address, in the desktop and mobile apps, the CLI and the legal pages. Put in the real one once they have it.
 - **`OWNER/<name>`** stands in for the repository, if they chose to have none.
 - **Icons and share images** show init's rocket: `apps/web/public`, `apps/*/assets`, and the text in `site-config.ts` that describes them.
 - **The quote beside the sign-in form**, in `apps/web/src/app/(auth)/layout.tsx`, is Lorem Ipsum. Write a line about the product, or remove the panel.
 - **Links to a private repository** are dead for everyone else. Remove them, and have the contact page offer the email address alone.
-- **`AGENTS.md`** opens by describing a starter kit. Say what this product is.
 
 Keep `LICENSE`: MIT requires init's notice to stay. `@kyh/tsconfig` is a published package, so it stays too.
 
 If they kept the marketing site, its pages sell init: rewrite them from the user's sentence. `site-pages.test.ts` pins some of the wording, so change it along with a page.
 
-If they kept the legal pages, `privacy.mdx` and `terms.mdx` speak for init's owner. Leave them to the user, and tell them that both must be replaced before launch. `legal-pages.test.ts` pins their headings, links and dates, and needs the same change then. If they removed them, tell the user that they need both before anyone outside their own team signs up.
+If they kept the legal pages, `privacy.mdx` and `terms.mdx` speak for init's owner. Leave the rest of them to the user, and tell them that both must be replaced before launch. `legal-pages.test.ts` pins their headings, links and dates, and needs the same change then. If they removed them, tell the user that they need both before anyone outside their own team signs up.
 
 If everyone should see the same rows in a single-tenant project, leave the person out of the `where` clauses, and keep `userId` only to say who made a row. Then ask who may sign up, because today anyone can.
 
@@ -86,7 +85,7 @@ _Done when_ every remaining match is one you can name a reason for.
 
 ## 5. Prove it runs
 
-Run each gate `AGENTS.md` describes, on the project as it now is: `verify`, a production build, then `smoke` and every `e2e` flow this machine can drive against the dev server. Run them one after the other: a build and `verify` at once overwrite each other's types.
+Run each gate `AGENTS.md` describes, on the project as it now is: `verify`, a production build, then `smoke` and every `e2e` flow this machine can drive against the dev server. Run them one after the other: a build and `verify` at once overwrite each other's types. `e2e` drives the Chromium that this version of `playwright-core` expects: if it isn't installed, set `E2E_CHROMIUM` to another, or ask before you run `pnpm exec playwright-core install chromium`.
 
 _Done when_ all of them pass. Show the user a screenshot of their app from `.evidence/`.
 

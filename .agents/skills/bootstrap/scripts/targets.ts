@@ -207,6 +207,7 @@ export const TARGETS = {
   },
   cli: {
     edits: [
+      cut(AGENTS, "pnpm cli sign-in ", "\n"),
       script("cli"),
       drop(LINT, `"apps/cli/**", `),
       flow("device-approve"),
@@ -228,6 +229,7 @@ export const TARGETS = {
   },
   desktop: {
     edits: [
+      cut(AGENTS, "pnpm -F @repo/desktop package ", "\n"),
       script("dev:desktop"),
       drop(LINT, `"apps/desktop/**", `),
       drop(WORKSPACE, "  electron-winstaller: false\n"),
@@ -373,7 +375,6 @@ export const TARGETS = {
       ".agents/skills/bootstrap/scripts/teardown.ts",
       ".agents/skills/bootstrap/scripts/teardown-plan.ts",
       ".agents/skills/bootstrap/scripts/teardown-plan.test.ts",
-      "README.md",
       "apps/web/vercel.json",
     ],
   },
@@ -459,7 +460,7 @@ export const TARGETS = {
       cut(SCHEMA, "export const waitlist", "\n);\n\n"),
       cut(RELATIONS, "  waitlist: {", "\n  },\n"),
     ],
-    mentions: "marketing|waitlist|home ?page|landing page|trust pages?|site[- ]?pages?|about\\.mdx",
+    mentions: "marketing|waitlist|home ?page|landing page|trust pages?|site[- ]pages?|about\\.mdx",
     paths: [
       "apps/web/src/app/(marketing)",
       "apps/web/content/pages/about.mdx",
@@ -471,6 +472,7 @@ export const TARGETS = {
   },
   mobile: {
     edits: [
+      cut(AGENTS, "pnpm e2e:android ", "\n"),
       script("dev:mobile"),
       cut("package.json", `,\n    "e2e:android"`, `.ts"`),
       cut(WORKSPACE, "catalogs:\n", "\n\n"),

@@ -7,7 +7,16 @@ const APP_LINES: Record<Answers["apps"][number], string> = {
   mobile: "- `apps/mobile`: an Expo app for iOS and Android (`pnpm dev:mobile`)",
 };
 
-type Identity = Pick<Answers, "about" | "github" | "name">;
+const PLATFORMS = {
+  cli: undefined,
+  desktop: "desktop (Electron)",
+  extension: "extension (WXT)",
+  mobile: "mobile (Expo)",
+};
+
+const ALL_PLATFORMS = "web (Next.js), mobile (Expo), extension (WXT), and desktop (Electron)";
+
+type Identity = Pick<Answers, "about" | "apps" | "github" | "name">;
 
 /** `my-app` as people read it: My App. */
 export const titleOf = (name: string) =>
@@ -22,12 +31,16 @@ const quoted = (text: string) => JSON.stringify(text);
 
 const STARTER = " is an agent-first, multi-platform TypeScript starter: one typed stack";
 
-const replacementsFor = ({ about, github, name }: Identity) => {
+const platformsOf = (apps: Answers["apps"]) =>
+  ["web (Next.js)", ...apps.flatMap((app) => PLATFORMS[app] ?? [])].join(", ");
+
+const replacementsFor = ({ about, apps, github, name }: Identity) => {
   const title = titleOf(name);
   const bundle = `com.${name.replaceAll("-", "")}`;
 
   return [
     [STARTER, `: ${about.replace(/\.$/u, "")}. One typed stack`],
+    [ALL_PLATFORMS, platformsOf(apps)],
     [`"An AI native starter kit to build, launch, and scale your next project."`, quoted(about)],
     [/"Chrome extension for Init - [^"]+"/gu, quoted(about)],
     ["Init - AI Starter Kit", title],
@@ -83,4 +96,15 @@ Sign in as \`dev@${name}.local\` with the code that \`pnpm sign-in-code\` prints
 ${apps.map((app) => `${APP_LINES[app]}\n`).join("")}- \`packages\`: the API contract and its implementation, the database schema, and the shared UI
 
 [\`AGENTS.md\`](./AGENTS.md) has the rest: every command, how the code is laid out, and how to check a change. It is written for coding agents, and people can read it too.
+`;
+
+/** The docs home for a project that kept none of init's pages, whose links would be dead. */
+export const docsHomeOf = ({ about, name }: Answers, today: string) =>
+  `---
+title: ${quoted(`${titleOf(name)} Docs`)}
+description: ${quoted(about)}
+modified: ${today}
+---
+
+Nothing is written here yet. Each \`.mdx\` file in \`apps/web/content/docs\` becomes a page.
 `;
