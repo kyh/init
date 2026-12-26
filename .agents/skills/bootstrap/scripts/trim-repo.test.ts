@@ -23,6 +23,8 @@ const NAMES: readonly TargetName[] = [
   "cli",
   "desktop",
   "extension",
+  "init",
+  "legal",
   "marketing",
   "mobile",
 ];
@@ -69,6 +71,27 @@ describe(trimRepo.name, { skip }, () => {
       second.get(surfaces),
       trimRepo(["desktop", "extension"], read).files.get(surfaces),
     );
+  });
+});
+
+describe("legal and marketing", { skip }, () => {
+  const [sitePages, legalLayout] = [
+    "apps/web/src/components/site-page-view.tsx",
+    "apps/web/src/app/(legal)/layout.tsx",
+  ];
+
+  it("keep what they share until both are gone, in one run or two", () => {
+    assert.ok(!trimRepo(["legal"], read).paths.includes(sitePages));
+    assert.ok(!trimRepo(["marketing"], read).paths.includes(sitePages));
+    assert.ok(trimRepo(["legal", "marketing"], read).paths.includes(sitePages));
+    assert.ok(trimRepo(["marketing"], read, ["legal"]).paths.includes(sitePages));
+  });
+
+  it("leave the legal pages a layout of their own without the marketing site", () => {
+    const layout = trimRepo(["marketing"], read).files.get(legalLayout) ?? "";
+
+    assert.match(layout, /props\.children/u);
+    assert.doesNotMatch(layout, /marketing/iu);
   });
 });
 

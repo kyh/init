@@ -160,3 +160,26 @@ jobs:
       - name: Server logs
         if: failure()
         run: cat /tmp/web.log || true
+
+  # Makes a project the way `pnpm bootstrap` does, without everything it can do without, and runs
+  # that project's own `pnpm verify`. The tenancy is this branch's, so it tests this commit's files.
+  bootstrap:
+    runs-on: ubuntu-latest
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/setup@v3.2.0
+        with:
+          cache: true
+
+      - name: Make a project
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.com
+          pnpm bootstrap --name acme --about "A project made in CI" --apps none --billing no \
+            --marketing no --legal no --github none \
+            --tenancy "$([ -d packages/contract/src/organization ] && echo multi || echo single)"

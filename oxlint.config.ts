@@ -24,7 +24,7 @@ const noNode = {
 
 export default defineConfig({
   extends: [core, react, antiSlop, landmines],
-  jsPlugins: [...landmines.jsPlugins, "./scripts/lint/init-plugin.ts"],
+  jsPlugins: [...landmines.jsPlugins, "./scripts/lint/repo-plugin.ts"],
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
   ignorePatterns: [...core.ignorePatterns, ".wxt", ".source", ".claude", ".codex"],
   overrides: [
@@ -47,7 +47,7 @@ export default defineConfig({
     },
     {
       files: ["packages/db/src/**"],
-      rules: { "init/rls-tables": "error" },
+      rules: { "repo/rls-tables": "error" },
     },
     {
       files: ["packages/contract/**"],
@@ -71,8 +71,8 @@ export default defineConfig({
   rules: {
     "anti-slop/require-safety-comment-for-type-assertion": "off",
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
-    "init/no-auth-fetch-options": "error",
-    "init/no-server-actions": "error",
+    "repo/no-auth-fetch-options": "error",
+    "repo/no-server-actions": "error",
     "node/no-process-env": "error",
     "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
     "typescript/no-floating-promises": [

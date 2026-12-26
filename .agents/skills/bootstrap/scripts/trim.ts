@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { TARGETS } from "./targets.ts";
 import type { TargetName } from "./targets.ts";
-import { pruneCatalog, trimRepo } from "./trim-repo.ts";
+import { isTarget, pruneCatalog, trimRepo } from "./trim-repo.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 
@@ -14,8 +14,6 @@ Removes each target's folders and every trace of it in code and config, then lis
 places that still mention it. Targets: ${Object.keys(TARGETS).join(", ")}.`;
 
 const WORKSPACE = "pnpm-workspace.yaml";
-
-const isTarget = (name: string): name is TargetName => Object.hasOwn(TARGETS, name);
 
 const isHere = (name: TargetName) =>
   TARGETS[name].paths.some((target) => existsSync(path.join(ROOT, target)));

@@ -10,6 +10,6 @@ One thing: a **cloud environment**, the prepared machine that Codex Cloud tasks 
 4. Secrets: none. Local development needs no keys.
 5. A reminder to publish: a saved environment that isn't published can't be picked for new tasks.
 
-Once it exists, record it in `setup.json`: it is managed under **Settings** > **Codex Cloud** > **Environments**. Then rewrite the Cloud sessions section of `AGENTS.md`, which describes init's owner's Claude environment.
+Once it exists, it is managed under **Settings** > **Codex Cloud** > **Environments**. Rewrite the Cloud sessions section of `AGENTS.md`, which describes init's owner's Claude environment.
 
 _Done when_ the user has the link and the message to paste.

@@ -4,7 +4,7 @@ Two things, in this order: a **cloud environment**, the machine that sessions ru
 
 ## The environment
 
-**One the user already has may do.** `AGENTS.md`, under Cloud sessions, names the environment init's owner uses for every repository. If this user has that one, or another that sets up what is listed there, reuse it: there is nothing to create, and nothing to record in `setup.json`. Ask, unless you have a tool that lists them.
+**One the user already has may do.** `AGENTS.md`, under Cloud sessions, names the environment init's owner uses for every repository. If this user has that one, or another that sets up what is listed there, reuse it: there is nothing to create. Ask, unless you have a tool that lists them.
 
 Otherwise make one, named after the project. What it needs is what that section says the setup script does, less the parts this project has no use for:
 
@@ -21,8 +21,6 @@ Make it in the first of these ways that works here:
 
 Then put the environment's name in `AGENTS.md`, where init names its owner's, and rewrite the rest of that section to match.
 
-An environment can be archived but not deleted: open it from the same menu, then **Archive environment**. Say that in its `setup.json` entry.
-
 _Done when_ the environment exists and `AGENTS.md` names it, or the user has everything to paste.
 
 ## The project
@@ -30,8 +28,8 @@ _Done when_ the environment exists and `AGENTS.md` names it, or the user has eve
 **You can't create a Claude project; only the user can.** Say so, and hand them each field filled in:
 
 1. Open https://claude.ai/code/projects/browse and choose **New project**.
-2. Name: the project's name. Goal: their sentence from step 2, plus the first thing they want built. Repository: the one you pushed.
+2. Name: the project's name. Goal: their sentence on what it does, plus the first thing they want built. Repository: the one you pushed.
 3. In the project's settings, choose the environment from above, and for its instructions paste one line: read `AGENTS.md`, and run `pnpm bootstrap --yes` before running the app or the database tests.
-4. Send you the project's address, for `setup.json`. **Delete**, in the project's menu in the sidebar, removes it with its threads, files and memory.
+4. Send you the project's address, for the list you end with.
 
-_Done when_ the project is in `setup.json`, or the user has the link and all the values in one message.
+_Done when_ you have its address, or the user has the link and all the values in one message.
