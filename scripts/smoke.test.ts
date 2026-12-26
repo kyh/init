@@ -82,6 +82,8 @@ const decodeEntities = (html: string) =>
     (entity) => HTML_ENTITIES.get(entity) ?? entity,
   );
 
+const compileRoute = async (path: string) => await fetch(url(path));
+
 describe(`smoke → ${BASE_URL}`, () => {
   before(
     async () => {
@@ -128,6 +130,7 @@ describe(`smoke → ${BASE_URL}`, () => {
     let failed: readonly string[] = [];
 
     before(async () => {
+      await compileRoute("/mcp");
       failed = await mcpConformance(url("/mcp"));
     });
 
