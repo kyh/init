@@ -400,6 +400,7 @@ export const TARGETS = {
     paths: [
       ".agents/skills/single-tenant-sync",
       ".claude/skills/single-tenant-sync",
+      ".github/workflows/single-tenant-sync.yml",
       ".agents/skills/bootstrap/scripts/teardown.ts",
       ".agents/skills/bootstrap/scripts/teardown-plan.ts",
       ".agents/skills/bootstrap/scripts/teardown-plan.test.ts",
