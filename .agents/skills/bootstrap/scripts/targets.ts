@@ -274,7 +274,7 @@ export const TARGETS = {
       statement(SURFACES, "const openDesktop"),
       cut(SURFACES, `      case "desktop": {`, "\n      }\n\n"),
     ],
-    mentions: "desktop|electron",
+    mentions: "desktop|\\belectron\\b",
     paths: [
       "apps/desktop",
       "apps/web/src/components/desktop-menu-listener.tsx",
@@ -284,6 +284,8 @@ export const TARGETS = {
   },
   docs: {
     edits: [
+      cut("apps/cli/README.md", " How it\nworks is", "→ Command."),
+      drop("apps/desktop/AGENTS.md", " (`apps/web/content/docs/launch/deployment.mdx`)"),
       drop(AGENTS, " See `apps/web/content/docs/build/queries.mdx` → Rendering and Prefetching."),
       drop(PRACTICES_UI, " (`apps/web/content/docs/build/mutations.mdx` → Pending States)"),
       swap(
