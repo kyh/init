@@ -434,8 +434,8 @@ export const FLOWS = {
       `${DASHBOARD}/(home)/page.tsx`,
       `${DASHBOARD}/members/page.tsx`,
     ],
-    route: "/dashboard/<slug>/billing",
-    run: async ({ baseUrl, page, slug }) => {
+    route: "/dashboard/account",
+    run: async ({ baseUrl, page }) => {
       const open = async (link: string, text: string) => {
         await page.getByRole("link", { exact: true, name: link }).click();
         await page
@@ -446,7 +446,7 @@ export const FLOWS = {
           .waitFor({ timeout: SEEN_WITHIN_MS });
       };
 
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/billing`);
+      await openHydrated(page, `${baseUrl}/dashboard/account`);
       await open("Members", SEEDED_EMAIL);
       await open("Todos", SEEDED_TODO);
       await page.context().setOffline(true);

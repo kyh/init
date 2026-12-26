@@ -11,7 +11,22 @@ const ROOT = path.resolve(import.meta.dirname, "../../../..");
 
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf-8");
 
-const NAMES: readonly TargetName[] = ["bootstrap", "cli", "desktop", "docs", "extension", "mobile"];
+const readWithoutCliOrMarketing = (file: string) => {
+  assert.ok(!file.startsWith("apps/cli/") && !file.includes("(marketing)"), `${file} is gone`);
+
+  return read(file);
+};
+
+const NAMES: readonly TargetName[] = [
+  "billing",
+  "bootstrap",
+  "cli",
+  "desktop",
+  "docs",
+  "extension",
+  "marketing",
+  "mobile",
+];
 
 const skip = read("package.json").includes(`"name": "init"`) ? false : "a project made from init";
 
@@ -38,6 +53,10 @@ describe(trimRepo.name, { skip }, () => {
         set.join(" "),
       );
     }
+  });
+
+  it("skips files that went with a target removed earlier", () => {
+    assert.ok(trimRepo(["docs"], readWithoutCliOrMarketing, ["cli", "marketing"]).files.size > 0);
   });
 
   it("removes shared code with the last target that uses it, in one run or two", () => {
