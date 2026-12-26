@@ -80,7 +80,8 @@ init/
 │   ├── web/           # Next.js web app (these docs live here)
 │   ├── mobile/        # Expo mobile app
 │   ├── extension/     # Chrome extension (WXT)
-│   └── desktop/       # Electron desktop app
+│   ├── desktop/       # Electron desktop app
+│   └── cli/           # The init-cli command
 ├── packages/
 │   ├── permissions/   # Client-safe auth helpers: role permissions, slugify
 │   ├── contract/      # oRPC contract shared by server and clients
@@ -97,6 +98,7 @@ init/
 - `pnpm dev` - All apps
 - `pnpm dev:web` / `pnpm dev:mobile` / `pnpm dev:extension` - One app
 - `pnpm dev:desktop` - The desktop shell, with the web app it opens
+- `pnpm cli` - The command, against `pnpm dev:web`
 
 ### Database
 

@@ -20,7 +20,7 @@ elsewhere in this repo wins.
 
 ## Starting a new project from init
 
-Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. You ask what the user wants, `pnpm bootstrap <flags>` makes the project (picks the version, removes the rest, renames what is left, provisions, verifies, creates the GitHub repo), and you do the rest: copy, the cloud environment and the Claude project. A finished project keeps nothing of init but its code: no remote, no history, no bootstrap skill. The multi-tenant version is `main` and the single-tenant one is the `single-tenant` branch: change `main`, and an agent merges it into the branch (`.agents/skills/single-tenant-sync/SKILL.md`). The rest of this file is for working in a project that is already set up.
+Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. You ask what the user wants, `pnpm bootstrap <flags>` makes the project (picks the version, removes the rest, renames what is left, provisions, verifies, creates the GitHub repo), and you do the rest: copy, the cloud environment and the Claude project. A finished project keeps nothing of init but its code: no remote, no history, no bootstrap skill. The multi-tenant version is `main` and the single-tenant one is the `single-tenant` branch: change `main` only. Each push there starts an agent that merges it into the branch (`.github/workflows/single-tenant-sync.yml`, `.agents/skills/single-tenant-sync/SKILL.md`). The rest of this file is for working in a project that is already set up.
 
 ## Quickstart (headless)
 
@@ -213,8 +213,8 @@ pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only; the platform matrix has the other apps
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
 pnpm smoke            # Drive a running app end-to-end (runtime CI gate)
-pnpm e2e <flow>     # Drive a feature on its real surface; evidence in .evidence/ (--list, --all)
-pnpm e2e:android    # Boot an Android emulator for the mobile flows (installs the SDK parts it lacks)
+pnpm e2e <flow>       # Drive a feature on its real surface; evidence in .evidence/ (--list, --all)
+pnpm e2e:android      # Boot an Android emulator for the mobile flows (installs the SDK parts it lacks)
 pnpm build            # Build all packages
 pnpm typecheck        # tsrs, after turbo's generate
 pnpm lint             # oxlint (lint:fix to autofix, --type-check to add type errors)

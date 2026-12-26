@@ -1,7 +1,7 @@
 ---
 title: "Folder Structure"
 description: "The Turborepo layout: the apps, shared packages, and the rule that packages never depend on apps"
-modified: 2026-12-21
+modified: 2026-12-26
 ---
 
 Init is a Turborepo monorepo with clear separation between applications and shared packages. Apps consume packages; packages never depend on apps.
@@ -23,6 +23,7 @@ init/
 │   ├── db/                # Drizzle schema + local Supabase config
 │   └── ui/                # Shared React components
 ├── scripts/               # bootstrap, smoke, e2e, the repo/* lint plugin
+├── .agents/skills/        # practices-* (the upstream guide behind each convention), bootstrap
 ├── package.json           # Root workspace scripts
 ├── turbo.json             # Turborepo pipeline + env
 └── pnpm-workspace.yaml    # Workspaces + version catalog
@@ -75,7 +76,8 @@ Expo + React Native with NativeWind:
 ```
 apps/mobile/
 ├── src/
-│   ├── app/               # Expo Router (_layout.tsx, index.tsx)
+│   ├── app/               # Expo Router (_layout.tsx, index.tsx, sign-in.tsx)
+│   ├── components/        # the app's own primitives and screens' parts, matching the web's
 │   ├── utils/             # auth (SecureStore), api (oRPC), base-url
 │   └── styles.css
 ├── app.config.ts
@@ -142,11 +144,12 @@ The API's single source of truth - what each procedure accepts, returns, and can
 
 ```
 packages/contract/src/
+├── account/               # The signed-in user, as clients may see it
 ├── organization/          # organization-contract.ts, organization-schema.ts
 ├── todo/                  # Example CRUD contract
 ├── waitlist/              # Waitlist contract
 ├── command/               # The command's client ID and device path
-├── client/                # Client helpers (query retry)
+├── client/                # Client helpers (query retry, error logging)
 ├── base.ts                # publicBase, protectedBase, organizationBase
 └── index.ts               # Exports: contract, ContractClient, RouterInputs/Outputs
 ```
@@ -159,6 +162,7 @@ oRPC implementation of the contract, plus better-auth config:
 
 ```
 packages/service/src/
+├── account/               # account-router.ts and its test
 ├── auth/                  # auth.ts (better-auth) and its helpers
 ├── organization/          # organization-router.ts and its test
 ├── email/                 # send-email.ts: Resend, or the log when unset
@@ -179,6 +183,8 @@ Client-safe auth helpers, imported by the server and by web and mobile clients a
 ```
 packages/permissions/src/
 ├── permissions.ts         # better-auth access control: ac, roles, hasPermission, ROLES, roleSchema
+├── auth-failure.ts        # authFailureOf: the server's words behind a failed auth call
+├── sign-in-code.ts        # what both sign-in forms share: code length, error messages
 └── slug.ts                # slugify, FALLBACK_ORGANIZATION_SLUG
 ```
 

@@ -1,7 +1,7 @@
 ---
 title: "API"
 description: "How Init's contract-first oRPC API is structured, shared by every client, and extended"
-modified: 2026-12-22
+modified: 2026-12-26
 ---
 
 Init uses oRPC for end-to-end typesafe APIs shared by the web app, the mobile app and the command. This guide says how the API is structured, where each piece lives and how to extend it. The files it names are the source for exactly what they do; [oRPC's docs](https://orpc.dev/docs/getting-started) are the source for how oRPC works.
@@ -14,7 +14,7 @@ Its [comparison page](https://orpc.dev/docs/comparison) lists what it does over 
 
 ## API Structure
 
-The API is contract-first. `packages/contract/` declares every procedure - input, output, errors, OpenAPI metadata - and is the single source of truth. `packages/service/` implements that contract on the server. Clients type their RPC calls against the contract, so the client stays free of server code (better-auth, Drizzle client, handlers). The one exception is the better-auth access-control roles (`@repo/permissions`), which web and mobile still import for permission checks:
+The API is contract-first. `packages/contract/` declares every procedure - input, output, errors, OpenAPI metadata - and is the single source of truth. `packages/service/` implements that contract on the server. Clients type their RPC calls against the contract, so the client stays free of server code (better-auth, Drizzle client, handlers). What they share besides the contract is `@repo/permissions`: the better-auth roles that both auth clients are created with and web checks permissions against, and the sign-in helpers web and mobile share.
 
 See [Folder Structure](/docs/architecture/folder-structure) for both packages' layout.
 
@@ -50,7 +50,7 @@ The contract only declares `UNAUTHORIZED`; the implementation enforces it. `requ
 
 Handlers get `context.organization` and `context.membership`, and should still scope their queries by `context.organization.id`.
 
-Middleware `.use()`d on a procedure runs after input validation, so the input is known to name one organization. Each contract declares its whole input, so org-scoped input schemas extend `organizationInput`, and `requireOrganization` only type-checks on procedures whose input carries them:
+Middleware `.use()`d on a procedure runs after input validation, so the input is known to name one organization. Each contract declares its whole input, so org-scoped input schemas extend `organizationInput`, and `requireOrganization` only type-checks on procedures whose input carries them.
 
 `packages/service/src/todo/todo-router.ts` shows the shape: `const authed = os.todo.use(requireSession)`, then `authed.<proc>.use(requireOrganization).handler(...)` per procedure.
 
@@ -115,7 +115,7 @@ type CreateTodoInput = RouterInputs["todo"]["create"];
 
 ### Cross-Platform
 
-The same router serves web and mobile, and both clients are `ContractClient`s. Web hits `/api/orpc` (see `apps/web/src/app/api/orpc/[[...rest]]/route.ts`); mobile points its client at the deployed URL (`apps/mobile/src/utils/api.ts`).
+The same router serves web, mobile and the command. Web and mobile are typed `ContractClient`s; the command builds its subcommands from the contract itself (`apps/cli/src/command-tools.ts`). Web hits `/api/orpc` (see `apps/web/src/app/api/orpc/[[...rest]]/route.ts`); mobile points its client at the deployed URL (`apps/mobile/src/utils/api.ts`), and the command sends its bearer token (`apps/cli/src/api-link.ts`).
 
 ## Input Validation
 
@@ -243,6 +243,7 @@ Register it in `packages/contract/src/index.ts`:
 
 ```typescript
 export const contract = {
+  account: accountContract,
   organization: organizationContract,
   post: postContract, // Add here
   todo: todoContract,
@@ -282,6 +283,7 @@ export const postRouter = {
 ```typescript
 // packages/service/src/root-router.ts
 export const appRouter = os.router({
+  account: accountRouter,
   organization: organizationRouter,
   post: postRouter, // Add here
   todo: todoRouter,
