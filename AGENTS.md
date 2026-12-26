@@ -20,7 +20,7 @@ elsewhere in this repo wins.
 
 ## Starting a new project from init
 
-Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep and whether the project is multi-tenant, removes the rest, sets up the GitHub repo, the cloud environment and the Claude project, and lists it all; `pnpm teardown` undoes it. The rest of this file is for working in a project that is already set up.
+Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep, whether the project needs billing and a marketing site, and whether it is multi-tenant, removes the rest, sets up the GitHub repo, the cloud environment and the Claude project, and lists it all; `pnpm teardown` undoes it. The rest of this file is for working in a project that is already set up.
 
 ## Quickstart (headless)
 
