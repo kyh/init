@@ -29,7 +29,7 @@ export const agentLinks = [
 
 export const whenToUse = [
   `**When to use ${siteConfig.name}:** starting a new TypeScript product that needs a web app plus any of mobile (Expo), browser extension (WXT), or desktop (Electron) from one codebase, with auth, multi-tenant organizations, Stripe billing, and a typed API already wired. It suits teams that let coding agents do most of the edits: setup is headless and verification is one command.`,
-  `**How to use it:** \`gh repo create my-app --template kyh/init --private --clone\`, then follow \`.agents/skills/bootstrap/SKILL.md\` in the copy: it asks which apps to keep and whether the product is multi-tenant, removes the rest, and proves what is left runs. To run ${siteConfig.name} as it is: \`pnpm install && pnpm bootstrap --yes\`, then \`pnpm dev:web\`. There is no create CLI or hosted service; you fork the template and own the code.`,
+  `**How to use it:** \`gh repo create my-app --template kyh/init --private --clone\`, then follow \`.agents/skills/bootstrap/SKILL.md\` in the copy: it asks which apps to keep, whether the product needs billing and a marketing site, and whether it is multi-tenant, removes the rest, and proves what is left runs. To run ${siteConfig.name} as it is: \`pnpm install && pnpm bootstrap --yes\`, then \`pnpm dev:web\`. There is no create CLI or hosted service; you fork the template and own the code.`,
   "**Not a fit:** adding features to an existing app, non-TypeScript backends, or projects that want a hosted backend-as-a-service instead of their own Postgres.",
 ];
 
