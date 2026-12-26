@@ -56,6 +56,7 @@ const statement = (file: string, from: string) => cut(file, from, "\n};\n\n");
 export const TARGETS = {
   bootstrap: {
     edits: [
+      swap(".github/workflows/ci.yml", "branches: [main, single-tenant]", "branches: [main]"),
       cut("knip.json", `    ".": {`, "\n    },\n"),
       swap(PROVISION, "import { execSync, spawnSync }", "import { execSync }"),
       cut(PROVISION, "import { startedByAgent }", "\n\n"),
@@ -77,8 +78,14 @@ export const TARGETS = {
       drop("package.json", ` \\".agents/skills/bootstrap/scripts/*.test.ts\\"`),
       drop("tsconfig.json", `, ".agents/skills/bootstrap/scripts/**/*.ts"`),
     ],
-    mentions: "skills/bootstrap|bootstrap`? skill|opens? \\[?claude|new project",
-    paths: [".agents/skills/bootstrap", ".claude/skills/bootstrap"],
+    mentions: "skills/bootstrap|bootstrap`? skill|opens? \\[?claude|new project|single-tenant",
+    paths: [
+      ".agents/skills/bootstrap",
+      ".agents/skills/single-tenant-sync",
+      ".claude/skills/bootstrap",
+      ".claude/skills/single-tenant-sync",
+      "apps/web/vercel.json",
+    ],
   },
   cli: {
     edits: [

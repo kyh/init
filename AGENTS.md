@@ -20,7 +20,7 @@ elsewhere in this repo wins.
 
 ## Starting a new project from init
 
-Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep and whether the project is multi-tenant, removes the rest, sets up the GitHub repo, the cloud environment and the Claude project, and lists it all; `pnpm teardown` undoes it. The rest of this file is for working in a project that is already set up.
+Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep and whether the project is multi-tenant, removes the rest, sets up the GitHub repo, the cloud environment and the Claude project, and lists it all; `pnpm teardown` undoes it. The multi-tenant version is `main` and the single-tenant one is the `single-tenant` branch: change `main`, and an agent merges it into the branch (`.agents/skills/single-tenant-sync/SKILL.md`). The rest of this file is for working in a project that is already set up.
 
 ## Quickstart (headless)
 
@@ -237,6 +237,7 @@ cd packages/ui && pnpm dlx shadcn@latest add <component>
 
 - `apps/{web,mobile,extension,desktop,cli}` · `packages/{contract,service,permissions,db,ui}`
 - `.agents/skills/bootstrap` — turns a copy of init into a new project, with the script that removes the parts it doesn't want
+- `.agents/skills/single-tenant-sync` — how the `single-tenant` branch follows `main`
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
 - `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace
 - `apps/web/content/docs` — the docs (served at `/docs`, and as raw markdown per page)
