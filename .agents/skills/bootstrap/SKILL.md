@@ -44,7 +44,24 @@ Then show them the list above with their own names filled in, so they know what 
 
 _Done when_ you have an answer, or a default you told them about, for each one, and they have seen the list.
 
-## 3. Remove what they don't want
+## 3. Take the version they chose
+
+Init comes in two versions, each a branch of `https://github.com/kyh/init`: `main` is multi-tenant, `single-tenant` is the same app without organizations. A copy that has `packages/contract/src/organization` is the multi-tenant one. If that is what they chose, go on.
+
+Otherwise swap every file for the other branch's. The untouched copy is committed, so nothing is lost:
+
+```sh
+git fetch --depth 1 https://github.com/kyh/init single-tenant
+git read-tree --reset -u FETCH_HEAD
+```
+
+Commit it, and read this skill again from the new files. The single-tenant version comes without init's own documentation, so `docs` is not a target there.
+
+If everyone should see the same rows, as in an internal tool, start from single-tenant too: leave the person out of the `where` clauses, and keep `userId` only to say who made a row. Then ask who may sign up, because today anyone can.
+
+_Done when_ `packages/contract/src/organization` is there for multi-tenant, and gone for single.
+
+## 4. Remove what they don't want
 
 Change only the `name` in the root `package.json` first: the removal script's own test checks init, and skips itself under any other name. Leave every other edit until the script has run, because it finds what to remove by its exact text.
 
@@ -59,7 +76,7 @@ If an edit no longer matches, the script stops before it writes anything and nam
 
 _Done when_ `pnpm verify` passes and each line it listed is right.
 
-## 4. Make it theirs
+## 5. Make it theirs
 
 Find init's identity and replace all of it. `apps/web/src/lib/site-config.ts` is the centre; the rest turns up in `git grep -iw` for `init`, `kyh`, `kaiyu` and `kaiyuhsu`, and `git grep INIT_`. Look for: app names and bundle IDs, production URLs, contact details and social links, the seeded email address (scripts and tests share it), the CLI's name, `project_id` in the Supabase config, icons and share images. Keep `LICENSE`: MIT requires init's notice to stay. `@kyh/tsconfig` is a published package, so it stays too.
 
@@ -74,10 +91,6 @@ If they kept the marketing site: its pages sell init, and `privacy.mdx` and `ter
 If they removed it, the sign-in forms no longer link any terms or privacy policy. Tell the user that they need both before anyone outside their own team signs up.
 
 _Done when_ every remaining match is one you can name a reason for.
-
-## 5. Single-tenant, if they chose it
-
-Follow [references/single-tenant.md](references/single-tenant.md). It is a rewrite you do by hand, after the removals so that there is less of it.
 
 ## 6. Prove it runs
 
