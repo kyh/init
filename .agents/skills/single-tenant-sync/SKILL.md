@@ -52,6 +52,8 @@ Never skip a test or loosen a check to get through.
 
 Push the merge to `single-tenant`, then watch the CI run it starts. If CI fails, fix it with another commit.
 
+If the push is rejected, another run got there first: drop your merge and start again from step 1. Never force it.
+
 Don't push when a gate fails that you can't fix, or when a new feature on `main` has no obvious single-tenant form. Push the merge as `single-tenant-sync-<date>` instead, open a pull request into `single-tenant` that says what needs deciding, and tell the user. That request must be merged with a merge commit.
 
 Vercel builds no branch whose name starts with `single-tenant` (`apps/web/vercel.json`): previews use production's database, whose schema is `main`'s. Never push this branch's schema anywhere but a local database.

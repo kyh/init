@@ -361,6 +361,10 @@ export const TARGETS = {
         "\n  # Makes a project the way `pnpm bootstrap` does",
         'echo multi || echo single)"\n',
       ),
+      drop(
+        ".github/workflows/actions.lock",
+        `    '.github/workflows/single-tenant-sync.yml': []\n`,
+      ),
       script("teardown"),
       cut(".claude/settings.json", `    "ask": ["Bash(pnpm teardown *)"]`, "\n"),
       cut(ENV_EXAMPLE, "# The store's id and, for cloud", `VERCEL_GIT_REPO_SLUG="init"\n`),
@@ -400,6 +404,7 @@ export const TARGETS = {
     paths: [
       ".agents/skills/single-tenant-sync",
       ".claude/skills/single-tenant-sync",
+      ".github/workflows/single-tenant-sync.yml",
       ".agents/skills/bootstrap/scripts/teardown.ts",
       ".agents/skills/bootstrap/scripts/teardown-plan.ts",
       ".agents/skills/bootstrap/scripts/teardown-plan.test.ts",

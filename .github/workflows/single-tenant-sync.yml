@@ -1,0 +1,39 @@
+name: Single-tenant sync
+
+# Starts the scheduled task whose agent merges `main` into `single-tenant`, following
+# `.agents/skills/single-tenant-sync/SKILL.md`. The task also runs daily, which covers a failure here.
+on:
+  push:
+    branches: [main]
+
+# With the wait below, pull requests merged one after the other start one agent, not one each.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Both values come from the task's API trigger: https://code.claude.com/docs/en/routines
+      - name: Start the sync agent
+        env:
+          FIRE_URL: ${{ secrets.SINGLE_TENANT_SYNC_URL }}
+          FIRE_TOKEN: ${{ secrets.SINGLE_TENANT_SYNC_TOKEN }}
+        run: |
+          if [ -z "$FIRE_URL" ] || [ -z "$FIRE_TOKEN" ]; then
+            echo "::notice::Skipped: SINGLE_TENANT_SYNC_URL and SINGLE_TENANT_SYNC_TOKEN are not both set."
+            exit 0
+          fi
+
+          sleep 300
+
+          # No retry: every request that gets through starts another agent. The response links to the
+          # agent's session and these logs are public, so it is not printed.
+          curl --fail --silent --show-error --output /dev/null --json '{}' \
+            --header "Authorization: Bearer $FIRE_TOKEN" \
+            --header "anthropic-version: 2026-10-21" \
+            "$FIRE_URL"
