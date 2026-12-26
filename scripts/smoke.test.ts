@@ -6,7 +6,7 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { ContractClient } from "@repo/contract";
 import { z } from "zod";
 
-import { describeResponse, firstOrganizationSlug, signIn } from "./app-session.ts";
+import { describeResponse, signIn } from "./app-session.ts";
 import { appUrl } from "./env.ts";
 import { mcpConformance } from "./mcp-conformance.ts";
 
@@ -21,7 +21,6 @@ const url = (path: string) => `${BASE_URL}${path}`;
 const BROWSER_HEADERS = { origin: BASE_URL };
 
 let cookie = "";
-let slug = "";
 
 const link = new RPCLink({
   fetch: async (request, init) => await fetch(request, { ...init, signal: deadline() }),
@@ -92,26 +91,25 @@ describe(`smoke → ${BASE_URL}`, () => {
     async () => {
       await waitForServer();
       cookie = await signIn(BASE_URL);
-      slug = await firstOrganizationSlug(BASE_URL, cookie);
     },
     { timeout: BOOT_BUDGET_MS + 30_000 },
   );
 
   test("the seeded todos are readable through oRPC", async () => {
-    const { todos } = await client.todo.list({ slug });
+    const { todos } = await client.todo.list();
 
     assert.notEqual(todos.length, 0, "expected seeded todos, got none — run pnpm db:seed");
   });
 
   test("a todo is created, completed and deleted through oRPC", async () => {
     const title = `smoke-${Date.now()}`;
-    const { todo } = await client.todo.create({ slug, title });
+    const { todo } = await client.todo.create({ title });
 
     assert.equal(todo.title, title, "todo.create did not return the created row");
 
-    await client.todo.update({ completed: true, id: todo.id, slug });
+    await client.todo.update({ completed: true, id: todo.id });
 
-    const updated = await client.todo.list({ slug });
+    const updated = await client.todo.list();
 
     assert.equal(
       updated.todos.find((row) => row.id === todo.id)?.completed,
@@ -119,9 +117,9 @@ describe(`smoke → ${BASE_URL}`, () => {
       "todo.update did not persist `completed`",
     );
 
-    await client.todo.delete({ id: todo.id, slug });
+    await client.todo.delete({ id: todo.id });
 
-    const remaining = await client.todo.list({ slug });
+    const remaining = await client.todo.list();
 
     assert.ok(
       !remaining.todos.some((row) => row.id === todo.id),
@@ -143,18 +141,18 @@ describe(`smoke → ${BASE_URL}`, () => {
   });
 
   test("the authenticated dashboard renders the seeded todos", async () => {
-    const { todos } = await client.todo.list({ slug });
+    const { todos } = await client.todo.list();
     const title = todos[0]?.title;
 
     assert.ok(title !== undefined, "expected seeded todos, got none — run pnpm db:seed");
 
-    const response = await fetch(url(`/dashboard/${slug}`), {
+    const response = await fetch(url("/dashboard"), {
       headers: { ...BROWSER_HEADERS, cookie },
       signal: deadline(),
     });
 
     if (!response.ok) {
-      assert.fail(`/dashboard/${slug} failed: ${await describeResponse(response)}`);
+      assert.fail(`/dashboard failed: ${await describeResponse(response)}`);
     }
 
     assert.ok(

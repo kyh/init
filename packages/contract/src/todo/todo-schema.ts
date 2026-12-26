@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { organizationInput } from "../organization/organization-schema.ts";
-
 const todoTitleSchema = z.string().trim().min(1, "Title is required").max(255, "Title is too long");
 
 export const todoSchema = z.object({
@@ -9,17 +7,17 @@ export const todoSchema = z.object({
   createdAt: z.date(),
   description: z.string().nullable(),
   id: z.uuid(),
-  organizationId: z.string(),
   title: z.string(),
   updatedAt: z.date(),
+  userId: z.string(),
 });
 
-export const createTodoInput = organizationInput.extend({
+export const createTodoInput = z.object({
   title: todoTitleSchema,
 });
 
-export const updateTodoInput = organizationInput
-  .extend({
+export const updateTodoInput = z
+  .object({
     completed: z.boolean().optional(),
     id: z.uuid(),
     title: todoTitleSchema.optional(),
@@ -29,6 +27,6 @@ export const updateTodoInput = organizationInput
     path: ["title"],
   });
 
-export const deleteTodoInput = organizationInput.extend({
+export const deleteTodoInput = z.object({
   id: z.uuid(),
 });

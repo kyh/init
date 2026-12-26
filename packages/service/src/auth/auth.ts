@@ -1,10 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
 import { stripe } from "@better-auth/stripe";
 import { COMMAND_CLIENT_ID, COMMAND_DEVICE_PATH } from "@repo/contract/command/command-sign-in";
-import { ac, roles, hasPermission } from "@repo/permissions";
-import { FALLBACK_ORGANIZATION_SLUG, slugify } from "@repo/permissions/slug";
 import { db } from "@repo/db/drizzle-client";
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
@@ -16,18 +13,15 @@ import {
   emailOTP,
   genericOAuth,
   oAuthProxy,
-  organization,
 } from "better-auth/plugins";
 import { Stripe } from "stripe";
-import { z } from "zod";
 
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
-import { closeOtherCheckouts, keepOneCheckout } from "./checkout.ts";
+import { keepOneCheckout } from "./checkout.ts";
 import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
-import { isSlugCollision } from "./utils.ts";
 
 const sendsEmail = EMAIL_MODE.kind !== "off";
 
@@ -37,7 +31,6 @@ if (!sendsEmail) {
 
 const SIGN_IN_CODE_MINUTES = 5;
 const SESSION_DAYS = 7;
-const INVITATION_HOURS = 48;
 
 const trustedOrigins = [APP_URL, "expo://"];
 
@@ -45,66 +38,6 @@ const claudeSignIn = claudeSignInOf(env);
 
 /** Whether the login page offers Claude: only once the app has a Claude client. */
 export const CLAUDE_SIGN_IN = claudeSignIn !== null;
-
-const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
-  const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt}`;
-  const org = await db.query.organization.findFirst({ where: { slug } });
-
-  if (org) {
-    return await generateAvailableSlug(baseSlug, attempt + 1);
-  }
-
-  return slug;
-};
-
-const MAX_SLUG_ATTEMPTS = 3;
-
-const slugFor = async (baseSlug: string, attempt: number) =>
-  attempt === 1 ? await generateAvailableSlug(baseSlug) : `${baseSlug}-${randomUUID().slice(0, 8)}`;
-
-const createPersonalOrganization = async (user: { id: string; name: string }, attempt = 1) => {
-  const slug = await slugFor(slugify(user.name) || FALLBACK_ORGANIZATION_SLUG, attempt);
-
-  try {
-    return await getAuth().api.createOrganization({
-      body: {
-        metadata: {
-          personal: true,
-        },
-        name: "Personal Organization",
-        slug,
-        userId: user.id,
-      },
-    });
-  } catch (error) {
-    if (attempt < MAX_SLUG_ATTEMPTS && isSlugCollision(error)) {
-      return await createPersonalOrganization(user, attempt + 1);
-    }
-
-    throw error;
-  }
-};
-
-const activeOrganizationIdOf = async (userId: string) => {
-  const user = await db.query.user.findFirst({
-    where: { id: userId },
-    with: { members: { limit: 1 } },
-  });
-
-  if (!user) {
-    throw new Error(`No user ${userId} to start a session for`);
-  }
-
-  const [membership] = user.members;
-
-  if (membership) {
-    return membership.organizationId;
-  }
-
-  const created = await createPersonalOrganization(user);
-
-  return created.id;
-};
 
 // WARNING: better-auth checks no origin on a code's sign-in and answers success when its sender throws.
 const guardSignInCodes = createAuthMiddleware(async (ctx) => {
@@ -122,24 +55,14 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
   }
 });
 
-const organizationCustomerSchema = z.object({ customerType: z.literal("organization") });
-
-const stripeCustomerSchema = z.object({ stripeCustomerId: z.string() });
-
 interface Billing {
   proPriceId: string;
   stripeClient: Stripe;
 }
 
 /** The app's better-auth, billing through the Stripe it is given. Everything but a test wants `getAuth`. */
-export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
-  const closeCheckouts = async ({ organization: deleting }: { organization: { id: string } }) => {
-    if (stripeCustomerSchema.safeParse(deleting).success) {
-      await closeOtherCheckouts(stripeClient, { client_reference_id: deleting.id });
-    }
-  };
-
-  return betterAuth({
+export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
+  betterAuth({
     advanced: {
       defaultCookieAttributes: {
         sameSite: "lax",
@@ -153,16 +76,6 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
     }),
     hooks: { after: keepOneCheckout(stripeClient), before: guardSignInCodes },
     session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
-    databaseHooks: {
-      session: {
-        create: {
-          // WARNING: create the organization here, not in user.create.after: a server that dies mid-sign-up never runs that again, and the next sign-in does run this.
-          before: async (session) => ({
-            data: { activeOrganizationId: await activeOrganizationIdOf(session.userId) },
-          }),
-        },
-      },
-    },
     plugins: [
       oAuthProxy({
         currentURL: APP_URL,
@@ -190,57 +103,12 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
           });
         },
       }),
-      organization({
-        ac,
-        invitationExpiresIn: INVITATION_HOURS * 60 * 60,
-        organizationHooks: {
-          // WARNING: the plugin refuses only a live subscription, and an open checkout can still be paid. Close them before, to refuse when one was paid, and after, for one opened meanwhile.
-          afterDeleteOrganization: async (data) => {
-            try {
-              await closeCheckouts(data);
-            } catch (error) {
-              // WARNING: never rethrow: the organization is gone, so its deletion would be reported as failed and could not be retried.
-              console.error(
-                `[billing] Check Stripe for checkouts of deleted organization ${data.organization.id}`,
-                error,
-              );
-            }
-          },
-          beforeDeleteOrganization: closeCheckouts,
-        },
-        roles,
-        sendInvitationEmail: async (data) => {
-          await sendEmail({
-            subject: `You've been invited to ${data.organization.name}`,
-            text: `Accept the invitation: ${APP_URL}/auth/invitation/${data.id}`,
-            to: data.email,
-          });
-        },
-      }),
       admin(),
       stripe({
         createCustomerOnSignUp: false,
-        organization: { enabled: true },
         stripeClient,
         stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
         subscription: {
-          authorizeReference: async ({ action, user, referenceId }, ctx) => {
-            // WARNING: without customerType the plugin bills the caller for the organization's subscription.
-            if (!organizationCustomerSchema.safeParse({ ...ctx.query, ...ctx.body }).success) {
-              throw APIError.from("BAD_REQUEST", {
-                code: "ORGANIZATION_CUSTOMER_REQUIRED",
-                message: "Reload the page to manage this organization's billing.",
-              });
-            }
-
-            const membership = await db.query.member.findFirst({
-              where: { organizationId: referenceId, userId: user.id },
-            });
-
-            return action === "list-subscription"
-              ? membership !== undefined
-              : hasPermission(membership?.role, { billing: ["manage"] });
-          },
           enabled: true,
           plans: [
             {
@@ -266,7 +134,6 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins,
   });
-};
 
 type Auth = ReturnType<typeof createAuth>;
 

@@ -1,13 +1,6 @@
 import { stripeClient } from "@better-auth/stripe/client";
-import {
-  adminClient,
-  deviceAuthorizationClient,
-  emailOTPClient,
-  organizationClient,
-} from "better-auth/client/plugins";
+import { adminClient, deviceAuthorizationClient, emailOTPClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
-
-import { ac, roles } from "@repo/permissions";
 
 export { authFailureOf } from "@repo/permissions/auth-failure";
 
@@ -21,7 +14,6 @@ export const authClient = createAuthClient({
     adminClient(),
     deviceAuthorizationClient(),
     emailOTPClient(),
-    organizationClient({ ac, roles }),
     stripeClient({ subscription: true }),
   ],
 });

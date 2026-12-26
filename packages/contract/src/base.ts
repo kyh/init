@@ -16,9 +16,3 @@ const requireSession = openapi.spec((operation) => ({
 export const protectedBase = publicBase
   .errors({ UNAUTHORIZED: { message: "No signed-in session" } })
   .meta(requireSession);
-
-/** Implementations must `.use(requireOrganization)`, so every input extends `organizationInput`. */
-export const organizationBase = protectedBase.errors({
-  NOT_FOUND: { message: "The organization or a record in it does not exist" },
-  UNAUTHORIZED: { message: "No signed-in session, or not a member of the organization" },
-});

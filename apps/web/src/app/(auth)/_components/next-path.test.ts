@@ -5,10 +5,10 @@ import { safeNextPath } from "./next-path.ts";
 
 test("preserves internal destinations, query parameters and fragments", () => {
   assert.equal(
-    safeNextPath("/dashboard/acme?tab=members#invite"),
-    "/dashboard/acme?tab=members#invite",
+    safeNextPath("/dashboard/billing?tab=invoices#latest"),
+    "/dashboard/billing?tab=invoices#latest",
   );
-  assert.equal(safeNextPath("/auth/invitation/123"), "/auth/invitation/123");
+  assert.equal(safeNextPath("/auth/device?user_code=ABCD"), "/auth/device?user_code=ABCD");
 });
 
 test("rejects external redirects after browser URL normalization", () => {
@@ -20,7 +20,7 @@ test("rejects external redirects after browser URL normalization", () => {
     "/\\evil.example",
     "/\n/evil.example",
     "/\t/evil.example",
-    ["/dashboard/acme", "/dashboard/other"],
+    ["/dashboard/billing", "/dashboard/account"],
   ]) {
     assert.equal(safeNextPath(path), "/dashboard", `Unsafe destination: ${JSON.stringify(path)}`);
   }

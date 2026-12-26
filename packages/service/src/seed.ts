@@ -6,11 +6,10 @@ import { signInWithCode } from "./auth/sign-in-code.ts";
 const DEV_EMAIL = "dev@init.local";
 const DEV_NAME = "Dev User";
 
-const findMembership = async () =>
-  await db.query.member.findFirst({ where: { user: { email: DEV_EMAIL } } });
+const findDevUser = async () => await db.query.user.findFirst({ where: { email: DEV_EMAIL } });
 
 const seed = async () => {
-  const existing = await findMembership();
+  const existing = await findDevUser();
 
   if (existing) {
     console.log(`  ✓ user ${DEV_EMAIL} already exists`);
@@ -19,15 +18,14 @@ const seed = async () => {
     console.log(`  ✓ ${DEV_EMAIL} is ready (sign in with a code: pnpm sign-in-code)`);
   }
 
-  const membership = existing ?? (await findMembership());
+  const devUser = existing ?? (await findDevUser());
 
-  if (!membership) {
-    throw new Error("dev user has no organization — the session hook did not run");
+  if (!devUser) {
+    throw new Error("signing in created no dev user");
   }
 
-  const { organizationId } = membership;
-
-  const existingTodo = await db.query.todo.findFirst({ where: { organizationId } });
+  const userId = devUser.id;
+  const existingTodo = await db.query.todo.findFirst({ where: { userId } });
 
   if (existingTodo) {
     console.log("  ✓ sample todos already present");
@@ -39,18 +37,18 @@ const seed = async () => {
     {
       completed: true,
       description: "The agent quickstart lives there.",
-      organizationId,
       title: "Read AGENTS.md",
+      userId,
     },
     {
       description: "Typecheck, lint, format, and test in one gate.",
-      organizationId,
       title: "Run pnpm verify",
+      userId,
     },
     {
       description: "Drive the real UI in Chromium and keep the screenshots: pnpm e2e todos.",
-      organizationId,
       title: "Test a flow with pnpm e2e",
+      userId,
     },
   ]);
   console.log("  ✓ inserted sample todos");

@@ -20,7 +20,6 @@ const SessionSidebar = async () => {
   }
 
   prefetch(orpc.account.get.queryOptions());
-  prefetch(orpc.organization.list.queryOptions());
 
   return (
     <HydrateClient>

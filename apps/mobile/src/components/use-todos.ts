@@ -5,27 +5,27 @@ import { orpc } from "#/utils/api.ts";
 
 export type Todo = RouterOutputs["todo"]["list"]["todos"][number];
 
-const useRefreshTodos = (slug: string) => {
+const useRefreshTodos = () => {
   const queryClient = useQueryClient();
 
   return async () => {
-    await queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { slug } }) });
+    await queryClient.invalidateQueries({ queryKey: orpc.todo.list.key() });
   };
 };
 
-/** An organization's todos, and adding one. */
-export const useTodos = (slug: string) => {
-  const onSuccess = useRefreshTodos(slug);
+/** The signed-in user's todos, and adding one. */
+export const useTodos = () => {
+  const onSuccess = useRefreshTodos();
 
   return {
     create: useMutation(orpc.todo.create.mutationOptions({ onSuccess })),
-    list: useQuery(orpc.todo.list.queryOptions({ input: { slug } })),
+    list: useQuery(orpc.todo.list.queryOptions()),
   };
 };
 
 /** The writes to one todo. Each row holds its own, so rows save side by side. */
-export const useTodoWrites = (slug: string) => {
-  const onSuccess = useRefreshTodos(slug);
+export const useTodoWrites = () => {
+  const onSuccess = useRefreshTodos();
   const update = useMutation(orpc.todo.update.mutationOptions({ onSuccess }));
   const remove = useMutation(orpc.todo.delete.mutationOptions({ onSuccess }));
 

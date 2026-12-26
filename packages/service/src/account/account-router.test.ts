@@ -4,7 +4,7 @@ import { createRouterClient } from "@orpc/server";
 import { db } from "@repo/db/drizzle-client";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import { createSignedInContext } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import { accountRouter } from "./account-router.ts";
 
 describe("accountRouter.get", { skip: dbSuiteSkip }, () => {
@@ -15,7 +15,6 @@ describe("accountRouter.get", { skip: dbSuiteSkip }, () => {
     const caller = createRouterClient(accountRouter, { context });
 
     assert.deepEqual(await caller.get(), {
-      activeOrganizationId: null,
       user: {
         email: "me@acme.example",
         id: context.session.user.id,

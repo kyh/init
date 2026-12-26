@@ -1,57 +1,34 @@
 "use client";
 
-import { hasPermission } from "@repo/permissions";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import type { RouterOutputs } from "@repo/contract";
-import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 
-const useBillingAccess = () => {
-  const { data } = useOrganization();
-
-  return {
-    canManage: hasPermission(data.currentUserMember.role, { billing: ["manage"] }),
-    organization: data.organization,
-  };
-};
-
-const useSubscriptions = (organizationId: string) =>
+const useSubscriptions = () =>
   useQuery({
-    queryFn: async () =>
-      await authClient.subscription.list({
-        query: { customerType: "organization", referenceId: organizationId },
-      }),
-    queryKey: ["subscriptions", organizationId],
+    queryFn: async () => await authClient.subscription.list(),
+    queryKey: ["subscriptions"],
   });
-
-type Organization = RouterOutputs["organization"]["get"]["organization"];
 
 type StripeDestination = "checkout" | "portal";
 
-const useStripeRedirect = ({ id: organizationId, slug }: Organization) => {
-  const returnUrl = `/dashboard/${slug}/billing`;
+const RETURN_URL = "/dashboard/billing";
 
+const useStripeRedirect = () => {
   const redirect = useMutation({
     mutationFn: async (destination: StripeDestination) =>
       destination === "checkout"
         ? await authClient.subscription.upgrade({
-            cancelUrl: returnUrl,
-            customerType: "organization",
+            cancelUrl: RETURN_URL,
             plan: "pro",
-            referenceId: organizationId,
-            successUrl: returnUrl,
+            successUrl: RETURN_URL,
           })
-        : await authClient.subscription.billingPortal({
-            customerType: "organization",
-            referenceId: organizationId,
-            returnUrl,
-          }),
+        : await authClient.subscription.billingPortal({ returnUrl: RETURN_URL }),
     networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
@@ -72,9 +49,8 @@ export const BillingPlanSkeleton = () => (
 );
 
 export const BillingPlan = () => {
-  const { canManage, organization } = useBillingAccess();
-  const { data: subscriptions, isError, isPending } = useSubscriptions(organization.id);
-  const { go, redirecting } = useStripeRedirect(organization);
+  const { data: subscriptions, isError, isPending } = useSubscriptions();
+  const { go, redirecting } = useStripeRedirect();
 
   const subscription = subscriptions?.find(
     (sub) => sub.status === "active" || sub.status === "trialing",
@@ -107,44 +83,33 @@ export const BillingPlan = () => {
           </span>
         )}
       </div>
-      {canManage ? (
-        <div className="flex gap-2">
-          {subscription ? (
-            <Button
-              onClick={() => {
-                go("portal");
-              }}
-              loading={redirecting === "portal"}
-            >
-              Manage subscription
-            </Button>
-          ) : (
-            <Button
-              onClick={() => {
-                go("checkout");
-              }}
-              loading={redirecting === "checkout"}
-            >
-              Upgrade to Pro
-            </Button>
-          )}
-        </div>
-      ) : (
-        <p className="text-muted-foreground text-sm">
-          Only organization owners and admins can manage billing.
-        </p>
-      )}
+      <div className="flex gap-2">
+        {subscription ? (
+          <Button
+            onClick={() => {
+              go("portal");
+            }}
+            loading={redirecting === "portal"}
+          >
+            Manage subscription
+          </Button>
+        ) : (
+          <Button
+            onClick={() => {
+              go("checkout");
+            }}
+            loading={redirecting === "checkout"}
+          >
+            Upgrade to Pro
+          </Button>
+        )}
+      </div>
     </div>
   );
 };
 
 export const BillingHistory = () => {
-  const { canManage, organization } = useBillingAccess();
-  const { go, redirecting } = useStripeRedirect(organization);
-
-  if (!canManage) {
-    return null;
-  }
+  const { go, redirecting } = useStripeRedirect();
 
   return (
     <div>

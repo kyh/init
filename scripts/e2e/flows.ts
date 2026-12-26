@@ -10,7 +10,6 @@ interface PageFlowContext {
   readonly page: Page;
   readonly baseUrl: string;
   readonly origin: string;
-  readonly slug: string;
   readonly stamp: string;
 }
 
@@ -61,7 +60,7 @@ const openHydrated = async (page: Page, url: string) => {
   await page.waitForFunction(CONTROLS_HYDRATED, undefined, { timeout: SEEN_WITHIN_MS });
 };
 
-const DASHBOARD = "apps/web/src/app/(dashboard)/dashboard/[slug]";
+const DASHBOARD = "apps/web/src/app/(dashboard)/dashboard";
 
 const updateStateSchema = z.object({ status: z.string() });
 
@@ -77,6 +76,8 @@ const sameServerElsewhere = (baseUrl: string) => {
 
 const SEEDED_TODO = "Read AGENTS.md";
 
+const UPGRADE = "Upgrade to Pro";
+
 const AUTH_FORM = "apps/web/src/app/(auth)/_components/auth-form.tsx";
 
 const signInThroughForm = async (page: Page, email: string) => {
@@ -86,21 +87,6 @@ const signInThroughForm = async (page: Page, email: string) => {
   await page.locator("input[autocomplete='one-time-code']").fill(mintSignInCode(email));
 
   return sent;
-};
-
-type AuthInput = Readonly<Record<string, string | undefined>>;
-
-const postAuth = async (page: Page, baseUrl: string, path: string, data: AuthInput) => {
-  const response = await page.request.post(`${baseUrl}/api/auth/${path}`, {
-    data,
-    headers: { origin: baseUrl },
-  });
-
-  if (!response.ok()) {
-    throw new Error(`${path} failed: HTTP ${response.status()} ${await response.text()}`);
-  }
-
-  return z.looseObject({ id: z.string().optional() }).parse(await response.json());
 };
 
 const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
@@ -136,15 +122,15 @@ export const FLOWS = {
   },
   billing: {
     files: [`${DASHBOARD}/billing/page.tsx`, `${DASHBOARD}/billing/_components/billing-plan.tsx`],
-    route: "/dashboard/<slug>/billing",
-    run: async ({ baseUrl, page, slug }) => {
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/billing`);
+    route: "/dashboard/billing",
+    run: async ({ baseUrl, page }) => {
+      await openHydrated(page, `${baseUrl}/dashboard/billing`);
 
-      return [await see(page, "Upgrade to Pro")];
+      return [await see(page, UPGRADE)];
     },
     signsInItself: false,
     surface: "web",
-    summary: "See the plan and the owner's upgrade button (checkout itself needs Stripe keys)",
+    summary: "See the plan and its upgrade button (checkout itself needs Stripe keys)",
   },
   "device-approve": {
     files: [
@@ -178,8 +164,8 @@ export const FLOWS = {
       "apps/web/src/lib/desktop-bridge.ts",
     ],
     route: "/",
-    run: async ({ baseUrl, page, slug }) => {
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+    run: async ({ baseUrl, page }) => {
+      await openHydrated(page, `${baseUrl}/dashboard`);
 
       const listed = await see(page, SEEDED_TODO);
 
@@ -229,122 +215,6 @@ export const FLOWS = {
     surface: "extension",
     summary: "Point the extension at the app from its options, then open the app from its popup",
   },
-  "invitation-accept": {
-    files: [
-      "apps/web/src/app/(auth)/auth/invitation/[id]/page.tsx",
-      "apps/web/src/app/(auth)/auth/invitation/[id]/_components/invitation-actions.tsx",
-      AUTH_FORM,
-    ],
-    route: "/auth/invitation/<id>",
-    run: async ({ baseUrl, page, stamp }) => {
-      const email = `joiner-${stamp}@example.com`;
-
-      const { id } = await postAuth(page, baseUrl, "organization/invite-member", {
-        email,
-        role: "member",
-      });
-
-      await page.context().clearCookies();
-      await openHydrated(page, `${baseUrl}/auth/invitation/${id}`);
-      const sent = await signInThroughForm(page, email);
-      const invited = await see(page, "Join ");
-      await page.getByRole("button", { name: "Accept invitation" }).click();
-
-      return [sent, invited, await see(page, "Invitation accepted")];
-    },
-    signsInItself: false,
-    surface: "web",
-    summary: "Open an invitation signed out, sign in as the invitee and accept it",
-  },
-  "members-invite": {
-    files: [
-      `${DASHBOARD}/members/_components/invite-members-form.tsx`,
-      `${DASHBOARD}/members/_components/invitations-table.tsx`,
-    ],
-    route: "/dashboard/<slug>/members",
-    run: async ({ baseUrl, page, slug, stamp }) => {
-      const invite = async (email: string) => {
-        await page.getByRole("button", { name: "Invite Members" }).click();
-        await page.getByRole("textbox", { name: "Email" }).first().fill(email);
-        await page.getByRole("button", { name: "Send Invites" }).click();
-      };
-
-      const email = `invitee-${stamp}@example.com`;
-
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/members`);
-      await invite(email);
-      const sent = await see(page, "Invitations sent successfully");
-      const listed = await see(page, email);
-      await invite(email);
-      const refused = await see(page, "already invited");
-
-      return [sent, listed, refused];
-    },
-    signsInItself: false,
-    surface: "web",
-    summary: "Invite a member, then see the server's own words when inviting them twice",
-  },
-  "members-manage": {
-    files: [`${DASHBOARD}/members/_components/members-table.tsx`],
-    route: "/dashboard/<slug>/members",
-    run: async ({ baseUrl, page, stamp }) => {
-      const post = async (path: string, data: AuthInput) =>
-        await postAuth(page, baseUrl, path, data);
-
-      const mate = `mate-${stamp}@example.com`;
-      const slug = `team-${stamp}`;
-
-      const signInAs = async (email: string) => {
-        await post("sign-in/email-otp", { email, otp: mintSignInCode(email) });
-      };
-
-      const openMenu = async () => {
-        await page
-          .getByRole("row")
-          .filter({ hasText: mate })
-          .first()
-          .getByRole("button", { name: "Open menu" })
-          .click();
-      };
-
-      const confirm = async (action: string) => {
-        await page.getByRole("alertdialog").getByRole("button", { name: action }).click();
-      };
-
-      await signInAs(`owner-${stamp}@example.com`);
-      const { id: organizationId } = await post("organization/create", { name: slug, slug });
-
-      const { id: invitationId } = await post("organization/invite-member", {
-        email: mate,
-        organizationId,
-        role: "member",
-      });
-
-      await post("organization/create", { name: `Other ${stamp}`, slug: `other-${stamp}` });
-      const owner = await page.context().cookies();
-      await page.context().clearCookies();
-      await signInAs(mate);
-      await post("organization/accept-invitation", { invitationId });
-      await page.context().clearCookies();
-      await page.context().addCookies(owner);
-
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/members`);
-      await openMenu();
-      await page.getByRole("menuitem", { name: "Change Role" }).press("ArrowRight");
-      await page.getByRole("menuitemradio", { name: "admin" }).click();
-      await confirm("Change");
-      const changed = await see(page, "Member role updated successfully");
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/members`);
-      await openMenu();
-      await page.getByRole("menuitem", { name: "Remove from Organization" }).click();
-      await confirm("Remove");
-
-      return [changed, await see(page, "Member removed successfully")];
-    },
-    signsInItself: true,
-    surface: "web",
-    summary: "Change a member's role and remove them, while another organization is the active one",
-  },
   "mobile-sign-in": {
     files: [MOBILE_SIGN_IN, MOBILE_AUTH],
     route: "/sign-in",
@@ -385,57 +255,15 @@ export const FLOWS = {
     surface: "mobile",
     summary: "Add, complete and delete a todo in the Android app, then log out",
   },
-  "org-rename": {
-    files: [
-      `${DASHBOARD}/settings/_components/update-organization-form.tsx`,
-      `${DASHBOARD}/_components/organization-provider.tsx`,
-    ],
-    route: "/dashboard/<slug>",
-    run: async ({ baseUrl, page, slug, stamp }) => {
-      const openSettings = async () => {
-        await page.getByRole("link", { exact: true, name: "Settings" }).click();
-      };
-
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
-      await openSettings();
-      await page.getByRole("textbox", { name: "Organization Name" }).fill(`E2E org ${stamp}`);
-      await page.getByRole("button", { name: "Update Organization" }).click();
-      const updated = await see(page, "Organization successfully updated");
-
-      const changeUrl = async (to: string) => {
-        await page.getByRole("textbox", { name: "Organization URL" }).fill(to);
-        await page.getByRole("button", { name: "Update Organization" }).click();
-        await page.waitForURL(`${baseUrl}/dashboard/${to}/settings`, { timeout: SEEN_WITHIN_MS });
-        await page.getByRole("textbox", { name: "Organization URL" }).waitFor();
-      };
-
-      await changeUrl(`e2e-${stamp}`);
-      await page.goBack();
-      await page.waitForURL(`${baseUrl}/dashboard/e2e-${stamp}`, { timeout: SEEN_WITHIN_MS });
-      const todo = await see(page, SEEDED_TODO);
-      await openSettings();
-      await changeUrl(slug);
-
-      return [
-        updated,
-        `Back from the new URL e2e-${stamp} showed ${todo}`,
-        "settings still loads after the URL changed back",
-      ];
-    },
-    signsInItself: false,
-    surface: "web",
-    summary:
-      "Rename the organization, change its URL, go back to its todos, then change the URL back",
-  },
   "page-revisit": {
     files: [
       "apps/web/next.config.ts",
       "apps/web/src/app/(dashboard)/_components/sidebar.tsx",
       `${DASHBOARD}/(home)/page.tsx`,
-      `${DASHBOARD}/members/page.tsx`,
+      `${DASHBOARD}/billing/page.tsx`,
     ],
-    route: "/dashboard/<slug>/billing",
-    run: async ({ baseUrl, page, slug }) => {
+    route: "/dashboard/account",
+    run: async ({ baseUrl, page }) => {
       const open = async (link: string, text: string) => {
         await page.getByRole("link", { exact: true, name: link }).click();
         await page
@@ -446,15 +274,15 @@ export const FLOWS = {
           .waitFor({ timeout: SEEN_WITHIN_MS });
       };
 
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/billing`);
-      await open("Members", SEEDED_EMAIL);
+      await openHydrated(page, `${baseUrl}/dashboard/account`);
+      await open("Billing", UPGRADE);
       await open("Todos", SEEDED_TODO);
       await page.context().setOffline(true);
-      await open("Members", SEEDED_EMAIL);
+      await open("Billing", UPGRADE);
       await open("Todos", SEEDED_TODO);
       await page.context().setOffline(false);
 
-      return [`offline, Members still listed ${SEEDED_EMAIL} and Todos ${SEEDED_TODO}`];
+      return [`offline, Billing still showed ${UPGRADE} and Todos ${SEEDED_TODO}`];
     },
     signsInItself: false,
     surface: "web",
@@ -466,13 +294,13 @@ export const FLOWS = {
     run: async ({ baseUrl, page, stamp }) => {
       await openHydrated(page, `${baseUrl}/auth/register`);
       const sent = await signInThroughForm(page, `newcomer-${stamp}@example.com`);
-      await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
+      await page.waitForURL(/\/dashboard$/u, { timeout: SEEN_WITHIN_MS });
 
       return [sent, await see(page, "You haven't created any todos yet")];
     },
     signsInItself: true,
     surface: "web",
-    summary: "Sign up a new address with a code and land in its own empty organization",
+    summary: "Sign up a new address with a code and land in its own empty todo list",
   },
   "sign-in": {
     files: [
@@ -484,7 +312,7 @@ export const FLOWS = {
     run: async ({ baseUrl, page }) => {
       await openHydrated(page, `${baseUrl}/auth/login`);
       const sent = await signInThroughForm(page, SEEDED_EMAIL);
-      await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
+      await page.waitForURL(/\/dashboard$/u, { timeout: SEEN_WITHIN_MS });
       const landed = await see(page, SEEDED_TODO);
 
       await page
@@ -506,11 +334,11 @@ export const FLOWS = {
       `${DASHBOARD}/(home)/_components/todo-list.tsx`,
       `${DASHBOARD}/(home)/_components/use-todos.ts`,
     ],
-    route: "/dashboard/<slug>",
-    run: async ({ baseUrl, page, slug, stamp }) => {
+    route: "/dashboard",
+    run: async ({ baseUrl, page, stamp }) => {
       const title = `Finish ${stamp}`;
 
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+      await openHydrated(page, `${baseUrl}/dashboard`);
       await page.getByRole("textbox", { name: "Todo title" }).fill(title);
       await page.getByRole("button", { exact: true, name: "Add" }).click();
       await see(page, title);
@@ -533,11 +361,11 @@ export const FLOWS = {
       `${DASHBOARD}/(home)/_components/todo-list.tsx`,
       `${DASHBOARD}/(home)/_components/use-todos.ts`,
     ],
-    route: "/dashboard/<slug>",
-    run: async ({ baseUrl, page, slug, stamp }) => {
+    route: "/dashboard",
+    run: async ({ baseUrl, page, stamp }) => {
       const title = `E2E ${stamp}`;
 
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+      await openHydrated(page, `${baseUrl}/dashboard`);
       await page.getByRole("textbox", { name: "Todo title" }).fill(title);
       await page.getByRole("button", { exact: true, name: "Add" }).click();
 

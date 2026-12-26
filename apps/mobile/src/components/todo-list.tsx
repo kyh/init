@@ -9,7 +9,7 @@ import { Input } from "#/components/input.tsx";
 import { useTodos, useTodoWrites } from "#/components/use-todos.ts";
 import type { Todo } from "#/components/use-todos.ts";
 
-export const TodoListSkeleton = () => (
+const TodoListSkeleton = () => (
   <View className="gap-3">
     <View className="bg-muted h-9 rounded-md" />
     {["a", "b", "c", "d"].map((key) => (
@@ -26,12 +26,11 @@ const Problem = ({ error }: { readonly error: Error | null }) =>
   );
 
 interface TodoCardProps {
-  readonly slug: string;
   readonly todo: Todo;
 }
 
-const TodoCard = ({ slug, todo }: TodoCardProps) => {
-  const { busy, error, remove, update } = useTodoWrites(slug);
+const TodoCard = ({ todo }: TodoCardProps) => {
+  const { busy, error, remove, update } = useTodoWrites();
   const [deleting, setDeleting] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
 
@@ -47,7 +46,7 @@ const TodoCard = ({ slug, todo }: TodoCardProps) => {
           disabled={busy}
           label={`Mark ${todo.title} as ${todo.completed ? "incomplete" : "complete"}`}
           onPress={() => {
-            update.mutate({ completed: !todo.completed, id: todo.id, slug });
+            update.mutate({ completed: !todo.completed, id: todo.id });
           }}
         />
         {draft === null ? (
@@ -76,10 +75,7 @@ const TodoCard = ({ slug, todo }: TodoCardProps) => {
                 disabled={draft.trim() === ""}
                 loading={busy}
                 onPress={() => {
-                  update.mutate(
-                    { id: todo.id, slug, title: draft.trim() },
-                    { onSuccess: stopEditing },
-                  );
+                  update.mutate({ id: todo.id, title: draft.trim() }, { onSuccess: stopEditing });
                 }}
               >
                 Save
@@ -123,7 +119,7 @@ const TodoCard = ({ slug, todo }: TodoCardProps) => {
           }}
           onConfirm={() => {
             setDeleting(false);
-            remove.mutate({ id: todo.id, slug });
+            remove.mutate({ id: todo.id });
           }}
           title={`Delete "${todo.title}"?`}
         />
@@ -132,8 +128,8 @@ const TodoCard = ({ slug, todo }: TodoCardProps) => {
   );
 };
 
-export const TodoList = ({ slug }: { readonly slug: string }) => {
-  const { create, list } = useTodos(slug);
+export const TodoList = () => {
+  const { create, list } = useTodos();
   const [title, setTitle] = useState("");
 
   if (list.isPending) {
@@ -149,7 +145,7 @@ export const TodoList = ({ slug }: { readonly slug: string }) => {
 
     if (trimmed !== "" && !create.isPending) {
       create.mutate(
-        { slug, title: trimmed },
+        { title: trimmed },
         {
           onSuccess: () => {
             setTitle("");
@@ -183,7 +179,7 @@ export const TodoList = ({ slug }: { readonly slug: string }) => {
       ) : (
         <View className="gap-3">
           {list.data.todos.map((todo) => (
-            <TodoCard key={todo.id} slug={slug} todo={todo} />
+            <TodoCard key={todo.id} todo={todo} />
           ))}
         </View>
       )}

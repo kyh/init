@@ -659,9 +659,6 @@ importers:
       '@tanstack/react-query-devtools':
         specifier: ^5.108.9
         version: 5.108.9(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react@19.3.1)
-      '@tanstack/react-table':
-        specifier: 'catalog:'
-        version: 9.3.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vercel/blob':
         specifier: ^2.9.0
         version: 2.9.0
@@ -800,9 +797,6 @@ importers:
 
   packages/permissions:
     dependencies:
-      better-auth:
-        specifier: 'catalog:'
-        version: 1.7.31(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7))(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.21)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -816,9 +810,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
-      fast-check:
-        specifier: 'catalog:'
-        version: 5.0.1
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -843,9 +834,6 @@ importers:
       '@repo/db':
         specifier: workspace:*
         version: link:../db
-      '@repo/permissions':
-        specifier: workspace:*
-        version: link:../permissions
       better-auth:
         specifier: 'catalog:'
         version: 1.7.31(@opentelemetry/api@1.9.1)(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@opentelemetry/api@1.9.1)(postgres@4.3.0)(zod@4.6.7))(next@16.5.3(@babel/core@7.29.21(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.21)

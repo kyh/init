@@ -3,7 +3,6 @@ import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
-import { useOrganizationId } from "#/app/(dashboard)/dashboard/[slug]/_components/organization-provider.tsx";
 import { orpc } from "#/orpc/browser.ts";
 import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
 
@@ -23,28 +22,22 @@ const titleOrToast = (title: string, emptyMessage: string) => {
   return trimmed;
 };
 
-const useRefreshTodos = (organizationId: string) => {
+const useRefreshTodos = () => {
   const queryClient = useQueryClient();
 
   return async () => {
-    await queryClient.invalidateQueries({
-      queryKey: orpc.todo.list.key({ input: { organizationId } }),
-    });
+    await queryClient.invalidateQueries({ queryKey: orpc.todo.list.key() });
   };
 };
 
 /**
- * An organization's todo list, and adding to it. Every write here and in `useTodoWrites` validates,
+ * The signed-in user's todo list, and adding to it. Every write here and in `useTodoWrites` validates,
  * toasts its outcome and refreshes the list; `create` and `rename` resolve `true` once saved so the
  * caller can reset its draft.
  */
 export const useTodos = () => {
-  const organizationId = useOrganizationId();
-  const onSuccess = useRefreshTodos(organizationId);
-
-  const { data } = throwPermanentError(
-    useSuspenseQuery(orpc.todo.list.queryOptions({ input: { organizationId } })),
-  );
+  const onSuccess = useRefreshTodos();
+  const { data } = throwPermanentError(useSuspenseQuery(orpc.todo.list.queryOptions()));
 
   const createTodo = useMutation(orpc.todo.create.mutationOptions({ onError, onSuccess }));
 
@@ -56,7 +49,7 @@ export const useTodos = () => {
     }
 
     try {
-      await createTodo.mutateAsync({ organizationId, title: trimmed });
+      await createTodo.mutateAsync({ title: trimmed });
     } catch {
       return false;
     }
@@ -74,8 +67,7 @@ export const useTodos = () => {
  * row whatever the others are doing: a mutation shared by the list follows only its latest call.
  */
 export const useTodoWrites = (todo: Todo) => {
-  const { organizationId } = todo;
-  const onSuccess = useRefreshTodos(organizationId);
+  const onSuccess = useRefreshTodos();
   const updateTodo = useMutation(orpc.todo.update.mutationOptions({ onError, onSuccess }));
   const deleteTodo = useMutation(orpc.todo.delete.mutationOptions({ onError, onSuccess }));
 
@@ -87,7 +79,7 @@ export const useTodoWrites = (todo: Todo) => {
     }
 
     try {
-      await updateTodo.mutateAsync({ id: todo.id, organizationId, title: trimmed });
+      await updateTodo.mutateAsync({ id: todo.id, title: trimmed });
     } catch {
       return false;
     }
@@ -98,7 +90,7 @@ export const useTodoWrites = (todo: Todo) => {
   };
 
   const toggle = () => {
-    updateTodo.mutate({ completed: !todo.completed, id: todo.id, organizationId });
+    updateTodo.mutate({ completed: !todo.completed, id: todo.id });
   };
 
   const remove = () => {
@@ -106,7 +98,7 @@ export const useTodoWrites = (todo: Todo) => {
       confirmLabel: "Delete",
       description: "This action cannot be undone.",
       onConfirm: async () => {
-        await deleteTodo.mutateAsync({ id: todo.id, organizationId });
+        await deleteTodo.mutateAsync({ id: todo.id });
         toast.success("Todo deleted");
       },
       title: `Delete "${todo.title}"?`,

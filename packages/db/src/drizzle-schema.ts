@@ -1,6 +1,6 @@
 import { index, snakeCase } from "drizzle-orm/pg-core";
 
-import { organization, user } from "./drizzle-schema-auth.ts";
+import { user } from "./drizzle-schema-auth.ts";
 
 const pgTable = snakeCase.table;
 
@@ -22,16 +22,16 @@ export const todo = pgTable.withRLS(
     createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
     description: t.text(),
     id: t.uuid().notNull().primaryKey().defaultRandom(),
-    organizationId: t
-      .text()
-      .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
     title: t.text().notNull(),
     updatedAt: t
       .timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
+    userId: t
+      .text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
   }),
-  (table) => [index("todo_organization_id_idx").on(table.organizationId)],
+  (table) => [index("todo_user_id_idx").on(table.userId)],
 );

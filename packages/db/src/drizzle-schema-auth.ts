@@ -1,13 +1,4 @@
-import {
-  pgTable,
-  text,
-  timestamp,
-  boolean,
-  integer,
-  bigint,
-  index,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, bigint, index } from "drizzle-orm/pg-core";
 
 // WARNING: hand-maintained; a better-auth CLI regen drops withRLS, these indexes and rate_limit, so restore them.
 export const user = pgTable.withRLS(
@@ -35,7 +26,6 @@ export const user = pgTable.withRLS(
 export const session = pgTable.withRLS(
   "session",
   {
-    activeOrganizationId: text("active_organization_id"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     expiresAt: timestamp("expires_at").notNull(),
     id: text("id").primaryKey(),
@@ -91,64 +81,6 @@ export const verification = pgTable.withRLS(
     value: text("value").notNull(),
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
-);
-
-export const organization = pgTable.withRLS(
-  "organization",
-  {
-    createdAt: timestamp("created_at").notNull(),
-    id: text("id").primaryKey(),
-    logo: text("logo"),
-    metadata: text("metadata"),
-    name: text("name").notNull(),
-    slug: text("slug").notNull().unique(),
-    stripeCustomerId: text("stripe_customer_id"),
-  },
-  (table) => [
-    uniqueIndex("organization_slug_uidx").on(table.slug),
-    index("organization_stripeCustomerId_idx").on(table.stripeCustomerId),
-  ],
-);
-
-export const member = pgTable.withRLS(
-  "member",
-  {
-    createdAt: timestamp("created_at").notNull(),
-    id: text("id").primaryKey(),
-    organizationId: text("organization_id")
-      .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
-    role: text("role").default("member").notNull(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-  },
-  (table) => [
-    index("member_organizationId_idx").on(table.organizationId),
-    index("member_userId_idx").on(table.userId),
-  ],
-);
-
-export const invitation = pgTable.withRLS(
-  "invitation",
-  {
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    email: text("email").notNull(),
-    expiresAt: timestamp("expires_at").notNull(),
-    id: text("id").primaryKey(),
-    inviterId: text("inviter_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    organizationId: text("organization_id")
-      .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
-    role: text("role"),
-    status: text("status").default("pending").notNull(),
-  },
-  (table) => [
-    index("invitation_organizationId_idx").on(table.organizationId),
-    index("invitation_email_idx").on(table.email),
-  ],
 );
 
 export const subscription = pgTable.withRLS(

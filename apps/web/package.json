@@ -33,7 +33,6 @@
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-query-devtools": "^5.108.9",
-    "@tanstack/react-table": "catalog:",
     "@vercel/blob": "^2.9.0",
     "better-auth": "catalog:",
     "cn": "catalog:",

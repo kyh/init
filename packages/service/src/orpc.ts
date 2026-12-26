@@ -1,8 +1,6 @@
 import { db } from "@repo/db/drizzle-client";
 import { contract } from "@repo/contract";
-import type { organizationInput } from "@repo/contract/organization/organization-schema";
 import { implement, ORPCError, os as builder } from "@orpc/server";
-import type { z } from "zod";
 
 import type { Session } from "./auth/auth.ts";
 import { getAuth } from "./auth/auth.ts";
@@ -44,44 +42,3 @@ export const requireSession = base.middleware(async ({ context, next }) => {
     },
   });
 });
-
-type SessionContext = ORPCContext & { session: NonNullable<ORPCContext["session"]> };
-
-const organizationFilter = ({ organizationId, slug }: z.infer<typeof organizationInput>) => {
-  if (organizationId !== undefined) {
-    return { id: organizationId };
-  }
-
-  if (slug !== undefined) {
-    return { slug };
-  }
-
-  throw new ORPCError("BAD_REQUEST", { message: "No organization was named" });
-};
-
-/** Pairs with `organizationBase`; needs `requireSession` first. Resolves membership before any
- * tenant query; handlers must scope rows by organization.id. Runs after validation, so the input is
- * known to name one organization. */
-export const requireOrganization = builder
-  .$context<SessionContext>()
-  .middleware(async ({ context, next }, input: z.infer<typeof organizationInput>) => {
-    const organization = await context.db.query.organization.findFirst({
-      where: organizationFilter(input),
-    });
-
-    if (!organization) {
-      throw new ORPCError("NOT_FOUND", { message: "Organization not found" });
-    }
-
-    const membership = await context.db.query.member.findFirst({
-      where: { organizationId: organization.id, userId: context.session.user.id },
-    });
-
-    if (!membership) {
-      throw new ORPCError("UNAUTHORIZED", {
-        message: "You do not have access to this organization",
-      });
-    }
-
-    return await next({ context: { membership, organization } });
-  });

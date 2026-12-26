@@ -24,19 +24,19 @@ const TODO = {
   createdAt: new Date("2026-12-01T00:00:00.000Z"),
   description: null,
   id: "6f1c0d2e-6a4b-4f7e-9a51-2c8d3b7e4f10",
-  organizationId: "org-1",
   title: "Ship the command",
   updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+  userId: "user-1",
 };
 
 const os = implement(contract).$context<{ bearer: string | null }>();
 
-const todoList = os.todo.list.handler(({ context, input }) => {
+const todoList = os.todo.list.handler(({ context }) => {
   if (context.bearer !== BEARER) {
     throw new ORPCError("UNAUTHORIZED", { message: "No signed-in session" });
   }
 
-  return { todos: input.slug === "acme" ? [TODO] : [] };
+  return { todos: [TODO] };
 });
 
 const rpc = new RPCHandler({ todo: { list: todoList } });
@@ -260,7 +260,7 @@ describe("the contract's procedures as commands", () => {
     const { call, out, signedIn } = await harness();
     await signedIn();
 
-    assert.strictEqual(await call("todo-list", "--slug", "acme", "--field", "todos[0].title"), 0);
+    assert.strictEqual(await call("todo-list", "--field", "todos[0].title"), 0);
     assert.deepStrictEqual(out, ["Ship the command"]);
   });
 
@@ -268,16 +268,16 @@ describe("the contract's procedures as commands", () => {
     const { call, said, signedIn } = await harness();
     await signedIn();
 
-    assert.strictEqual(await call("todo-list", "--slug", ""), 2);
-    assert.ok(said.join("\n").includes("Organization slug is required"));
+    assert.strictEqual(await call("todo-create", "--title", ""), 2);
+    assert.ok(said.join("\n").includes("Title is required"));
   });
 
   it("says to sign in when nothing is kept, or the site no longer takes the sign-in", async () => {
     const { call, said, signedIn } = await harness();
 
-    assert.strictEqual(await call("todo-list", "--slug", "acme"), 2);
+    assert.strictEqual(await call("todo-list"), 2);
     await signedIn("revoked");
-    assert.strictEqual(await call("todo-list", "--slug", "acme"), 2);
+    assert.strictEqual(await call("todo-list"), 2);
     assert.strictEqual(said.filter((line) => line.includes("init-cli sign-in")).length, 2);
   });
 });

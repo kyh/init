@@ -11,30 +11,17 @@ export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
   deviceCode: {
     user: r.one.user({ from: r.deviceCode.userId, to: r.user.id }),
   },
-  invitation: {
-    organization: r.one.organization({ from: r.invitation.organizationId, to: r.organization.id }),
-    user: r.one.user({ from: r.invitation.inviterId, to: r.user.id }),
-  },
-  member: {
-    organization: r.one.organization({ from: r.member.organizationId, to: r.organization.id }),
-    user: r.one.user({ from: r.member.userId, to: r.user.id }),
-  },
-  organization: {
-    invitations: r.many.invitation({ from: r.organization.id, to: r.invitation.organizationId }),
-    members: r.many.member({ from: r.organization.id, to: r.member.organizationId }),
-  },
   session: {
     user: r.one.user({ from: r.session.userId, to: r.user.id }),
   },
   todo: {
-    organization: r.one.organization({ from: r.todo.organizationId, to: r.organization.id }),
+    user: r.one.user({ from: r.todo.userId, to: r.user.id }),
   },
   user: {
     accounts: r.many.account({ from: r.user.id, to: r.account.userId }),
     deviceCodes: r.many.deviceCode({ from: r.user.id, to: r.deviceCode.userId }),
-    invitations: r.many.invitation({ from: r.user.id, to: r.invitation.inviterId }),
-    members: r.many.member({ from: r.user.id, to: r.member.userId }),
     sessions: r.many.session({ from: r.user.id, to: r.session.userId }),
+    todos: r.many.todo({ from: r.user.id, to: r.todo.userId }),
   },
   waitlist: {
     user: r.one.user({ from: r.waitlist.userId, to: r.user.id }),

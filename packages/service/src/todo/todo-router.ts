@@ -2,17 +2,17 @@ import { todo } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 
-import { os, requireOrganization, requireSession } from "../orpc.ts";
+import { os, requireSession } from "../orpc.ts";
 
 const authed = os.todo.use(requireSession);
 
 export const todoRouter = {
-  create: authed.create.use(requireOrganization).handler(async ({ context, input }) => {
+  create: authed.create.handler(async ({ context, input }) => {
     const [createdTodo] = await context.db
       .insert(todo)
       .values({
-        organizationId: context.organization.id,
         title: input.title,
+        userId: context.session.user.id,
       })
       .returning();
 
@@ -22,10 +22,10 @@ export const todoRouter = {
 
     return { todo: createdTodo };
   }),
-  delete: authed.delete.use(requireOrganization).handler(async ({ context, input }) => {
+  delete: authed.delete.handler(async ({ context, input }) => {
     const [deletedTodo] = await context.db
       .delete(todo)
-      .where(and(eq(todo.id, input.id), eq(todo.organizationId, context.organization.id)))
+      .where(and(eq(todo.id, input.id), eq(todo.userId, context.session.user.id)))
       .returning();
 
     if (!deletedTodo) {
@@ -34,19 +34,19 @@ export const todoRouter = {
 
     return { todo: deletedTodo };
   }),
-  list: authed.list.use(requireOrganization).handler(async ({ context }) => {
+  list: authed.list.handler(async ({ context }) => {
     const todos = await context.db.query.todo.findMany({
       orderBy: { createdAt: "desc" },
-      where: { organizationId: context.organization.id },
+      where: { userId: context.session.user.id },
     });
 
     return { todos };
   }),
-  update: authed.update.use(requireOrganization).handler(async ({ context, input }) => {
+  update: authed.update.handler(async ({ context, input }) => {
     const [updatedTodo] = await context.db
       .update(todo)
       .set({ completed: input.completed, title: input.title })
-      .where(and(eq(todo.id, input.id), eq(todo.organizationId, context.organization.id)))
+      .where(and(eq(todo.id, input.id), eq(todo.userId, context.session.user.id)))
       .returning();
 
     if (!updatedTodo) {

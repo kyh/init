@@ -10,7 +10,7 @@ const APP_ORIGIN = "http://localhost:3000";
 
 const rest = (path: string, headers: Record<string, string> = {}) =>
   new NextRequest(`${APP_ORIGIN}/api/v1${path}`, {
-    body: JSON.stringify({ slug: "acme" }),
+    body: JSON.stringify({}),
     headers: { "content-type": "application/json", ...headers },
     method: "POST",
   });
@@ -45,12 +45,7 @@ describe("openapi document", () => {
 
     assert.ok(document.servers?.[0]?.url.endsWith("/api/v1") === true);
 
-    const paths: `/${string}`[] = [
-      "/todo/list",
-      "/todo/create",
-      "/waitlist/join",
-      "/organization/get",
-    ];
+    const paths: `/${string}`[] = ["/todo/list", "/todo/create", "/waitlist/join", "/account/get"];
 
     for (const path of paths) {
       assert.ok(document.paths?.[path], `missing ${path}`);

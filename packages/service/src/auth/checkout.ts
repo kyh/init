@@ -1,4 +1,3 @@
-import { db } from "@repo/db/drizzle-client";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { Stripe } from "stripe";
 import { z } from "zod";
@@ -18,14 +17,14 @@ const isSubscribed = (checkout: Stripe.Checkout.Session) => {
 const checkoutSchema = z.object({ client_reference_id: z.string(), id: z.string() });
 
 /**
- * Leaves `checkout` the only one its organization can pay, or none when it has no `id`: expires the
- * others still open, and throws when one is paid already. They are found by reference, not by customer: two admins who
- * start its first checkout at once can each create a customer for it. Stripe expires each checkout
- * a day after it opened.
+ * Leaves `checkout` the only one its user can pay: expires the others still open, and throws when
+ * one is paid already. They are found by reference, not by customer: a user who starts a first
+ * checkout in two tabs at once can get a customer for each. Stripe expires each checkout a day
+ * after it opened.
  */
 export const closeOtherCheckouts = async (
   stripe: Stripe,
-  checkout: { client_reference_id: string; id?: string },
+  checkout: { client_reference_id: string; id: string },
 ) => {
   const others: Stripe.Checkout.Session[] = [];
 
@@ -44,7 +43,7 @@ export const closeOtherCheckouts = async (
   if (others.some(isSubscribed)) {
     throw APIError.from("BAD_REQUEST", {
       code: "ALREADY_SUBSCRIBED_PLAN",
-      message: "This organization has just subscribed. Reload the page to see its plan.",
+      message: "You have just subscribed. Reload the page to see your plan.",
     });
   }
 
@@ -55,9 +54,8 @@ export const closeOtherCheckouts = async (
 
 /**
  * `hooks.after` for better-auth: the Stripe plugin opens a new checkout on every upgrade until one
- * is paid. Its page is handed out only once no other can be paid, so two tabs or two admins cannot
- * both subscribe one organization. Nor is it handed out once the organization is gone: one deleted
- * while its checkout was opening had nothing to expire yet.
+ * is paid. Its page is handed out only once no other can be paid, so two tabs cannot subscribe one
+ * user twice.
  */
 export const keepOneCheckout = (stripe: Stripe) =>
   createAuthMiddleware(async (ctx) => {
@@ -67,21 +65,7 @@ export const keepOneCheckout = (stripe: Stripe) =>
 
     const opened = checkoutSchema.safeParse(ctx.context.returned);
 
-    if (!opened.success) {
-      return;
+    if (opened.success) {
+      await closeOtherCheckouts(stripe, opened.data);
     }
-
-    const { client_reference_id: organizationId, id } = opened.data;
-    const organization = await db.query.organization.findFirst({ where: { id: organizationId } });
-
-    if (!organization) {
-      await stripe.checkout.sessions.expire(id);
-
-      throw APIError.from("BAD_REQUEST", {
-        code: "ORGANIZATION_NOT_FOUND",
-        message: "This organization has been deleted.",
-      });
-    }
-
-    await closeOtherCheckouts(stripe, opened.data);
   });

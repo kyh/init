@@ -22,7 +22,6 @@
     "@orpc/server": "catalog:",
     "@repo/contract": "workspace:*",
     "@repo/db": "workspace:*",
-    "@repo/permissions": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "stripe": "^23.4.0",

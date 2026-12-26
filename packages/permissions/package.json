@@ -4,10 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/permissions.ts",
     "./auth-failure": "./src/auth-failure.ts",
-    "./sign-in-code": "./src/sign-in-code.ts",
-    "./slug": "./src/slug.ts"
+    "./sign-in-code": "./src/sign-in-code.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -15,14 +13,12 @@
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
-    "better-auth": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@better-fetch/fetch": "^1.3.3",
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
-    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }

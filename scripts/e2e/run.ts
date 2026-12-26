@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { firstOrganizationSlug, signIn } from "../app-session.ts";
+import { signIn } from "../app-session.ts";
 import { appUrl, databaseUrl } from "../env.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
@@ -35,17 +35,6 @@ const printMap = () => {
   );
 
   process.stdout.write(`${rows.join("\n\n")}\n`);
-};
-
-interface Session {
-  readonly cookie: string;
-  readonly slug: string;
-}
-
-const openSession = async () => {
-  const cookie = await signIn(BASE_URL);
-
-  return { cookie, slug: await firstOrganizationSlug(BASE_URL, cookie) } satisfies Session;
 };
 
 const cookiesFor = (cookie: string) => {
@@ -82,7 +71,7 @@ interface Stage {
   readonly url: () => string | null;
 }
 
-const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp: string) => {
+const stageOf = async (opened: Surfaces, flow: Flow, cookie: string, clientIp: string) => {
   if (flow.surface === "mobile") {
     const { app, outline, readErrors, screenshot, stop } = await opened.openMobile();
 
@@ -98,8 +87,8 @@ const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp:
 
   const { close, origin, page } = await opened.open(
     flow.surface,
-    flow.route.replaceAll("<slug>", session.slug).replace(/\?.*$/u, ""),
-    flow.signsInItself ? null : cookiesFor(session.cookie),
+    flow.route.replace(/\?.*$/u, ""),
+    flow.signsInItself ? null : cookiesFor(cookie),
     clientIp,
   );
 
@@ -121,7 +110,6 @@ const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp:
         baseUrl: BASE_URL,
         origin,
         page,
-        slug: session.slug,
         stamp: Date.now().toString(36),
       }),
     screenshot: async (file, whole) => {
@@ -143,7 +131,7 @@ const runOne = async (
   opened: Surfaces,
   name: FlowName,
   flow: Flow,
-  session: Session,
+  cookie: string,
   clientIp: string,
 ) => {
   const dir = path.join(EVIDENCE_DIR, name);
@@ -167,7 +155,7 @@ const runOne = async (
   };
 
   const { error: openError, value: stage } = await attempt<Stage | null>(
-    async () => await stageOf(opened, flow, session, clientIp),
+    async () => await stageOf(opened, flow, cookie, clientIp),
     null,
   );
 
@@ -208,7 +196,7 @@ const runOne = async (
 const runAll = async (
   opened: Surfaces,
   names: readonly FlowName[],
-  session: Session,
+  cookie: string,
   done: readonly Result[] = [],
 ) => {
   const [name, ...rest] = names;
@@ -221,7 +209,7 @@ const runAll = async (
     opened,
     name,
     FLOWS[name],
-    session,
+    cookie,
     rateLimitAddressOfFlow(done.length),
   );
 
@@ -237,7 +225,7 @@ const runAll = async (
     process.stdout.write(`  console errors: ${result.consoleErrors.length} (see result.json)\n`);
   }
 
-  return await runAll(opened, rest, session, [...done, result]);
+  return await runAll(opened, rest, cookie, [...done, result]);
 };
 
 const refusalOfTarget = () => {
@@ -285,11 +273,11 @@ const main = async () => {
     return 2;
   }
 
-  const session = await openSession();
+  const cookie = await signIn(BASE_URL);
   const opened = surfaces(BASE_URL);
 
   try {
-    const results = await runAll(opened, names.filter(isFlowName), session);
+    const results = await runAll(opened, names.filter(isFlowName), cookie);
 
     return results.every((result) => result.passed) ? 0 : 1;
   } finally {

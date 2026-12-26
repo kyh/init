@@ -12,8 +12,8 @@ import { PencilIcon, Trash2Icon } from "lucide-react";
 import {
   useTodos,
   useTodoWrites,
-} from "#/app/(dashboard)/dashboard/[slug]/(home)/_components/use-todos.ts";
-import type { Todo } from "#/app/(dashboard)/dashboard/[slug]/(home)/_components/use-todos.ts";
+} from "#/app/(dashboard)/dashboard/(home)/_components/use-todos.ts";
+import type { Todo } from "#/app/(dashboard)/dashboard/(home)/_components/use-todos.ts";
 
 interface TodoRowProps {
   todo: Todo;
