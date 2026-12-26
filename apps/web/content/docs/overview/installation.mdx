@@ -1,12 +1,12 @@
 ---
 title: "Installation"
 description: "Prerequisites and the commands that take a fresh clone to a running local app"
-modified: 2026-12-24
+modified: 2026-12-26
 ---
 
 Get Init running locally in a few minutes.
 
-**Starting a project of your own?** Tell Claude or Codex to use `https://github.com/kyh/init` as the boilerplate, or run `pnpm bootstrap` in your copy, which opens Claude Code, or Codex if you don't have Claude Code. The bootstrap skill renames the copy, keeps only the apps you want, makes it single-tenant if you don't need organizations, proves that it runs, creates its GitHub repository and cloud environment, and walks you through making its Claude project. `pnpm teardown` lists all of that and deletes it again. The steps are in [`.agents/skills/bootstrap/SKILL.md`](https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md). The rest of this page runs Init as it is.
+**Starting a project of your own?** Tell Claude or Codex to use `https://github.com/kyh/init` as the boilerplate, or run `pnpm bootstrap` in your copy. It asks what you want, then a script keeps only that, sets up the database, checks the result and creates the GitHub repository. Claude Code, or Codex if you don't have Claude Code, does the rest: names, copy, the cloud environment and the Claude project. If it stops halfway, run `pnpm bootstrap` again to carry on. `pnpm teardown` lists all of that and deletes it again. The agent's steps are in [`.agents/skills/bootstrap/SKILL.md`](https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md). The rest of this page runs Init as it is.
 
 ## Prerequisites
 

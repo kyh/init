@@ -20,7 +20,7 @@ elsewhere in this repo wins.
 
 ## Starting a new project from init
 
-Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. It asks which apps to keep, whether the project needs billing and a marketing site, and whether it is multi-tenant, removes the rest, sets up the GitHub repo, the cloud environment and the Claude project, and lists it all; `pnpm teardown` undoes it. The multi-tenant version is `main` and the single-tenant one is the `single-tenant` branch: change `main`, and an agent merges it into the branch (`.agents/skills/single-tenant-sync/SKILL.md`). The rest of this file is for working in a project that is already set up.
+Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`, starting with a copy of this repo in a new folder. You ask what the user wants, `pnpm bootstrap <flags>` makes the project (picks the version, removes the rest, provisions, verifies, creates the GitHub repo), and you do the rest: names, copy, the cloud environment and the Claude project. `pnpm teardown` undoes it. The multi-tenant version is `main` and the single-tenant one is the `single-tenant` branch: change `main`, and an agent merges it into the branch (`.agents/skills/single-tenant-sync/SKILL.md`). The rest of this file is for working in a project that is already set up.
 
 ## Quickstart (headless)
 
@@ -29,7 +29,7 @@ pnpm install && pnpm bootstrap --yes  # install, then provision everything non-i
 pnpm dev:web                          # web app → http://localhost:3000
 ```
 
-`pnpm bootstrap --yes` (or any run by an agent or without a terminal) writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. Run by a person at a terminal without `--yes`, it opens Claude Code, or Codex when only that is installed, on the `bootstrap` skill instead. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process ([which platforms it supports](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
+`pnpm bootstrap --yes` (or any run by an agent or without a terminal) writes `.env` (a copy of `.env.example` with a fresh `BETTER_AUTH_SECRET`) → starts local Postgres → pushes the Drizzle schema → seeds a dev user → reports agent tooling. Run by a person at a terminal without `--yes`, or by anyone with flags such as `--name`, it makes a new project from init instead (above); `pnpm bootstrap --help` lists the flags. It's idempotent; re-run any time, or `pnpm db:reset` to rebuild + re-seed. `pnpm db:start` runs local Supabase on the CLI's native runtime — Postgres as a plain process ([which platforms it supports](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes)) — then has the CLI write its URL into `.env.database` (`supabase status --env`, `DB_URL` renamed to `POSTGRES_URL`). The `with-env` scripts load `.env.database` before `.env`, so it wins; delete it to use a `POSTGRES_URL` from `.env` instead. `pnpm db:stop` leaves it in place, so with the stack stopped the database suites fail to connect rather than skip: `pnpm db:start`.
 
 The same start appends `TEST_POSTGRES_URL`: a second database, `test`, on that Postgres, which only the test suites use. `pnpm db:push` creates it when missing and pushes the schema to both, so after `pnpm bootstrap --yes` a plain `pnpm test` runs the database suites. They truncate every table of the database `TEST_POSTGRES_URL` names before each test and never open another: the dev database keeps its rows.
 
@@ -204,7 +204,7 @@ Page, layout and route props are Next's generated globals (`PageProps<"/route">`
 ## Commands
 
 ```bash
-pnpm bootstrap        # Open Claude or Codex to turn a copy of init into a project; --yes provisions DB + .env + schema + seed
+pnpm bootstrap        # Make a new project from init, then open Claude or Codex for the rest; --yes provisions DB + .env + schema + seed
 pnpm teardown         # List what the project has outside its code; deletes it once given the project's name
 pnpm dev              # Run all apps
 pnpm dev:web          # Next.js only (dev:mobile, dev:extension, dev:desktop likewise)
@@ -236,7 +236,7 @@ cd packages/ui && pnpm dlx shadcn@latest add <component>
 ## Map
 
 - `apps/{web,mobile,extension,desktop,cli}` · `packages/{contract,service,permissions,db,ui}`
-- `.agents/skills/bootstrap` — turns a copy of init into a new project, with the script that removes the parts it doesn't want
+- `.agents/skills/bootstrap` — turns a copy of init into a new project: the script behind `pnpm bootstrap`, and what the agent does after it
 - `.agents/skills/single-tenant-sync` — how the `single-tenant` branch follows `main`
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
 - `apps/{mobile,desktop}/AGENTS.md`, `packages/ui/AGENTS.md` — what only matters inside that workspace

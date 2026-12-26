@@ -1,6 +1,8 @@
 import { LEFTOVERS, TARGETS } from "./targets.ts";
 import type { Edit, Target, TargetName } from "./targets.ts";
 
+export const isTarget = (name: string): name is TargetName => Object.hasOwn(TARGETS, name);
+
 /** Reads a repo file by its path from the root. */
 type ReadFile = (file: string) => string;
 

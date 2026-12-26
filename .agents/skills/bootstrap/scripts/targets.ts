@@ -42,7 +42,6 @@ const PAGE_METADATA = "apps/web/src/lib/page-metadata.ts";
 const PAGE_METADATA_TEST = "apps/web/src/lib/page-metadata.test.ts";
 const PERMISSIONS = "packages/permissions/src/permissions.ts";
 const PERMISSIONS_TEST = "packages/permissions/src/permissions.test.ts";
-const PROVISION = "scripts/bootstrap.ts";
 const RUN = "scripts/e2e/run.ts";
 const SCHEMA = "packages/db/src/drizzle-schema.ts";
 const SCHEMA_AUTH = "packages/db/src/drizzle-schema-auth.ts";
@@ -155,24 +154,17 @@ export const TARGETS = {
   bootstrap: {
     edits: [
       swap(".github/workflows/ci.yml", "branches: [main, single-tenant]", "branches: [main]"),
-      cut("knip.json", `    ".": {`, "\n    },\n"),
-      swap(PROVISION, "import { execSync, spawnSync }", "import { execSync }"),
-      cut(PROVISION, "import { startedByAgent }", "\n\n"),
-      swap(
-        PROVISION,
-        `const { yes = false } = parseArgs({ options: { yes: { type: "boolean" } } }).values;`,
-        `parseArgs({ options: { yes: { type: "boolean" } } });`,
+      cut(
+        ".github/workflows/ci.yml",
+        "\n  # Makes a project the way `pnpm bootstrap` does",
+        'echo multi || echo single)"\n',
       ),
-      cut(PROVISION, "const SKILL =", "\n\n"),
-      cut(PROVISION, "const IS_WINDOWS =", "\n\n"),
-      cut(PROVISION, "interface CodingAgent", "\n}\n\n"),
-      cut(PROVISION, "const AGENTS:", "\n];\n\n"),
-      cut(PROVISION, "const isPersonStartingAProject", ";\n\n"),
-      cut(PROVISION, "const isInstalled", ";\n\n"),
-      statement(PROVISION, "const openAgent"),
-      cut(PROVISION, "if (isPersonStartingAProject()) {", "} else {\n"),
-      swap(PROVISION, "  provision();\n}\n", "provision();\n"),
-      cut(SCRIPT_ENV, "\n/** Whether Claude Code or Codex ran", ";\n"),
+      cut("knip.json", `    ".": {`, "\n    },\n"),
+      swap(
+        "package.json",
+        "node .agents/skills/bootstrap/scripts/bootstrap.ts",
+        "node scripts/bootstrap.ts",
+      ),
       drop("package.json", ` \\".agents/skills/bootstrap/scripts/*.test.ts\\"`),
       drop("tsconfig.json", `, ".agents/skills/bootstrap/scripts/**/*.ts"`),
     ],
