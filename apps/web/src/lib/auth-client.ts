@@ -1,4 +1,3 @@
-import { stripeClient } from "@better-auth/stripe/client";
 import {
   adminClient,
   deviceAuthorizationClient,
@@ -22,6 +21,5 @@ export const authClient = createAuthClient({
     deviceAuthorizationClient(),
     emailOTPClient(),
     organizationClient({ ac, roles }),
-    stripeClient({ subscription: true }),
   ],
 });

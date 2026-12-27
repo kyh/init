@@ -12,9 +12,9 @@ import { useTable } from "@tanstack/react-table";
 import type { RouterOutputs } from "@repo/contract";
 import type { AutoTableFeatures } from "@repo/ui/components/table";
 import type { ColumnDef } from "@tanstack/react-table";
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 import { hasPermission } from "@repo/permissions";
+import { orpc } from "#/orpc/browser.ts";
 import { TableRowActions } from "#/app/(dashboard)/dashboard/[slug]/_components/table-row-actions.tsx";
 import {
   invalidateOrganization,
@@ -23,22 +23,20 @@ import {
 
 type Invitation = RouterOutputs["organization"]["get"]["invitations"][number];
 
-const useCancelInvitation = (organizationId: string, invitationId: string) => {
+const useCancelInvitation = (organizationId: string) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async () =>
-      await authClient.organization.cancelInvitation({
-        invitationId,
-      }),
-    networkMode: "always",
-    onError: (error) => toast.error(authFailureOf(error).message),
-    onSuccess: async () => {
-      toast.success("Invitation cancelled successfully");
+  return useMutation(
+    orpc.invitation.cancel.mutationOptions({
+      networkMode: "always",
+      onError: (error) => toast.error(error.message),
+      onSuccess: async () => {
+        toast.success("Invitation cancelled successfully");
 
-      await invalidateOrganization(queryClient, organizationId);
-    },
-  });
+        await invalidateOrganization(queryClient, organizationId);
+      },
+    }),
+  );
 };
 
 const ActionsDropdown = ({
@@ -50,14 +48,14 @@ const ActionsDropdown = ({
   invitation: Invitation;
   canManageInvitations: boolean;
 }) => {
-  const { mutateAsync: cancelInvitation } = useCancelInvitation(organizationId, invitation.id);
+  const { mutateAsync: cancelInvitation } = useCancelInvitation(organizationId);
 
   const handleRemoveInvitation = () => {
     alertDialog.confirm({
       confirmLabel: "Remove",
       description: `You are about to remove ${invitation.email}'s invite. This will revoke their access to the organization.`,
       onConfirm: async () => {
-        await cancelInvitation();
+        await cancelInvitation({ invitationId: invitation.id, organizationId });
       },
       title: `Remove ${invitation.email}'s invite?`,
     });

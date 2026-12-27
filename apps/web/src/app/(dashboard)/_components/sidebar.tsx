@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { FALLBACK_ORGANIZATION_SLUG, slugify } from "@repo/permissions/slug";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import {
   Dialog,
@@ -53,6 +52,7 @@ import {
 } from "#/app/(dashboard)/_components/use-account.ts";
 import { NavLink } from "#/components/nav.tsx";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+import { orpc } from "#/orpc/browser.ts";
 
 interface UserDropdownProps {
   slug?: string;
@@ -64,24 +64,20 @@ const useCreateOrganization = (onCreated: () => void) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async (name: string) =>
-      await authClient.organization.create({
-        keepCurrentActiveOrganization: false,
-        name,
-        slug: slugify(name) || FALLBACK_ORGANIZATION_SLUG,
-      }),
-    networkMode: "always",
-    onError: (error) => {
-      toast.error(authFailureOf(error).message);
-    },
-    onSuccess: async (created) => {
-      await invalidateOrganizations(queryClient);
-      onCreated();
-      router.push(`/dashboard/${created.slug}`);
-      toast.success("Organization created successfully");
-    },
-  });
+  return useMutation(
+    orpc.organization.create.mutationOptions({
+      networkMode: "always",
+      onError: (error) => {
+        toast.error(error.message);
+      },
+      onSuccess: async ({ organization }) => {
+        await invalidateOrganizations(queryClient);
+        onCreated();
+        router.push(`/dashboard/${organization.slug}`);
+        toast.success("Organization created successfully");
+      },
+    }),
+  );
 };
 
 const useSignOut = () =>
@@ -127,11 +123,14 @@ const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
       name: "",
     },
     onSubmit: ({ value, formApi }) => {
-      createOrganization.mutate(value.name, {
-        onSuccess: () => {
-          formApi.reset({ name: "" });
+      createOrganization.mutate(
+        { name: value.name },
+        {
+          onSuccess: () => {
+            formApi.reset({ name: "" });
+          },
         },
-      });
+      );
     },
     validators: {
       onSubmit: z.object({

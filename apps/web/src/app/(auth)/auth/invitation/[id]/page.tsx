@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getAuth } from "@repo/service/auth/auth";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { AuthHeader } from "#/app/(auth)/_components/auth-header.tsx";
 import { getSession } from "#/lib/auth-server.ts";
+import { caller } from "#/orpc/server.tsx";
 
 import { InvitationActions } from "./_components/invitation-actions.tsx";
 
@@ -20,11 +19,10 @@ const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "
     redirect(`/auth/login?nextPath=/auth/invitation/${id}`);
   }
 
-  const invitation = await getAuth()
-    .api.getInvitation({ headers: await headers(), query: { id } })
-    .catch(() => null);
+  const { invitations } = await caller.invitation.list();
+  const invitation = invitations.find((received) => received.id === id);
 
-  if (!invitation || invitation.status !== "pending") {
+  if (!invitation) {
     return (
       <div className="mx-auto flex w-full flex-col justify-center sm:w-[350px]">
         <AuthHeader
@@ -38,12 +36,12 @@ const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "
   return (
     <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
       <AuthHeader
-        title={`Join ${invitation.organizationName}`}
-        description={`${invitation.inviterEmail} invited you to join as ${invitation.role}.`}
+        title={`Join ${invitation.organization.name}`}
+        description={`${invitation.inviterEmail} invited you to join as ${invitation.role ?? "member"}.`}
       />
       <InvitationActions
         invitationId={invitation.id}
-        organizationSlug={invitation.organizationSlug}
+        organizationSlug={invitation.organization.slug}
       />
     </div>
   );

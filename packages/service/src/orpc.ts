@@ -45,7 +45,8 @@ export const requireSession = base.middleware(async ({ context, next }) => {
   });
 });
 
-type SessionContext = ORPCContext & { session: NonNullable<ORPCContext["session"]> };
+/** What `requireSession` leaves for the middleware after it. */
+export type SessionContext = ORPCContext & { session: NonNullable<ORPCContext["session"]> };
 
 const organizationFilter = ({ organizationId, slug }: z.infer<typeof organizationInput>) => {
   if (organizationId !== undefined) {
@@ -78,7 +79,7 @@ export const requireOrganization = builder
     });
 
     if (!membership) {
-      throw new ORPCError("UNAUTHORIZED", {
+      throw new ORPCError("FORBIDDEN", {
         message: "You do not have access to this organization",
       });
     }

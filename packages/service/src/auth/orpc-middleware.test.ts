@@ -107,9 +107,9 @@ describe("procedure authorization", { skip: dbSuiteSkip }, () => {
     const globex = await createOwner("globex");
     const caller = createRouterClient(testRouter, { context: acme.context });
 
-    await assert.rejects(caller.organizationQuery({ slug: "globex" }), { code: "UNAUTHORIZED" });
+    await assert.rejects(caller.organizationQuery({ slug: "globex" }), { code: "FORBIDDEN" });
     await assert.rejects(caller.organizationQuery({ organizationId: globex.organization.id }), {
-      code: "UNAUTHORIZED",
+      code: "FORBIDDEN",
     });
   });
 
@@ -120,7 +120,7 @@ describe("procedure authorization", { skip: dbSuiteSkip }, () => {
       context: await createSignedInContext("stranger@example.com"),
     });
 
-    await assert.rejects(caller.organizationQuery({ slug: "acme" }), { code: "UNAUTHORIZED" });
+    await assert.rejects(caller.organizationQuery({ slug: "acme" }), { code: "FORBIDDEN" });
   });
 
   test("reports a missing organization", async () => {

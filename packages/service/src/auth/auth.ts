@@ -24,6 +24,7 @@ import { z } from "zod";
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
+import { callerSession } from "./as-caller.ts";
 import { closeOtherCheckouts, keepOneCheckout } from "./checkout.ts";
 import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
@@ -168,6 +169,7 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
         currentURL: APP_URL,
         productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
       }),
+      callerSession(),
       expo(),
       bearer(),
       deviceAuthorization({
@@ -256,7 +258,6 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
     rateLimit: {
       customRules: {
         "/device/token": { max: 20, window: 60 },
-        "/subscription/list": { max: 60, window: 60 },
       },
       enabled: true,
       max: 10,

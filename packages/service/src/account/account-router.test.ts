@@ -7,7 +7,7 @@ import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.t
 import { createSignedInContext } from "../test-support/organization.test-utils.ts";
 import { accountRouter } from "./account-router.ts";
 
-describe("accountRouter.get", { skip: dbSuiteSkip }, () => {
+describe("accountRouter", { skip: dbSuiteSkip }, () => {
   resetDatabaseBeforeEach();
 
   test("returns the caller's public profile and nothing else about them", async () => {
@@ -29,5 +29,19 @@ describe("accountRouter.get", { skip: dbSuiteSkip }, () => {
     const caller = createRouterClient(accountRouter, { context: { db, session: null } });
 
     await assert.rejects(caller.get(), { code: "UNAUTHORIZED" });
+  });
+
+  test("update changes the caller's name and nobody else's", async () => {
+    const context = await createSignedInContext("me@acme.example");
+    await createSignedInContext("other@acme.example");
+
+    const { user } = await createRouterClient(accountRouter, { context }).update({ name: "Ada" });
+    const people = await db.query.user.findMany({ orderBy: { email: "asc" } });
+
+    assert.equal(user.name, "Ada");
+    assert.deepEqual(
+      people.map(({ name }) => name),
+      ["Ada", "Test User"],
+    );
   });
 });

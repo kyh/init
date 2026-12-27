@@ -30,9 +30,9 @@ import { useTable } from "@tanstack/react-table";
 import type { RouterOutputs } from "@repo/contract";
 import type { AutoTableFeatures } from "@repo/ui/components/table";
 import type { ColumnDef } from "@tanstack/react-table";
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
 import { hasPermission, ROLES, roleSchema } from "@repo/permissions";
+import { orpc } from "#/orpc/browser.ts";
 import { TableRowActions } from "#/app/(dashboard)/dashboard/[slug]/_components/table-row-actions.tsx";
 import {
   invalidateOrganization,
@@ -44,43 +44,36 @@ type MemberWithUser = RouterOutputs["organization"]["get"]["members"][number];
 const getDisplayName = (member: MemberWithUser) =>
   member.user?.name ?? member.user?.email ?? "Unknown";
 
-const useUpdateMemberRole = (organizationId: string, memberId: string) => {
+const useUpdateMemberRole = (organizationId: string) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async (newRole: string) =>
-      await authClient.organization.updateMemberRole({
-        memberId,
-        organizationId,
-        role: roleSchema.parse(newRole),
-      }),
-    networkMode: "always",
-    onError: (error) => toast.error(authFailureOf(error).message),
-    onSuccess: async () => {
-      toast.success("Member role updated successfully");
+  return useMutation(
+    orpc.member.update.mutationOptions({
+      networkMode: "always",
+      onError: (error) => toast.error(error.message),
+      onSuccess: async () => {
+        toast.success("Member role updated successfully");
 
-      await invalidateOrganization(queryClient, organizationId);
-    },
-  });
+        await invalidateOrganization(queryClient, organizationId);
+      },
+    }),
+  );
 };
 
-const useRemoveMember = (organizationId: string, memberId: string) => {
+const useRemoveMember = (organizationId: string) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async () =>
-      await authClient.organization.removeMember({
-        memberIdOrEmail: memberId,
-        organizationId,
-      }),
-    networkMode: "always",
-    onError: (error) => toast.error(authFailureOf(error).message),
-    onSuccess: async () => {
-      toast.success("Member removed successfully");
+  return useMutation(
+    orpc.member.remove.mutationOptions({
+      networkMode: "always",
+      onError: (error) => toast.error(error.message),
+      onSuccess: async () => {
+        toast.success("Member removed successfully");
 
-      await invalidateOrganization(queryClient, organizationId);
-    },
-  });
+        await invalidateOrganization(queryClient, organizationId);
+      },
+    }),
+  );
 };
 
 const ActionsDropdown = ({
@@ -98,27 +91,31 @@ const ActionsDropdown = ({
   const isMemberOwner = hasPermission(member.role, { organization: ["delete"] });
   const displayName = getDisplayName(member);
 
-  const { mutateAsync: updateMemberRole } = useUpdateMemberRole(organizationId, member.id);
+  const { mutateAsync: updateMemberRole } = useUpdateMemberRole(organizationId);
 
   const handleChangeRole = (newRole: string) => {
     alertDialog.confirm({
       confirmLabel: "Change",
       description: `You are about to change ${displayName}'s role to ${newRole}. This may affect their permissions.`,
       onConfirm: async () => {
-        await updateMemberRole(newRole);
+        await updateMemberRole({
+          memberId: member.id,
+          organizationId,
+          role: roleSchema.parse(newRole),
+        });
       },
       title: `Change ${displayName}'s role?`,
     });
   };
 
-  const { mutateAsync: removeMember } = useRemoveMember(organizationId, member.id);
+  const { mutateAsync: removeMember } = useRemoveMember(organizationId);
 
   const handleRemoveFromOrganization = () => {
     alertDialog.confirm({
       confirmLabel: "Remove",
       description: `You are about to remove ${displayName} from the organization. They will lose access to this organization.`,
       onConfirm: async () => {
-        await removeMember();
+        await removeMember({ memberId: member.id, organizationId });
       },
       title: `Remove ${displayName} from the organization?`,
     });

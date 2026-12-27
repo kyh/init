@@ -98,7 +98,7 @@ describe("organizationRouter", { skip: dbSuiteSkip }, () => {
     await createOwner("globex");
     const caller = createRouterClient(organizationRouter, { context: acme.context });
 
-    await assert.rejects(caller.get({ slug: "globex" }), { code: "UNAUTHORIZED" });
+    await assert.rejects(caller.get({ slug: "globex" }), { code: "FORBIDDEN" });
   });
 
   test("list returns the caller's organizations and no one else's", async () => {
@@ -113,5 +113,116 @@ describe("organizationRouter", { skip: dbSuiteSkip }, () => {
     const { stripeCustomerId: _acmeCustomer, ...visibleAcme } = acme;
     const { stripeCustomerId: _initechCustomer, ...visibleInitech } = initech;
     assert.deepEqual(await caller.list(), { organizations: [visibleAcme, visibleInitech] });
+  });
+
+  test("create makes the caller the owner, and names the slug from the name", async () => {
+    const context = await createSignedInContext("owner@acme.example");
+    const caller = createRouterClient(organizationRouter, { context });
+
+    const { organization } = await caller.create({ name: "Acme Rockets" });
+    const { currentUserMember } = await caller.get({ organizationId: organization.id });
+    const session = await db.query.session.findFirst({ where: { id: context.session.session.id } });
+
+    assert.equal(organization.slug, "acme-rockets");
+    assert.equal(currentUserMember.role, "owner");
+    assert.equal(session?.activeOrganizationId, organization.id);
+  });
+
+  test("create refuses a slug another organization has", async () => {
+    await createOrganization("acme");
+    const context = await createSignedInContext("owner@acme.example");
+    const caller = createRouterClient(organizationRouter, { context });
+
+    await assert.rejects(caller.create({ name: "Acme" }), {
+      code: "BAD_REQUEST",
+      message: "Organization already exists",
+    });
+  });
+
+  test("create stops a person after ten in a minute, and no one else", async () => {
+    const context = await createSignedInContext("owner@acme.example");
+    const other = await createSignedInContext("other@acme.example");
+    const caller = createRouterClient(organizationRouter, { context });
+
+    for (const number of Array.from({ length: 10 }, (_, index) => index)) {
+      // oxlint-disable-next-line no-await-in-loop -- one person's calls, one after another
+      await caller.create({ name: `Acme ${number}` });
+    }
+
+    await assert.rejects(caller.create({ name: "Acme 10" }), { code: "TOO_MANY_REQUESTS" });
+    await createRouterClient(organizationRouter, { context: other }).create({ name: "Globex" });
+  });
+
+  test("update changes what it is given and keeps the rest", async () => {
+    const acme = await createOwner("acme");
+    const caller = createRouterClient(organizationRouter, { context: acme.context });
+    const organizationId = acme.organization.id;
+
+    const renamed = await caller.update({ name: "Acme Rockets", organizationId });
+    const moved = await caller.update({ newSlug: "rockets", organizationId });
+
+    assert.deepEqual(
+      [renamed.organization, moved.organization].map(({ name, slug }) => ({ name, slug })),
+      [
+        { name: "Acme Rockets", slug: "acme" },
+        { name: "Acme Rockets", slug: "rockets" },
+      ],
+    );
+
+    const stored = await caller.get({ slug: "rockets" });
+    assert.deepEqual(stored.organization, moved.organization);
+  });
+
+  test("a member's role decides who updates and deletes", async () => {
+    const acme = await createOwner("acme");
+    const colleague = await createSignedInContext("colleague@acme.example");
+    await addMember(colleague, acme.organization.id, "member");
+    const caller = createRouterClient(organizationRouter, { context: colleague });
+
+    await assert.rejects(caller.update({ name: "Mine", slug: "acme" }), {
+      code: "FORBIDDEN",
+      message: "You are not allowed to update this organization",
+    });
+    await assert.rejects(caller.delete({ confirmName: "acme", slug: "acme" }), {
+      code: "FORBIDDEN",
+    });
+  });
+
+  test("delete needs the organization's exact name", async () => {
+    const acme = await createOwner("acme");
+    const caller = createRouterClient(organizationRouter, { context: acme.context });
+
+    await assert.rejects(caller.delete({ confirmName: "Acme", slug: "acme" }), {
+      code: "BAD_REQUEST",
+    });
+    await caller.delete({ confirmName: "acme", slug: "acme" });
+
+    assert.deepEqual(await caller.list(), { organizations: [] });
+  });
+
+  test("delete keeps a personal organization", async () => {
+    const context = await createSignedInContext("owner@acme.example");
+    const personal = await createOrganization("personal", '{"personal": true}');
+    await addMember(context, personal.id);
+    const caller = createRouterClient(organizationRouter, { context });
+
+    await assert.rejects(caller.delete({ confirmName: "personal", slug: "personal" }), {
+      code: "BAD_REQUEST",
+    });
+  });
+
+  test("leave ends the caller's own membership, but not the only owner's", async () => {
+    const acme = await createOwner("acme");
+    const colleague = await createSignedInContext("colleague@acme.example");
+    await addMember(colleague, acme.organization.id, "member");
+    const caller = createRouterClient(organizationRouter, { context: colleague });
+
+    await caller.leave({ slug: "acme" });
+
+    assert.deepEqual(await caller.list(), { organizations: [] });
+    await assert.rejects(
+      createRouterClient(organizationRouter, { context: acme.context }).leave({ slug: "acme" }),
+      { code: "BAD_REQUEST" },
+    );
   });
 });

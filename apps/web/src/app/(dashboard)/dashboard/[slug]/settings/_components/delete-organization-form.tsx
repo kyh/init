@@ -19,9 +19,9 @@ import { z } from "zod";
 
 import type { RouterOutputs } from "@repo/contract";
 import { invalidateOrganizations } from "#/app/(dashboard)/_components/use-account.ts";
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
 import { hasPermission } from "@repo/permissions";
+import { orpc } from "#/orpc/browser.ts";
 import {
   retireOrganization,
   useOrganization,
@@ -33,44 +33,40 @@ const useDeleteOrganization = ({ id }: Organization) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async () =>
-      await authClient.organization.delete({
-        organizationId: id,
-      }),
-    networkMode: "always",
-    onError: (error) => {
-      toast.error(authFailureOf(error).message);
-    },
-    onSuccess: async () => {
-      toast.success("Organization successfully deleted");
-      await retireOrganization(queryClient, id);
-      router.replace("/dashboard");
-      await invalidateOrganizations(queryClient);
-    },
-  });
+  return useMutation(
+    orpc.organization.delete.mutationOptions({
+      networkMode: "always",
+      onError: (error) => {
+        toast.error(error.message);
+      },
+      onSuccess: async () => {
+        toast.success("Organization successfully deleted");
+        await retireOrganization(queryClient, id);
+        router.replace("/dashboard");
+        await invalidateOrganizations(queryClient);
+      },
+    }),
+  );
 };
 
 const useLeaveOrganization = ({ id }: Organization) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async () =>
-      await authClient.organization.leave({
-        organizationId: id,
-      }),
-    networkMode: "always",
-    onError: (error) => {
-      toast.error(authFailureOf(error).message);
-    },
-    onSuccess: async () => {
-      toast.success("Organization successfully left");
-      await retireOrganization(queryClient, id);
-      router.replace("/dashboard");
-      await invalidateOrganizations(queryClient);
-    },
-  });
+  return useMutation(
+    orpc.organization.leave.mutationOptions({
+      networkMode: "always",
+      onError: (error) => {
+        toast.error(error.message);
+      },
+      onSuccess: async () => {
+        toast.success("Organization successfully left");
+        await retireOrganization(queryClient, id);
+        router.replace("/dashboard");
+        await invalidateOrganizations(queryClient);
+      },
+    }),
+  );
 };
 
 interface DeleteProps {
@@ -84,8 +80,8 @@ const Delete = ({ organization }: DeleteProps) => {
     defaultValues: {
       name: "",
     },
-    onSubmit: () => {
-      deleteOrganization();
+    onSubmit: ({ value }) => {
+      deleteOrganization({ confirmName: value.name, organizationId: organization.id });
     },
     validators: {
       onSubmit: z.object({
@@ -169,7 +165,7 @@ const Leave = ({ organization }: LeaveProps) => {
       confirmation: "",
     },
     onSubmit: () => {
-      leaveOrganization();
+      leaveOrganization({ organizationId: organization.id });
     },
     validators: {
       onSubmit: z.object({

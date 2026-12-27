@@ -163,7 +163,7 @@ describe("todoRouter", { skip: dbSuiteSkip }, () => {
     const globex = await createOwner("globex");
     const theirs = await insertTodo({ organizationId: globex.organization.id, title: "Theirs" });
     const caller = createRouterClient(todoRouter, { context: acme.context });
-    const refused = { code: "UNAUTHORIZED" };
+    const refused = { code: "FORBIDDEN" };
 
     await assert.rejects(caller.list({ slug: "globex" }), refused);
     await assert.rejects(caller.create({ slug: "globex", title: "Mine" }), refused);

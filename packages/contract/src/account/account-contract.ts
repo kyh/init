@@ -4,6 +4,15 @@ import { z } from "zod";
 import { protectedBase } from "../base.ts";
 import { memberUserSchema } from "../organization/organization-schema.ts";
 
+const updateAccountInput = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(100)
+    .describe("What other members and emails call you."),
+});
+
 export const accountContract = {
   get: protectedBase
     .meta(
@@ -15,4 +24,14 @@ export const accountContract = {
       }),
     )
     .output(z.object({ activeOrganizationId: z.string().nullable(), user: memberUserSchema })),
+  update: protectedBase
+    .meta(
+      openapi({
+        description: "Changes the caller's own display name.",
+        summary: "Update your account",
+        tags: ["Account"],
+      }),
+    )
+    .input(updateAccountInput)
+    .output(z.object({ user: memberUserSchema })),
 };

@@ -92,6 +92,9 @@ export const generateOpenAPIDocument = async () => {
       servers: [{ url: `${siteConfig.url}${OPENAPI_PREFIX}` }],
       tags: [
         { description: "The caller's own profile.", name: "Account" },
+        { description: "The organization's plan, paid on Stripe's own pages.", name: "Billing" },
+        { description: "Joining an organization by invitation.", name: "Invitation" },
+        { description: "Who is in an organization, and as what.", name: "Member" },
         {
           description: "The caller's organizations and their membership.",
           name: "Organization",
@@ -122,7 +125,7 @@ export const generateOpenAPIDocument = async () => {
       const operation = item?.[method];
 
       if (operation) {
-        operation.responses = { ...operation.responses, ...routeResponses };
+        operation.responses = { ...routeResponses, ...operation.responses };
       }
     }
   }

@@ -18,7 +18,6 @@
     "with-env": "dotenv -e ../../.env.database -e ../../.env --"
   },
   "dependencies": {
-    "@better-auth/stripe": "catalog:",
     "@modelcontextprotocol/server": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/mcp": "catalog:",
