@@ -1,7 +1,7 @@
 ---
 title: "CRUD"
 description: "Add a complete feature, from database table to oRPC router to UI, following the todo reference implementation"
-modified: 2026-12-21
+modified: 2026-12-26
 ---
 
 Add a complete feature to Init: database table → API router → UI. The todo feature is the reference implementation, and the source of truth when this page and it disagree - this guide builds a `post` feature the same way. Copy the pattern, rename the nouns.
@@ -34,7 +34,11 @@ export const post = pgTable.withRLS(
     title: t.text().notNull(),
     content: t.text(),
     createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: t
+      .timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   }),
   (table) => [index("post_organization_id_idx").on(table.organizationId)],
 );
@@ -120,6 +124,7 @@ Register it in `packages/contract/src/index.ts`:
 
 ```typescript
 export const contract = {
+  account: accountContract,
   organization: organizationContract,
   post: postContract, // Add here
   todo: todoContract,
@@ -188,6 +193,7 @@ Mount it in the root router:
 ```typescript
 // packages/service/src/root-router.ts
 export const appRouter = os.router({
+  account: accountRouter,
   organization: organizationRouter,
   post: postRouter, // Add here
   todo: todoRouter,

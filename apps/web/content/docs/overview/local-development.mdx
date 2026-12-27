@@ -1,7 +1,7 @@
 ---
 title: "Local Development"
 description: "Daily workflows, debugging and conventions for building with Init locally"
-modified: 2026-12-21
+modified: 2026-12-26
 ---
 
 Daily workflows, debugging, and conventions for building with Init.
@@ -27,7 +27,7 @@ Daily workflows, debugging, and conventions for building with Init.
 3. **Open your tools**:
    - Web app: http://localhost:3000
    - Drizzle Studio: `pnpm -F db studio`
-   - Mobile: Expo Go or a simulator
+   - Mobile: a development build on a simulator or device (`pnpm -F @repo/mobile ios` or `android`)
 
 ### Daily Commands
 
@@ -59,7 +59,8 @@ apps/
 ├── web/          # Next.js web app
 ├── mobile/       # Expo mobile app
 ├── extension/    # Chrome extension (WXT)
-└── desktop/      # Electron desktop app
+├── desktop/      # Electron desktop app
+└── cli/          # The init-cli command
 
 packages/
 ├── permissions/  # Client-safe auth helpers: role permissions, slugify
@@ -69,7 +70,7 @@ packages/
 └── ui/           # Shared React components
 ```
 
-Every client that calls the API - web and mobile - types its calls against `contract` and checks roles with `permissions`; the extension and the desktop shell open the web app itself. Only the server (web's route handlers and server components) imports `service` and `db`. Write business logic once, in `service`.
+Every client that calls the API - web, mobile and the command - works from `contract`. Web and mobile also take their roles and sign-in helpers from `permissions`; the extension and the desktop shell open the web app itself. Only the server (web's route handlers and server components) imports `service` and `db`. Write business logic once, in `service`.
 
 ## Working with the Database
 
@@ -167,6 +168,7 @@ apps/web/src/app/
 ```
 apps/mobile/src/
 ├── app/              # Expo Router screens
+├── components/       # Primitives and screens' parts
 └── utils/            # auth, oRPC client, base-url
 ```
 
@@ -225,7 +227,7 @@ pnpm lint:fix && pnpm format:fix
 ### Web
 
 - Browser DevTools + React DevTools
-- oRPC logs failed requests in dev (onError interceptor)
+- oRPC logs failed requests in dev (the `logErrorsWhen` interceptor)
 - TanStack Query Devtools ships in the tree
 
 ### Mobile
@@ -250,7 +252,7 @@ pnpm build && pnpm typecheck
 
 ```bash
 pnpm db:stop && pnpm db:start
-cat .env   # POSTGRES_URL set?
+cat .env.database   # POSTGRES_URL written?
 ```
 
 **Build failures**
@@ -265,7 +267,7 @@ One root `.env` file. Each workspace's `with-env` script loads `.env.database`, 
 
 `.env.example` lists every key with what it turns on; `packages/service/src/env.ts` is the schema the server reads them through.
 
-`POSTGRES_URL` is the only database input - local Supabase in dev, a Supabase project (or any Postgres) in production. Locally it isn't in `.env`: `pnpm db:start` has the Supabase CLI write it into `.env.database` , and the scripts that need the database load `.env.database` before `.env`. Every checkout and git branch gets its own database on its own port, so clones, worktrees and parallel agents run their databases side by side. To use a hosted database instead, set `POSTGRES_URL` in `.env` and delete `.env.database`.
+`POSTGRES_URL` is the only database input - local Supabase in dev, a Supabase project (or any Postgres) in production. Locally it isn't in `.env`: `pnpm db:start` has the Supabase CLI write it into `.env.database`, and the scripts that need the database load `.env.database` before `.env`. Every checkout and git branch gets its own database on its own port, so clones, worktrees and parallel agents run their databases side by side. To use a hosted database instead, set `POSTGRES_URL` in `.env` and delete `.env.database`.
 
 The same start also writes `TEST_POSTGRES_URL`: a `test` database on that Postgres, which `pnpm db:push` creates and keeps on the current schema. `pnpm test` runs the database suites against it, emptying its tables before each test; the dev database is never touched. Without it those suites are reported skipped; with the stack stopped they fail to connect, so `pnpm db:start` first.
 

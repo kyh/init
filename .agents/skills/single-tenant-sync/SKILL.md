@@ -9,6 +9,8 @@ description: Merges init's main branch into its single-tenant branch and proves 
 
 Work goes one way. Features and fixes land on `main` and reach the branch by merge; the branch itself only gets merges and what they need to work. Never merge it into `main`.
 
+A scheduled task runs this skill once a day, and `.github/workflows/single-tenant-sync.yml` starts the same task after each push to `main`. A sync by hand is only for when neither did it.
+
 ## 1. See if there is anything to do
 
 Fetch both branches. If `git merge-base --is-ancestor origin/main origin/single-tenant` succeeds, stop: it is up to date.

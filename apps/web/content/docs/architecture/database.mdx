@@ -1,7 +1,7 @@
 ---
 title: "Database"
 description: "Postgres with Drizzle ORM: local Supabase in development, schema push, and authorization in oRPC"
-modified: 2026-12-21
+modified: 2026-12-26
 ---
 
 Init uses Postgres with Drizzle ORM for type-safe queries - local Supabase in development (Postgres as a native process), a Supabase project in production by default. This guide covers the setup, schema, and development workflow.
@@ -43,7 +43,7 @@ Two schema files and one relation graph:
 
 ### Application Tables
 
-`waitlist` and `todo` in `packages/db/src/drizzle-schema.ts` are the two templates: [Data Modelling](/docs/build/database) walks through the choices each one makes. Unnamed columns take snake_case SQL names from the file's `pgTableCreator`.
+`waitlist` and `todo` in `packages/db/src/drizzle-schema.ts` are the two templates: [Data Modelling](/docs/build/database) walks through the choices each one makes. Unnamed columns take snake_case SQL names because the file's `pgTable` is Drizzle's `snakeCase.table`.
 
 ### Row Level Security
 

@@ -1,7 +1,7 @@
 ---
 title: "Data Modelling"
 description: "Schema decisions for every new feature: where tables live, house rules, and multi-tenant ownership"
-modified: 2026-12-21
+modified: 2026-12-26
 ---
 
 How to design tables that fit Init's architecture. The plumbing - client, config, push workflow - is covered in [Database](/docs/architecture/database); this page is about the schema decisions you'll make for every new feature.
@@ -22,14 +22,19 @@ export const example = pgTable.withRLS("example", (t) => ({
   // withRLS, always
   id: t.uuid().notNull().primaryKey().defaultRandom(), // UUID pk, db-generated
   createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updatedAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: t
+    .timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 }));
 ```
 
 - **UUID primary keys** - `defaultRandom()`, generated in Postgres
-- **Timestamps with timezone** - `defaultNow()`; routers set `updatedAt` on update (see `todo-router.ts`)
+- **Timestamps with timezone** - `defaultNow()`; `$onUpdate` moves `updatedAt` on every Drizzle update, so routers don't set it
 - **snake_case is automatic** - `pgTable` in `drizzle-schema.ts` is Drizzle's `snakeCase.table`, so write `organizationId` and get `organization_id`
 - **`pgTable.withRLS` for every table** - no policies, deny by default. Authorization lives in the oRPC procedures; the server connection bypasses RLS as table owner. It's the backstop: if anything ever reaches the database on a lower-privileged role or through a data API, an RLS-less table is world-readable.
+- **Every `jsonb` column has a type and a check** - one Zod schema gives it both. No table has one yet; read [the JSONB guide](https://github.com/kyh/init/blob/main/.agents/skills/practices-drizzle/references/jsonb.md) before adding the first
 
 ## Pattern: Organization-Scoped Data
 
@@ -59,7 +64,7 @@ Relations are a Drizzle query-layer concept - they don't create constraints. The
 
 ```bash
 pnpm db:push    # Diff schema against local db, apply
-pnpm db:reset   # Nuke local db, re-push (fastest fix for drift)
+pnpm db:reset   # Nuke local db, re-push, re-seed (fastest fix for drift)
 ```
 
 `drizzle-kit push` diffs and applies. Locally `pnpm db:push` passes `--force`, so it applies data-loss changes without asking; `pnpm db:push-remote` prints the plan and waits for a typed `yes`. Renames often read as drop-plus-create, so against production data, prefer add-new-column → backfill → drop-old over in-place renames. And back up first: there are no down migrations.
@@ -76,7 +81,7 @@ type Todo = InferSelectModel<typeof todo>;
 type NewTodo = InferInsertModel<typeof todo>;
 
 // Or inline:
-const updateData: Partial<typeof todo.$inferInsert> = { updatedAt: new Date() };
+const updateData: Partial<typeof todo.$inferInsert> = { completed: true };
 ```
 
 On the client, prefer `RouterOutputs` from `@repo/contract` - it reflects what the API actually returns, not the raw row.

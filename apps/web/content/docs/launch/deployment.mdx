@@ -1,7 +1,7 @@
 ---
 title: "Deployment"
 description: "Ship the web app to Vercel and the database to Supabase, plus the mobile, extension and desktop pipelines"
-modified: 2026-12-22
+modified: 2026-12-26
 ---
 
 Ship Init to production. The web app targets Vercel; the database targets Supabase. Mobile, extension, and desktop each have their own pipeline.
@@ -13,7 +13,7 @@ Ship Init to production. The web app targets Vercel; the database targets Supaba
 Import the repo at [vercel.com/new](https://vercel.com/new):
 
 - **Root Directory**: `apps/web`
-- Vercel detects Next.js and Turborepo automatically - no `vercel.json` needed
+- Vercel detects Next.js and Turborepo automatically. The checked-in `apps/web/vercel.json` only skips deployments of Init's own `single-tenant` branch; `pnpm bootstrap` removes it
 
 Or run the [Vercel CLI](https://vercel.com/docs/cli) from `apps/web`.
 

@@ -1,7 +1,7 @@
 ---
 title: "Data Mutations"
 description: "Write through oRPC procedures with Zod validation, organization checks and targeted TanStack Query invalidation"
-modified: 2026-12-22
+modified: 2026-12-26
 ---
 
 Writes go through oRPC procedures: Zod validates, `requireOrganization` proves org membership, TanStack Query refreshes the cache. The todo list and waitlist form are the two reference implementations.
@@ -34,17 +34,15 @@ Or with `onError`/`onSuccess` per call site - the todo list passes both:
 
 ```tsx
 // _components/use-todos.ts
-const queryClient = useQueryClient();
+const onError = (error: { message: string }) => {
+  toast.error(error.message);
+};
 
-const onError = (error: { message: string }) => toast.error(error.message);
-const invalidateTodos = () =>
-  queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) });
+const onSuccess = useRefreshTodos(organizationId); // below: Cache Invalidation
 
-const createTodo = useMutation(
-  orpc.todo.create.mutationOptions({ onError, onSuccess: invalidateTodos }),
-);
+const createTodo = useMutation(orpc.todo.create.mutationOptions({ onError, onSuccess }));
 
-createTodo.mutate({ organizationId, title: trimmed });
+await createTodo.mutateAsync({ organizationId, title: trimmed });
 ```
 
 ### The raw client (manual control)
@@ -88,22 +86,18 @@ Each mutation invalidates the queries it changed, in its own `onSuccess`. The to
 
 ```tsx
 // _components/use-todos.ts
-const invalidateTodos = () =>
-  queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) });
+const useRefreshTodos = (organizationId: string) => {
+  const queryClient = useQueryClient();
 
-// useTodos()
-const createTodo = useMutation(
-  orpc.todo.create.mutationOptions({ onError, onSuccess: invalidateTodos }),
-);
-
-// useTodoWrites(todo), called by each row
-const updateTodo = useMutation(
-  orpc.todo.update.mutationOptions({ onError, onSuccess: invalidateTodos }),
-);
-const deleteTodo = useMutation(
-  orpc.todo.delete.mutationOptions({ onError, onSuccess: invalidateTodos }),
-);
+  return async () => {
+    await queryClient.invalidateQueries({
+      queryKey: orpc.todo.list.key({ input: { organizationId } }),
+    });
+  };
+};
 ```
+
+`useTodos()` passes it to `create`, and `useTodoWrites(todo)`, called by each row, to `update` and `delete`.
 
 `.key()` builds a **partial-matching** key at any depth, which is what invalidation wants:
 

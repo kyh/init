@@ -1,7 +1,7 @@
 ---
 title: "Production"
 description: "What to change and verify before real users arrive: your defaults, secrets, authorization, database safety, CI and a launch checklist"
-modified: 2026-12-22
+modified: 2026-12-26
 ---
 
 What to verify before real users arrive. [Deployment](/docs/launch/deployment) gets you live; this page keeps you safe once you are.
@@ -10,9 +10,10 @@ What to verify before real users arrive. [Deployment](/docs/launch/deployment) g
 
 Init ships with the author's defaults baked in. Change these before launch:
 
-- **`apps/web/src/lib/site-config.ts`** - name, description, production URL, Twitter handle. `siteConfig.url` feeds metadata, sitemap, robots, and `llms.txt`
+- **`apps/web/src/lib/site-config.ts`** - name, description, author, contact email, repository and social links. `siteConfig.url` feeds metadata, sitemap, robots, and `llms.txt`
 - **`packages/service/src/auth/auth.ts`** - `oAuthProxy` derives `productionURL` from `VERCEL_PROJECT_PRODUCTION_URL`; deploying off Vercel means setting that env var (or replacing the derivation)
 - **`apps/web/src/app/(docs)/docs/layout.tsx`** - `githubUrl` points at the upstream repo
+- **`apps/web/content/pages/`** - `privacy.mdx` and `terms.mdx` speak for Init's owner and describe Init's own deployment, so replace both; `about.mdx` and `contact.mdx` name the owner too
 - **`public/og.jpg`** and **`public/og/og.mp4`** - the OpenGraph image and video (`siteConfig.ogImage`, `siteConfig.ogVideo`). Both are recorded from a small HTML scene in `apps/web/scripts/og-video` (the logo mark arcing in on its exhaust as the tagline rises in under it, hovering, then lifting off and coming round again, its mark masked from `public/logo.svg`) (no running app or database needed): edit `scene.ts`, run `pnpm -F @repo/web og:video` (needs ffmpeg and a Playwright Chromium), then update `ogVideo.uploadDate`. Docs and marketing pages draw their own share cards at `/og/docs/<slug>/image.png` and `/og/pages/<slug>/image.png`
 
 ## Secrets
@@ -51,7 +52,8 @@ Honest gaps. Each is a deliberate "add when you need it":
 
 ## Launch Checklist
 
-- [ ] `site-config.ts` (name, description, Twitter), `githubUrl`, `og.jpg` and `og/og.mp4` updated
+- [ ] `site-config.ts`, `githubUrl`, `og.jpg` and `og/og.mp4` updated
+- [ ] Privacy policy and terms replaced with your own
 - [ ] Unique `BETTER_AUTH_SECRET`
 - [ ] Production schema pushed; Vercel Blob store created and `BLOB_READ_WRITE_TOKEN` set
 - [ ] `RESEND_API_KEY` + `EMAIL_FROM` set (sign-in codes, invite emails)
