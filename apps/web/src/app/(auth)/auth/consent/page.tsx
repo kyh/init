@@ -19,6 +19,8 @@ export const metadata: Metadata = {
 
 const requestSchema = z.object({ client_id: z.string().min(1), redirect_uri: z.url() });
 
+const isLoopback = (host: string) => /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/u.test(host);
+
 const Consent = async ({ searchParams }: Pick<PageProps<"/auth/consent">, "searchParams">) => {
   const [params, session] = await Promise.all([searchParams, getSession()]);
   const request = requestSchema.safeParse(params);
@@ -37,6 +39,7 @@ const Consent = async ({ searchParams }: Pick<PageProps<"/auth/consent">, "searc
   });
 
   const name = client.client_name ?? "An app";
+  const redirectHost = new URL(request.data.redirect_uri).host;
 
   return (
     <>
@@ -44,17 +47,26 @@ const Consent = async ({ searchParams }: Pick<PageProps<"/auth/consent">, "searc
         title={`Let ${name} use your ${siteConfig.name} account?`}
         description={`You are signed in as ${session.user.email}.`}
       />
-      <div className="text-muted-foreground space-y-3 text-sm text-pretty">
+      <div className="space-y-3 text-sm text-pretty">
         <p>
-          It will act as you in every organization you belong to: read, change and delete what you
-          can, until you disconnect it on your profile page.
+          It will be able to read, change and delete anything you can, in every organization you
+          belong to.
         </p>
-        <p>
-          Your answer goes to{" "}
-          <span className="text-foreground font-medium wrap-anywhere">
-            {new URL(request.data.redirect_uri).host}
-          </span>
-          . The app chose its own name, so allow it only if you just connected it yourself.
+        <p className="text-muted-foreground">
+          {isLoopback(redirectHost) ? (
+            "If you allow it, you go back to an app on this computer. "
+          ) : (
+            <>
+              If you allow it, you are sent to{" "}
+              <span className="text-foreground font-medium wrap-anywhere">{redirectHost}</span>.
+              Check that you recognize it.{" "}
+            </>
+          )}
+          You can disconnect it at any time on your profile page.
+        </p>
+        <p className="font-medium">
+          {siteConfig.name} has not verified this app, and any app can use this name. Allow it only
+          if you started this just now.
         </p>
       </div>
       <ConsentForm />
@@ -70,7 +82,7 @@ const ConsentSkeleton = () => (
       </h1>
       <Skeleton className="h-5 w-64" />
     </div>
-    <Skeleton className="h-36 w-full" />
+    <Skeleton className="h-44 w-full" />
     <ConsentFormSkeleton />
   </>
 );
