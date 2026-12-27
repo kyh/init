@@ -129,7 +129,6 @@ const statement = (file: string, from: string) => cut(file, from, "\n};\n\n");
 export const TARGETS = {
   billing: {
     edits: [
-      drop(AGENTS, " · **Billing**: Stripe via `@better-auth/stripe`"),
       cut(PRACTICES_BETTER_AUTH, "- The organization is the Stripe customer", "\n"),
       cut(PRACTICES_BETTER_AUTH, "- One organization has one payable checkout", "\n"),
       cut(".env.example", "# Stripe billing", `# STRIPE_PRO_PRICE_ID=""\n\n`),
@@ -215,11 +214,10 @@ export const TARGETS = {
   },
   cli: {
     edits: [
-      cut(AGENTS, "| Command (CLI) ", "\n"),
+      cut(AGENTS, "- **Command** (CLI)", "\n"),
       cut(AGENTS, "  cli/ ", "\n"),
       cut(PRACTICES_BETTER_AUTH, "- The command signs in by device authorization", "\n"),
       drop(PRACTICES_TESTING, "`apps/cli/src/device-sign-in.test.ts`, "),
-      cut(AGENTS, "pnpm cli sign-in ", "\n"),
       script("cli"),
       drop(LINT, `"apps/cli/**", `),
       flow("device-approve"),
@@ -241,13 +239,11 @@ export const TARGETS = {
   },
   desktop: {
     edits: [
-      cut(AGENTS, "- **Desktop**: a flow", "\n"),
-      cut(AGENTS, "| Desktop (Electron) ", "\n"),
+      cut(AGENTS, "- **Desktop** (Electron)", "\n"),
       cut(AGENTS, "  desktop/ ", "\n"),
       cut(AGENTS, "- **The desktop app releases", "\n"),
       cut(PRACTICES_DEVELOPMENT, "- Desktop is tested by flows", "\n"),
       cut(PRACTICES_TOOLING, "- Desktop releases run", "\n"),
-      cut(AGENTS, "pnpm -F @repo/desktop package ", "\n"),
       script("dev:desktop"),
       drop(LINT, `"apps/desktop/**", `),
       drop(WORKSPACE, "  electron-winstaller: false\n"),
@@ -286,7 +282,6 @@ export const TARGETS = {
     edits: [
       cut("apps/cli/README.md", " How it\nworks is", "→ Command."),
       drop("apps/desktop/AGENTS.md", " (`apps/web/content/docs/launch/deployment.mdx`)"),
-      drop(AGENTS, " See `apps/web/content/docs/build/queries.mdx` → Rendering and Prefetching."),
       drop(PRACTICES_UI, " (`apps/web/content/docs/build/mutations.mdx` → Pending States)"),
       swap(
         "apps/web/content/docs/meta.json",
@@ -329,8 +324,7 @@ export const TARGETS = {
   },
   extension: {
     edits: [
-      cut(AGENTS, "- **Extension**: a flow", "\n"),
-      cut(AGENTS, "| Extension (WXT) ", "\n"),
+      cut(AGENTS, "- **Extension** (WXT)", "\n"),
       cut(AGENTS, "  extension/ ", "\n"),
       cut(PRACTICES_DEVELOPMENT, "- The extension is tested by flows", "\n"),
       drop(PRACTICES_TOOLING, ", `wxt prepare`"),
@@ -371,19 +365,14 @@ export const TARGETS = {
       swap(AGENTS, `${SAME_TEXT} A stricter rule\nelsewhere`, "A stricter rule elsewhere"),
       drop(AGENTS, `${SAME_TEXT}\n\n`),
       cut(AGENTS, "## Starting a new project from init", "already set up.\n\n"),
-      drop(AGENTS, " (or any run by an agent or without a terminal)"),
       cut(AGENTS, " Run by a person at a terminal without `--yes`", "lists the flags."),
       cut(AGENTS, " The script skips ids\nthat name another repo", "or delete the lines."),
-      cut(AGENTS, "## Deleting a trial project", "for our own trials.\n\n"),
       swap(
         AGENTS,
         "pnpm bootstrap        # Make a new project",
         `${PROVISION}# Make a new project`,
       ),
       cut(AGENTS, "# Make a new project", "\n"),
-      cut(AGENTS, "pnpm teardown <folder>", "\n"),
-      cut(AGENTS, "- `.agents/skills/bootstrap`", "\n"),
-      cut(AGENTS, "- `.agents/skills/single-tenant-sync`", "\n"),
       drop(PRACTICES_DEVELOPMENT, "the `bootstrap` skill, "),
       cut(PRACTICES_DEVELOPMENT, "- A new project starts from the `bootstrap` skill.", "\n"),
       drop(PRACTICES_DEVELOPMENT, ", the same in every kyh repo"),
@@ -446,7 +435,6 @@ export const TARGETS = {
   },
   marketing: {
     edits: [
-      drop(AGENTS, " (see `waitlist-router.ts`)"),
       swap("apps/web/next.config.ts", PREFETCHING, PREFETCHING + HOME_REDIRECT),
       swap(LEGAL_LAYOUT, SHARED_LAYOUT, PLAIN_LAYOUT),
       cut(FLOWS, `      await page.locator("a[href='/auth/login']")`, "\n"),
@@ -507,8 +495,7 @@ export const TARGETS = {
   },
   mobile: {
     edits: [
-      cut(AGENTS, "- **Mobile**: a flow", "\n"),
-      cut(AGENTS, "| Mobile (Expo) ", "\n"),
+      cut(AGENTS, "- **Mobile** (Expo)", "\n"),
       cut(AGENTS, "  mobile/ ", "\n"),
       cut(AGENTS, "- **The mobile app releases", "\n"),
       cut(AGENTS, " everywhere but `apps/mobile`, whose", "extensionless imports"),
@@ -521,7 +508,6 @@ export const TARGETS = {
       cut(PRACTICES_TOOLING, "- Mobile releases run", "\n"),
       cut(PRACTICES_UI, "- The mobile app repeats the web's dark tokens", "\n"),
       drop(RUN, "\nA mobile flow needs a device adb reaches."),
-      cut(AGENTS, "pnpm e2e:android ", "\n"),
       script("dev:mobile"),
       cut("package.json", `,\n    "e2e:android"`, `.ts"`),
       cut(WORKSPACE, "catalogs:\n", "\n\n"),
@@ -588,7 +574,6 @@ export const LEFTOVERS: readonly Leftover[] = [
   },
   {
     edits: [
-      drop(AGENTS, ", Vite"),
       cut(".gitignore", "# electron-vite and wxt", "\n\n"),
       cut(SURFACES, "import { execFileSync }", "\n"),
       cut(SURFACES, "import path from", "\n"),
