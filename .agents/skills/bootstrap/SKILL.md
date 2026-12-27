@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Turns a fresh copy of init into the user's own project. Asks for a name, the apps to keep, billing, a marketing site, legal pages and single or multi-tenant, removes the rest, renames what is left, provisions and proves it, creates its GitHub repo, cloud environment and Claude project, then cuts the tie to init. Use when starting a new project from init, or when `pnpm bootstrap` opens you.
+description: Turns a fresh copy of init into the user's own project, from the first questions to its GitHub repo and cloud setup. Use when starting a new project from init, or when `pnpm bootstrap` opens you.
 ---
 
 # Bootstrap a project from init

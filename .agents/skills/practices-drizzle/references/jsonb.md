@@ -1,6 +1,15 @@
 # JSONB columns
 
-One zod schema gives the column its TypeScript type, its database check and its API validation. The repo has no `jsonb` column yet: the first one adds the setup below.
+The repo has no `jsonb` column yet: the first one adds the setup below.
+
+## The rules
+
+- **Every column has a check.** `jsonb_matches_schema`, from the `pg_jsonschema` extension, holds it to a JSON Schema, so no writer can store another shape. better-auth's own tables are exempt: its generator writes them. [pg_jsonschema](https://supabase.com/docs/guides/database/extensions/pg_jsonschema), [Drizzle: check](https://orm.drizzle.team/docs/indexes-constraints#check)
+- **One zod schema is the source for all of it**: the column type (`$type<z.infer<…>>`), the check (`z.toJSONSchema`) and the API input. It lives in the contract when the API carries the payload. `$type` alone checks nothing at runtime, so a column never has it without the check, and never as `any` or `unknown`. [Zod: JSON Schema](https://zod.dev/json-schema), [Drizzle: jsonb](https://orm.drizzle.team/docs/column-types/pg#jsonb)
+- **Variants are one base table and one `jsonb` column**, a `z.discriminatedUnion` on a literal key such as `kind`. Shared fields stay columns. So does anything a query joins on, a foreign key needs or two writers update separately: JSON can hold no foreign key, and an update locks the whole row. [Zod: discriminated unions](https://zod.dev/api#discriminated-unions), [Postgres: designing JSON documents](https://www.postgresql.org/docs/current/datatype-json.html#JSON-DOC-DESIGN)
+- **Select the whole column** and narrow on the discriminant in TypeScript. In a raw fragment (`payload->>'x'`), `sql<T>` is a claim, not a check, so keep it to filters and ordering. [Drizzle: sql&lt;T&gt;](https://orm.drizzle.team/docs/sql#sqlt)
+
+SQL as the source, with types read from the live database ([Reylo](https://reylo.dev/docs/drizzle)), was considered: it would be a second source beside the TypeScript schema, and every type-check would need a running database.
 
 ## First column: one-time setup
 
@@ -47,7 +56,7 @@ export const event = pgTable.withRLS(
 
 ## Changing the schema of a column that has rows
 
-Never let a push make this change. It drops the old check and adds the new one as separate statements, so one bad row fails the add and leaves the column with no check at all.
+Never let a push make this change. It drops the old check and adds the new one as separate statements, so one bad row fails the add and leaves the column with no check at all. Drizzle's docs are silent on this and on checks compared by name; both rest on running drizzle-kit 1.0.0-rc.6, so try again after an upgrade. [Postgres: ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-NOTES)
 
 Locally, run `pnpm db:reset`. Anywhere the rows matter, first see which kind of change it is:
 
