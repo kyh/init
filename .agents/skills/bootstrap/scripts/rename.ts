@@ -95,7 +95,7 @@ Sign in as \`dev@${name}.local\` with the code that \`pnpm sign-in-code\` prints
 - \`apps/web\`: the Next.js web app, which also serves the API (\`pnpm dev:web\`)
 ${apps.map((app) => `${APP_LINES[app]}\n`).join("")}- \`packages\`: the API contract and its implementation, the database schema, and the shared UI
 
-[\`AGENTS.md\`](./AGENTS.md) has the rest: every command, how the code is laid out, and how to check a change. It is written for coding agents, and people can read it too.
+[\`AGENTS.md\`](./AGENTS.md) has the rest: the commands, how the code is laid out, and how to check a change. It is written for coding agents, and people can read it too.
 `;
 
 /** The docs home for a project that kept none of init's pages, whose links would be dead. */

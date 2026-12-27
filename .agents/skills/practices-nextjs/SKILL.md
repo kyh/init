@@ -1,6 +1,6 @@
 ---
 name: practices-nextjs
-description: This repo's Next.js conventions, each with the upstream page it follows: routes and their props, headers, errors, Suspense and page revisits, JSON-LD, MDX, Markdown negotiation. Use before changing routes, pages, next.config.ts, the proxy, headers or the Markdown surfaces in apps/web.
+description: This repo's Next.js conventions, each with the upstream page it follows: rendering and prefetching, routes and their props, headers, errors, Suspense and page revisits, JSON-LD, MDX, Markdown negotiation. Use before changing routes, pages, next.config.ts, the proxy, headers or the Markdown surfaces in apps/web.
 ---
 
 # Next.js practices
@@ -9,6 +9,10 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 - Turbopack resolves the `#/` aliases from `package.json` `imports` itself, so there is no `turbopack.resolveAlias`. Next documents only `paths`, so `pnpm build` is the check. `apps/web/package.json` · [Node.js: subpath imports](https://nodejs.org/api/packages.html#subpath-imports), [Next.js: Turbopack](https://nextjs.org/docs/app/api-reference/turbopack)
 - Page, layout and route props use the globals `next typegen` writes (`PageProps<"/route">`, `LayoutProps`, `RouteContext`). [next CLI: typegen](https://nextjs.org/docs/app/api-reference/cli/next)
+- `cacheComponents` and `partialPrefetching` are on. A page stays synchronous and hands the `params` promise to an async child under `<Suspense>`; what sits outside prerenders into the App Shell `<Link>` prefetches. Request data read outside a boundary fails `pnpm build`, not `verify`. `apps/web/src/app/(dashboard)/dashboard/[slug]/_components/organization-page.tsx` · [cacheComponents](https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents)
+- Route segment config (`dynamic`, `revalidate`, …) is gone: use `connection()` or `"use cache"`, and never plain `"use cache"` for per-user data, which it would share. [use cache](https://nextjs.org/docs/app/api-reference/directives/use-cache)
+- A query a client component reads with `useSuspenseQuery` is `prefetch`ed in its page, because the browser oRPC link throws on the server. `apps/web/src/orpc/server.tsx` · [Advanced SSR](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr)
+- The proxy sends a dashboard request with no session cookie to login with a 307. It is optimistic: each page's `getSession()` stays the real gate. `apps/web/src/proxy.ts` · [proxy.js](https://nextjs.org/docs/app/api-reference/file-conventions/proxy)
 - `robots.txt` is the `robots.ts` metadata route; `Content-Signal` rides on the rule's `other` field. `apps/web/src/app/robots.ts` · [robots.txt](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/robots)
 - Baseline security headers go on every path from `headers()`. `apps/web/next.config.ts` · [headers](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers)
 - The CSP is `frame-ancestors 'none'` only: a nonce-based policy is incompatible with the partial prerendering `cacheComponents` uses. `apps/web/next.config.ts` · [Content Security Policy](https://nextjs.org/docs/app/guides/content-security-policy)

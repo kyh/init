@@ -79,7 +79,7 @@ pnpm teardown ../my-app
 
 ## Scripts
 
-Every command, and what each gate proves, is in [`AGENTS.md` → Commands](./AGENTS.md#commands). `pnpm run` lists the scripts themselves.
+The commands to know are in [`AGENTS.md` → Commands](./AGENTS.md#commands), and `pnpm run` lists every script.
 
 ## License
 
