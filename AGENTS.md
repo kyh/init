@@ -89,6 +89,29 @@ Run `smoke` and `e2e` one after the other, since both sign in as the seeded user
 - **Extension** (WXT): `pnpm dev:extension`. `pnpm e2e extension-popup` builds it and drives it, unpacked in Chromium, against `pnpm dev:web`.
 - **Mobile** (Expo): `pnpm dev:mobile`. `pnpm e2e mobile-todos` drives the Android release app on any device adb reaches; `pnpm e2e:android` boots an emulator, in a cloud session too (`apps/mobile/AGENTS.md` → Verifying). iOS needs a Mac and has no harness: say in the PR that it went unchecked.
 
+## Surface parity
+
+The same text in every kyh repo with more than one way in, up to the list of surfaces: change it in
+`kyh/init` first, then copy it out.
+
+- **A capability ships on every surface in the same change.** A surface is a way in to the product:
+  an app, a command, a tool, an API, a published package. Adding, renaming or removing something, go
+  through the list below and say in the PR what changed on each.
+- **Define it once, in the contract**: input, output, permission, errors. A command and a tool for
+  the same thing share its name and field names.
+- **The words move too**: docs, skills, tool descriptions, `--help`, `/llms.txt`.
+- **A gap needs its reason in the list.** Fix one your change caused; report any other.
+
+The surfaces here:
+
+- `apps/web`: everything, built by hand. What goes through the better-auth client (managing organizations, say) exists only here.
+- `/api/v1` and `/openapi.json`: every procedure, straight from the contract.
+- `apps/cli`: every procedure with an OpenAPI `summary`. One without a summary is left out silently, so give each one.
+- `/mcp`: the docs only, since init has no sign-in for MCP clients. A project that adds one makes its tools from the contract's procedures, never from copies.
+- `apps/mobile`: sign-in and todos, built by hand.
+- `apps/desktop`: the web app in a window, so a web change reaches it with no work.
+- `apps/extension`: opens the web app and calls no procedure.
+
 ## Structure
 
 ```

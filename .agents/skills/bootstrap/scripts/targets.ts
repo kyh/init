@@ -216,6 +216,7 @@ export const TARGETS = {
     edits: [
       cut(AGENTS, "- **Command** (CLI)", "\n"),
       cut(AGENTS, "  cli/ ", "\n"),
+      cut(AGENTS, "- `apps/cli`:", "\n"),
       cut(PRACTICES_BETTER_AUTH, "- The command signs in by device authorization", "\n"),
       drop(PRACTICES_TESTING, "`apps/cli/src/device-sign-in.test.ts`, "),
       script("cli"),
@@ -241,6 +242,7 @@ export const TARGETS = {
     edits: [
       cut(AGENTS, "- **Desktop** (Electron)", "\n"),
       cut(AGENTS, "  desktop/ ", "\n"),
+      cut(AGENTS, "- `apps/desktop`:", "\n"),
       cut(AGENTS, "- **The desktop app releases", "\n"),
       cut(PRACTICES_DEVELOPMENT, "- Desktop is tested by flows", "\n"),
       cut(PRACTICES_TOOLING, "- Desktop releases run", "\n"),
@@ -326,6 +328,7 @@ export const TARGETS = {
     edits: [
       cut(AGENTS, "- **Extension** (WXT)", "\n"),
       cut(AGENTS, "  extension/ ", "\n"),
+      cut(AGENTS, "- `apps/extension`:", "\n"),
       cut(PRACTICES_DEVELOPMENT, "- The extension is tested by flows", "\n"),
       drop(PRACTICES_TOOLING, ", `wxt prepare`"),
       drop(PRACTICES_UI, ", `apps/extension/src/entrypoints/options/settings-machine.ts`"),
@@ -364,6 +367,7 @@ export const TARGETS = {
       cut(ENV_EXAMPLE, "# The store's id and, for cloud", `VERCEL_GIT_REPO_SLUG="init"\n`),
       swap(AGENTS, `${SAME_TEXT} A stricter rule\nelsewhere`, "A stricter rule elsewhere"),
       drop(AGENTS, `${SAME_TEXT}\n\n`),
+      cut(AGENTS, "The same text in every kyh repo with more than one way in", "copy it out.\n\n"),
       cut(AGENTS, "## Starting a new project from init", "already set up.\n\n"),
       cut(AGENTS, " Run by a person at a terminal without `--yes`", "lists the flags."),
       cut(AGENTS, " The script skips ids\nthat name another repo", "or delete the lines."),
@@ -497,6 +501,7 @@ export const TARGETS = {
     edits: [
       cut(AGENTS, "- **Mobile** (Expo)", "\n"),
       cut(AGENTS, "  mobile/ ", "\n"),
+      cut(AGENTS, "- `apps/mobile`:", "\n"),
       cut(AGENTS, "- **The mobile app releases", "\n"),
       cut(AGENTS, " everywhere but `apps/mobile`, whose", "extensionless imports"),
       cut(PRACTICES_BETTER_AUTH, "- The mobile oRPC link", "\n"),
