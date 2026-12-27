@@ -40,6 +40,7 @@ const MARKDOWN = "apps/web/src/lib/agent/markdown.ts";
 const MARKDOWN_ROUTE = "apps/web/src/app/api/markdown/[[...slug]]/route.ts";
 const MARKDOWN_TEST = "apps/web/src/lib/agent/markdown.test.ts";
 const MCP = "apps/web/src/lib/agent/mcp-docs.ts";
+const MCP_PARITY_TEST = "apps/web/src/lib/agent/mcp-parity.test.ts";
 const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
 const OG_PAGES = "apps/web/src/app/og/pages/[...slug]/route.tsx";
 const OPENAPI = "apps/web/src/orpc/openapi.ts";
@@ -477,7 +478,8 @@ export const TARGETS = {
       cut(OPENAPI, `        { description: "Pre-launch email signups`, "\n"),
       swap(OPENAPI_TEST, "every operation except waitlist.join", "every operation"),
       swap(OPENAPI_TEST, `["post /waitlist/join"]`, "[]"),
-      cut("apps/web/src/app/api/v1/[[...rest]]/route.test.ts", `      "/waitlist/join"`, "\n"),
+      cut(MCP_PARITY_TEST, `    "waitlist.join"`, "\n"),
+      cut("apps/mobile/src/surface-parity.test.ts", `    "waitlist.join"`, "\n"),
       cut("packages/contract/src/index.ts", "import { waitlistContract }", "\n"),
       cut("packages/contract/src/index.ts", "  waitlist: ", "\n"),
       cut("packages/contract/package.json", `,\n    "./waitlist/waitlist-schema"`, `.ts"`),

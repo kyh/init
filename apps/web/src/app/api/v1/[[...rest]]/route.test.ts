@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import type { SurfaceExceptions } from "@repo/contract/surface-parity";
+import { parityProblems } from "@repo/contract/surface-parity";
 import { NextRequest } from "next/server.js";
 
 import { generateOpenAPIDocument } from "#/orpc/openapi.ts";
@@ -7,6 +9,8 @@ import { generateOpenAPIDocument } from "#/orpc/openapi.ts";
 import { GET, POST } from "./route.ts";
 
 const APP_ORIGIN = "http://localhost:3000";
+
+const EXCEPTIONS: SurfaceExceptions = { extras: {}, gaps: {} };
 
 const rest = (path: string, headers: Record<string, string> = {}) =>
   new NextRequest(`${APP_ORIGIN}/api/v1${path}`, {
@@ -40,20 +44,15 @@ describe("rest endpoint", () => {
 });
 
 describe("openapi document", () => {
-  test("describes every procedure under the REST prefix", async () => {
+  test("describes every procedure under the REST prefix, or says why not", async () => {
     const document = await generateOpenAPIDocument();
 
     assert.ok(document.servers?.[0]?.url.endsWith("/api/v1") === true);
 
-    const paths: `/${string}`[] = [
-      "/todo/list",
-      "/todo/create",
-      "/waitlist/join",
-      "/organization/get",
-    ];
+    const offered = Object.keys(document.paths ?? {}).map((path) =>
+      path.slice(1).replaceAll("/", "."),
+    );
 
-    for (const path of paths) {
-      assert.ok(document.paths?.[path], `missing ${path}`);
-    }
+    assert.deepEqual(parityProblems(EXCEPTIONS, offered), []);
   });
 });

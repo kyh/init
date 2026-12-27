@@ -100,9 +100,10 @@ The same text in every kyh repo with more than one way in, up to the list of sur
 - **Define it once, in the contract**: input, output, permission, errors. A command and a tool for
   the same thing share its name and field names.
 - **The words move too**: docs, skills, tool descriptions, `--help`, `/llms.txt`.
-- **A gap needs its reason in the list.** Fix one your change caused; report any other.
+- **A gap needs its reason, in the surface's parity test.** The test fails on a capability the
+  surface lacks, or has alone, without one. Fix a gap your change caused; report any other.
 
-The surfaces here:
+The surfaces here, each held to `@repo/contract` by its parity test (`git ls-files '*parity.test.ts'`):
 
 - `apps/web`: everything, built by hand. What goes through the better-auth client (managing organizations, say) exists only here.
 - `/api/v1` and `/openapi.json`: every procedure, straight from the contract.
