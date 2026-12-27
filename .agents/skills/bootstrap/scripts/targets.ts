@@ -73,6 +73,7 @@ const SOURCE = "apps/web/src/lib/source.ts";
 const STRUCTURED = "apps/web/src/lib/agent/structured-data.ts";
 const STRUCTURED_TEST = "apps/web/src/lib/agent/structured-data.test.ts";
 const SURFACES = "scripts/e2e/surfaces.ts";
+const WEB_PARITY_TEST = "apps/web/src/surface-parity.test.ts";
 const WORKSPACE = "pnpm-workspace.yaml";
 
 const API_GUIDE = "/docs/architecture/api";
@@ -250,6 +251,7 @@ export const TARGETS = {
       drop(OPENAPI, ", or its token as \\`Authorization: Bearer <token>\\`"),
       drop(AUTH_CLIENT, "  deviceAuthorizationClient,\n"),
       drop(AUTH_CLIENT, "    deviceAuthorizationClient(),\n"),
+      cut(WEB_PARITY_TEST, `    "authClient.device":`, `"authClient.device.deny": SIGNING_IN,\n`),
       cut(SCHEMA_AUTH, "export const deviceCode", "\n);\n\n"),
       cut(RELATIONS, "  deviceCode: {", "\n  },\n"),
       cut(RELATIONS, "    deviceCodes: ", "\n"),
@@ -499,6 +501,7 @@ export const TARGETS = {
       cut(CONTRACT_TOOLS, "  waitlist_join: ", "\n"),
       swap(CONTRACT_TOOLS_TEST, `["waitlist_join"]`, "[]"),
       cut(MOBILE_PARITY_TEST, `    "waitlist.join"`, "\n"),
+      cut(WEB_PARITY_TEST, `    "authClient.useSession"`, "\n"),
       cut(CONTRACT, "import { waitlistContract }", "\n"),
       cut(CONTRACT, "  waitlist: ", "\n"),
       cut("packages/contract/package.json", `,\n    "./waitlist/waitlist-schema"`, `.ts"`),
