@@ -7,9 +7,11 @@ export const publicBase = oc.errors({
   BAD_REQUEST: { message: "The input failed validation" },
 });
 
+const SIGNED_IN: Record<string, string[]>[] = [{ session: [] }, { bearer: [] }];
+
 const requireSession = openapi.spec((operation) => ({
   ...operation,
-  security: [{ session: [] }],
+  security: SIGNED_IN,
 }));
 
 /** Implementers apply `os.<feature>.use(requireSession)`; the contract only declares the outcome. */

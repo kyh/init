@@ -41,7 +41,7 @@ apps/web/
 │   └── docs/              # These docs (fumadocs MDX)
 ├── src/
 │   ├── app/
-│   │   ├── (auth)/        # Login and register (email code)
+│   │   ├── (auth)/        # Login and register (email code), a device's or an app's consent
 │   │   ├── (dashboard)/   # Protected dashboard
 │   │   │   └── dashboard/
 │   │   │       ├── [slug]/    # Org pages: todos, members, settings, billing
@@ -49,6 +49,8 @@ apps/web/
 │   │   ├── (docs)/        # Docs routes (fumadocs)
 │   │   ├── (marketing)/   # Public landing page
 │   │   ├── (legal)/       # Terms and privacy policy
+│   │   ├── .well-known/   # Where an MCP client finds out how to sign in
+│   │   ├── mcp/           # MCP server: the docs and every procedure as tools
 │   │   └── api/
 │   │       ├── auth/[...all]/  # better-auth handler
 │   │       ├── orpc/[[...rest]]/ # oRPC endpoint
@@ -145,12 +147,17 @@ The API's single source of truth - what each procedure accepts, returns, and can
 ```
 packages/contract/src/
 ├── account/               # The signed-in user, as clients may see it
+├── billing/               # The organization's plan
+├── connection/            # The apps a person connected over MCP
+├── invitation/            # Invitations sent and received
+├── member/                # An organization's members
 ├── organization/          # organization-contract.ts, organization-schema.ts
 ├── todo/                  # Example CRUD contract
 ├── waitlist/              # Waitlist contract
 ├── command/               # The command's client ID and device path
 ├── client/                # Client helpers (query retry, error logging)
 ├── base.ts                # publicBase, protectedBase, organizationBase
+├── surface-parity.ts      # What each app's parity test holds it to
 └── index.ts               # Exports: contract, ContractClient, RouterInputs/Outputs
 ```
 
@@ -164,14 +171,19 @@ oRPC implementation of the contract, plus better-auth config:
 packages/service/src/
 ├── account/               # account-router.ts and its test
 ├── auth/                  # auth.ts (better-auth) and its helpers
+├── billing/               # billing-router.ts and its test
+├── connection/            # connection-router.ts, and the session a connected app acts under
+├── invitation/            # invitation-router.ts and its test
+├── member/                # member-router.ts and its test
 ├── organization/          # organization-router.ts and its test
 ├── email/                 # send-email.ts: Resend, or the log when unset
 ├── todo/                  # Example CRUD router
 ├── waitlist/              # Waitlist router
+├── limit-calls.ts         # A procedure's rate limit, by person
 ├── root-router.ts         # Implements the whole contract
 ├── orpc.ts                # Context, implementer, middleware
 ├── test-support/          # *.test-utils.ts helpers, *.fixture.ts data
-└── index.ts               # Exports: appRouter, createORPCContext
+└── index.ts               # Exports: appRouter, appSession, createORPCContext
 ```
 
 Convention per feature: `*-router.ts` (handlers), `*.test.ts` (tests).

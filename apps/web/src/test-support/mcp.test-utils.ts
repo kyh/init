@@ -13,6 +13,15 @@ const toolList = z.object({
   result: z.object({
     tools: z.array(
       z.object({
+        _meta: z.object({ securitySchemes: z.array(z.object({ type: z.string() })) }).optional(),
+        annotations: z
+          .object({
+            destructiveHint: z.boolean(),
+            openWorldHint: z.boolean(),
+            readOnlyHint: z.boolean(),
+          })
+          .optional(),
+        description: z.string().optional(),
         name: z.string(),
         outputSchema: z.object({ properties: z.record(z.string(), z.unknown()) }).optional(),
       }),
@@ -43,7 +52,7 @@ const messageOf = (text: string) =>
         .join("");
 
 interface Registrar {
-  register: (server: McpServer) => Promise<object>;
+  register: (server: McpServer) => Promise<object | undefined>;
 }
 
 /** An MCP endpoint serving `registrar`'s tools, and calls to it as a client makes them. */

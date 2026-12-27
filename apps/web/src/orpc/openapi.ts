@@ -36,7 +36,7 @@ const description = `The ${siteConfig.name} app API: the same procedures the app
 
 Every operation is a \`POST\` with a JSON body. Every error is a JSON \`Error\` object with a machine-readable \`code\`.
 
-**Authentication.** Operations marked with the \`session\` scheme need a first-party better-auth session cookie, obtained by signing in (\`POST /api/auth/sign-in/email-otp\` with an emailed code). There are no API keys, OAuth clients, or scopes; \`waitlist.join\` is public. Browser requests from other origins are refused.
+**Authentication.** Operations with a security scheme need a better-auth session, obtained by signing in (\`POST /api/auth/sign-in/email-otp\` with an emailed code). Send its cookie, or its token as \`Authorization: Bearer <token>\`. There are no API keys or scopes; \`waitlist.join\` is public. An MCP client signs in over OAuth instead, and its token works on \`/mcp\` alone, where every operation here is a tool. Browser requests from other origins are refused.
 
 **Versioning.** v1 is stable: it only gains backward-compatible changes (new operations, new optional input fields, new output fields). A breaking change ships as \`/api/v2\`, and v1 keeps serving for at least ${DEPRECATION_OVERLAP_DAYS} days afterwards. During that overlap v1 responses carry \`Deprecation\` (RFC 9745) and \`Sunset\` (RFC 8594) headers with a \`Link\` to the migration guide.`;
 
@@ -66,9 +66,15 @@ export const generateOpenAPIDocument = async () => {
           },
         },
         securitySchemes: {
+          bearer: {
+            description:
+              "The session's token, which signing in answers as `token` and the command keeps. It lasts as long as the session.",
+            scheme: "bearer",
+            type: "http",
+          },
           session: {
             description:
-              "First-party better-auth session cookie, set by signing in (`POST /api/auth/sign-in/email-otp` with an emailed code). Not OAuth: there are no API keys, clients, or scopes.",
+              "First-party better-auth session cookie, set by signing in (`POST /api/auth/sign-in/email-otp` with an emailed code).",
             in: "cookie",
             name: `${siteConfig.url.startsWith("https://") ? "__Secure-" : ""}better-auth.session_token`,
             type: "apiKey",
@@ -93,6 +99,7 @@ export const generateOpenAPIDocument = async () => {
       tags: [
         { description: "The caller's own profile.", name: "Account" },
         { description: "The organization's plan, paid on Stripe's own pages.", name: "Billing" },
+        { description: "The apps that act for the caller over MCP.", name: "Connection" },
         { description: "Joining an organization by invitation.", name: "Invitation" },
         { description: "Who is in an organization, and as what.", name: "Member" },
         {

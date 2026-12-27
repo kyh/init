@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { AuthForm } from "#/app/(auth)/_components/auth-form.tsx";
 import { AuthHeader } from "#/app/(auth)/_components/auth-header.tsx";
+import { AuthSwitch } from "#/app/(auth)/_components/auth-switch.tsx";
 import { safeNextPath } from "#/app/(auth)/_components/next-path.ts";
 import { CLAUDE_SIGN_IN } from "@repo/service/auth/auth";
 
@@ -21,10 +21,7 @@ const Page = ({ searchParams }: PageProps<"/auth/register">) => (
       nextPath={searchParams.then(({ nextPath }) => safeNextPath(nextPath))}
     />
     <p className="text-muted-foreground px-8 text-center text-sm">
-      Already have an account?{" "}
-      <Link href="/auth/login" className="text-foreground underline">
-        Login
-      </Link>
+      Already have an account? <AuthSwitch to="/auth/login">Login</AuthSwitch>
     </p>
   </div>
 );

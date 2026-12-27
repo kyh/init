@@ -4,7 +4,7 @@ description: "How Init's contract-first oRPC API is structured, shared by every 
 modified: 2026-12-26
 ---
 
-Init uses oRPC for end-to-end typesafe APIs shared by the web app, the mobile app and the command. This guide says how the API is structured, where each piece lives and how to extend it. The files it names are the source for exactly what they do; [oRPC's docs](https://orpc.dev/docs/getting-started) are the source for how oRPC works.
+Init uses oRPC for end-to-end typesafe APIs shared by the web app, the mobile app, the command and MCP clients. This guide says how the API is structured, where each piece lives and how to extend it. The files it names are the source for exactly what they do; [oRPC's docs](https://orpc.dev/docs/getting-started) are the source for how oRPC works.
 
 ## What is oRPC?
 
@@ -30,7 +30,7 @@ Each contract feature folder holds a `*-contract.ts` (procedure declarations) an
 
 oRPC has no `.query` / `.mutation` split - every procedure is declared once and implemented with `.handler()`, and handlers receive `context` rather than `ctx`.
 
-Contracts are built with `oc` from `@orpc/contract`. `packages/contract/src/base.ts` declares three bases, each adding the error codes its procedures can raise: `publicBase` (input validation), `protectedBase` (a signed-in session, and the `session` security scheme in `/openapi.json`) and `organizationBase` (membership of the organization the input names). A feature contract picks a base and declares input, output and OpenAPI metadata; `packages/contract/src/waitlist/waitlist-contract.ts` is the smallest example.
+Contracts are built with `oc` from `@orpc/contract`. `packages/contract/src/base.ts` declares three bases, each adding the error codes its procedures can raise: `publicBase` (input validation), `protectedBase` (a signed-in session, and the security schemes in `/openapi.json`) and `organizationBase` (membership of the organization the input names). A feature contract picks a base and declares input, output and OpenAPI metadata; `packages/contract/src/waitlist/waitlist-contract.ts` is the smallest example.
 
 Outputs are hand-written Zod in the feature's `*-schema.ts`, never derived from a Drizzle table: the contract package has no dependency on `@repo/db`, so a client bundle never pulls the schema. The handler's return type is checked against the output, so a row that stops matching fails `pnpm typecheck`.
 
@@ -46,7 +46,7 @@ The contract only declares `UNAUTHORIZED`; the implementation enforces it. `requ
 
 #### Organization Access
 
-`requireOrganization` (same file) pairs with `organizationBase` and expects `requireSession` to have run. It resolves the organization named by `input.organizationId` or `input.slug` (`organizationInput`, in `packages/contract/src/organization/organization-schema.ts`), answers `NOT_FOUND` or `UNAUTHORIZED`, and proves the caller is a member before the handler runs.
+`requireOrganization` (same file) pairs with `organizationBase` and expects `requireSession` to have run. It resolves the organization named by `input.organizationId` or `input.slug` (`organizationInput`, in `packages/contract/src/organization/organization-schema.ts`), answers `NOT_FOUND` or `FORBIDDEN`, and proves the caller is a member before the handler runs.
 
 Handlers get `context.organization` and `context.membership`, and should still scope their queries by `context.organization.id`.
 
@@ -55,6 +55,12 @@ Middleware `.use()`d on a procedure runs after input validation, so the input is
 `packages/service/src/todo/todo-router.ts` shows the shape: `const authed = os.todo.use(requireSession)`, then `authed.<proc>.use(requireOrganization).handler(...)` per procedure.
 
 Feature routers are plain objects, not `os.todo.router({...})`: oRPC's `.router()` re-applies the implementer's middleware, so `requireSession` would run twice. The root `os.router` still checks every procedure against the contract.
+
+#### Procedures that go through better-auth
+
+better-auth owns organizations, members, invitations and billing, so their procedures call `getAuth().api` rather than write its tables: its role checks and hooks then hold for every client. `asCaller` (`packages/service/src/auth/as-caller.ts`) runs such a call as the person in `context.session`, who may have come with a cookie, a bearer token or through `/mcp`, and turns better-auth's refusal into the `ORPCError` that says the same.
+
+better-auth limits how often its own routes are called, by IP address. A call made this way skips that, so a procedure that emails someone, or opens a page at Stripe, adds `.use(limitCalls("<feature>.<procedure>"))` (`packages/service/src/limit-calls.ts`), which counts by person.
 
 ### 4. Router Composition
 
@@ -115,7 +121,9 @@ type CreateTodoInput = RouterInputs["todo"]["create"];
 
 ### Cross-Platform
 
-The same router serves web, mobile and the command. Web and mobile are typed `ContractClient`s; the command builds its subcommands from the contract itself (`apps/cli/src/command-tools.ts`). Web hits `/api/orpc` (see `apps/web/src/app/api/orpc/[[...rest]]/route.ts`); mobile points its client at the deployed URL (`apps/mobile/src/utils/api.ts`), and the command sends its bearer token (`apps/cli/src/api-link.ts`).
+The same router serves web, mobile, the command and MCP clients. Web and mobile are typed `ContractClient`s; the command builds its subcommands from the contract itself (`apps/cli/src/command-tools.ts`). Web hits `/api/orpc` (see `apps/web/src/app/api/orpc/[[...rest]]/route.ts`); mobile points its client at the deployed URL (`apps/mobile/src/utils/api.ts`), and the command sends its bearer token (`apps/cli/src/api-link.ts`). `/mcp` makes a tool of every procedure (`apps/web/src/lib/agent/contract-tools.ts`), described by its OpenAPI metadata.
+
+Each of them has a `*parity.test.ts`, which fails on a procedure it leaves out without a written reason.
 
 ## Input Validation
 
@@ -138,8 +146,9 @@ throw new ORPCError("NOT_FOUND", {
 
 ### Common Error Codes
 
-- `UNAUTHORIZED` - Not logged in or not a member
-- `FORBIDDEN` - Lacks permission
+- `UNAUTHORIZED` - Not signed in
+- `FORBIDDEN` - Not a member of the organization, or a role that may not do this
+- `TOO_MANY_REQUESTS` - A procedure with a limit, called too often
 - `NOT_FOUND` - Resource doesn't exist
 - `BAD_REQUEST` - Invalid input
 
@@ -189,11 +198,11 @@ Every error body has one shape, the `Error` schema in the spec:
 }
 ```
 
-Branch on `code`. The contract bases declare the codes they raise with `.errors()` (`BAD_REQUEST` for input, `UNAUTHORIZED` for protected procedures, `NOT_FOUND` for organization-scoped ones), so each operation lists them with its own status. The route adds `403 FORBIDDEN` (cross-origin browser request) and `500 INTERNAL_SERVER_ERROR`.
+Branch on `code`. The contract bases declare the codes they raise with `.errors()` (`BAD_REQUEST` for input, `UNAUTHORIZED` for protected procedures, `FORBIDDEN` and `NOT_FOUND` for organization-scoped ones), so each operation lists them with its own status. The route adds `403 FORBIDDEN` (cross-origin browser request) and `500 INTERNAL_SERVER_ERROR`.
 
 ### Authentication
 
-Operations that need a session reference the `session` security scheme: the better-auth session cookie, obtained by signing in (`POST /api/auth/sign-in/email-otp` with an emailed code). It is first-party session auth - there are no API keys, OAuth clients, or scopes.
+Operations that need a person name two security schemes, and either will do. Both carry the better-auth session that signing in starts (`POST /api/auth/sign-in/email-otp` with an emailed code): `session` is its cookie, `bearer` its token, sent as `Authorization: Bearer`. There are no API keys or scopes. An MCP client signs in over OAuth instead, and its token works on `/mcp` alone ([Authentication → MCP clients](/docs/architecture/authentication#mcp-clients-oauth)).
 
 ### Versioning and deprecation
 
@@ -293,7 +302,11 @@ export const appRouter = os.router({
 
 Until this line exists, `os.router` fails to compile: the contract declares `post`, so the implementation must provide it.
 
-### 5. Use in Client
+### 5. Offer it on every surface
+
+`/api/v1` and the command pick the procedure up by themselves. For `/mcp`, say in `HINTS` (`apps/web/src/lib/agent/contract-tools.ts`) whether it reads, adds or overwrites: `pnpm typecheck` fails until you do. The web and mobile parity tests then fail until each app calls it or gives its reason not to.
+
+### 6. Use in Client
 
 ```typescript
 const createPost = useMutation(orpc.post.create.mutationOptions());

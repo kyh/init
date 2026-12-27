@@ -11,9 +11,18 @@ const optionalText = z
 
 const textOr = (fallback: string) => optionalText.transform((value) => value ?? fallback);
 
+const LOOPBACK = /^(?:(?:.+\.)?localhost|127(?:\.\d+){3}|\[::1\])$/u;
+
+const isSecureOrigin = (value: string) => {
+  const { hostname, protocol } = new URL(value);
+
+  return protocol === "https:" || LOOPBACK.test(hostname);
+};
+
 const origin = optionalText.pipe(
   z
     .url({ protocol: /^https?$/u })
+    .refine(isSecureOrigin, "Must be https, except on localhost: sign-in needs a secure origin")
     .transform((url) => new URL(url).origin)
     .optional(),
 );

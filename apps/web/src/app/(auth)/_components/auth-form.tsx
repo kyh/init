@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useReducer } from "react";
+import { useId, useReducer, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { nameFromEmail, SIGN_IN_CODE_LENGTH, signInErrorOf } from "@repo/permissions/sign-in-code";
@@ -17,6 +17,8 @@ import { ClaudeButton } from "#/app/(auth)/_components/claude-button.tsx";
 import { useAppForm } from "#/lib/form.ts";
 
 const emailSchema = z.email("Invalid email address");
+
+const consentRedirectSchema = z.object({ redirect: z.literal(true), url: z.string() });
 
 const sendCode = async (email: string) => {
   try {
@@ -109,8 +111,15 @@ const CodeStep = ({
   const codeId = useId();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const consentUrl = useRef<string>(undefined);
 
   const leaveWithCleanCache = async () => {
+    if (consentUrl.current !== undefined) {
+      window.location.assign(consentUrl.current);
+
+      return;
+    }
+
     const path = await nextPath;
     queryClient.removeQueries();
     router.refresh();
@@ -145,7 +154,13 @@ const CodeStep = ({
           autoFocus
           verify={async (otp) => {
             try {
-              await authClient.signIn.emailOtp({ email, name: nameFromEmail(email), otp });
+              const answer = await authClient.signIn.emailOtp({
+                email,
+                name: nameFromEmail(email),
+                otp,
+              });
+
+              consentUrl.current = consentRedirectSchema.safeParse(answer).data?.url;
 
               return true;
             } catch (error) {

@@ -26,6 +26,7 @@ const AGENTS = "AGENTS.md";
 const AUTH = "packages/service/src/auth/auth.ts";
 const AUTH_CLIENT = "apps/web/src/lib/auth-client.ts";
 const AUTH_FORM = "apps/web/src/app/(auth)/_components/auth-form.tsx";
+const BASE = "packages/contract/src/base.ts";
 const CI = ".github/workflows/ci.yml";
 const CONTRACT = "packages/contract/src/index.ts";
 const DOCS = "apps/web/content/docs/overview";
@@ -41,7 +42,8 @@ const MARKDOWN = "apps/web/src/lib/agent/markdown.ts";
 const MARKDOWN_ROUTE = "apps/web/src/app/api/markdown/[[...slug]]/route.ts";
 const MARKDOWN_TEST = "apps/web/src/lib/agent/markdown.test.ts";
 const MCP = "apps/web/src/lib/agent/mcp-docs.ts";
-const MCP_PARITY_TEST = "apps/web/src/lib/agent/mcp-parity.test.ts";
+const CONTRACT_TOOLS = "apps/web/src/lib/agent/contract-tools.ts";
+const CONTRACT_TOOLS_TEST = "apps/web/src/lib/agent/contract-tools.test.ts";
 const MOBILE_PARITY_TEST = "apps/mobile/src/surface-parity.test.ts";
 const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
 const OG_PAGES = "apps/web/src/app/og/pages/[...slug]/route.tsx";
@@ -196,6 +198,9 @@ export const TARGETS = {
       cut(MOBILE_PARITY_TEST, `    "billing.get"`, "\n"),
       cut(MOBILE_PARITY_TEST, `    "billing.portal"`, "\n"),
       cut(MOBILE_PARITY_TEST, `    "billing.upgrade"`, "\n"),
+      cut(CONTRACT_TOOLS, "  billing_get: ", "\n"),
+      cut(CONTRACT_TOOLS, "  billing_portal: ", "\n"),
+      cut(CONTRACT_TOOLS, "  billing_upgrade: ", "\n"),
       cut(OPENAPI, `        { description: "The organization's plan`, "\n"),
     ],
     mentions: "billing|stripe|the subscription",
@@ -239,7 +244,10 @@ export const TARGETS = {
       drop(AUTH, "      bearer(),\n"),
       drop(AUTH, "  deviceAuthorization,\n"),
       cut(AUTH, "      deviceAuthorization({", "\n      }),\n"),
-      cut(AUTH, "      customRules: {\n", "\n      },\n"),
+      cut(AUTH, `        "/device/token": `, "\n"),
+      drop(BASE, ", { bearer: [] }"),
+      cut(OPENAPI, "          bearer: {", "\n          },\n"),
+      drop(OPENAPI, ", or its token as \\`Authorization: Bearer <token>\\`"),
       drop(AUTH_CLIENT, "  deviceAuthorizationClient,\n"),
       drop(AUTH_CLIENT, "    deviceAuthorizationClient(),\n"),
       cut(SCHEMA_AUTH, "export const deviceCode", "\n);\n\n"),
@@ -488,7 +496,8 @@ export const TARGETS = {
       cut(OPENAPI, `        { description: "Pre-launch email signups`, "\n"),
       swap(OPENAPI_TEST, "every operation except waitlist.join", "every operation"),
       swap(OPENAPI_TEST, `["post /waitlist/join"]`, "[]"),
-      cut(MCP_PARITY_TEST, `    "waitlist.join"`, "\n"),
+      cut(CONTRACT_TOOLS, "  waitlist_join: ", "\n"),
+      swap(CONTRACT_TOOLS_TEST, `["waitlist_join"]`, "[]"),
       cut(MOBILE_PARITY_TEST, `    "waitlist.join"`, "\n"),
       cut(CONTRACT, "import { waitlistContract }", "\n"),
       cut(CONTRACT, "  waitlist: ", "\n"),

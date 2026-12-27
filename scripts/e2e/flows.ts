@@ -2,6 +2,7 @@ import type { Page } from "playwright-core";
 import { z } from "zod";
 
 import { mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
+import { discoverSignIn, requestSignIn } from "../mcp-sign-in.ts";
 import type { AndroidApp } from "./android.ts";
 import type { PageSurfaceName } from "./surfaces.ts";
 
@@ -133,6 +134,40 @@ export const FLOWS = {
     signsInItself: false,
     surface: "web",
     summary: "Change your display name from the account page",
+  },
+  "app-connect": {
+    files: [
+      AUTH_FORM,
+      "apps/web/src/app/(auth)/auth/consent/page.tsx",
+      "apps/web/src/app/(dashboard)/dashboard/account/_components/connected-apps.tsx",
+      "apps/web/src/app/mcp/route.ts",
+    ],
+    route: "/auth/login",
+    run: async ({ baseUrl, page, stamp }) => {
+      const app = `E2E app ${stamp}`;
+      const request = await requestSignIn(await discoverSignIn(baseUrl), app);
+
+      await page.route(`${request.redirectUri}**`, async (route) => {
+        await route.fulfill({ body: "Back in the app", contentType: "text/plain" });
+      });
+      await openHydrated(page, request.url);
+      await signInThroughForm(page, SEEDED_EMAIL);
+      const asked = await see(page, `Let ${app} use your`);
+      await page.getByRole("button", { exact: true, name: "Allow" }).click();
+      const returned = await see(page, "Back in the app");
+
+      await openHydrated(page, `${baseUrl}/dashboard/account`);
+      await page.getByRole("button", { name: `Disconnect ${app}` }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { exact: true, name: "Disconnect" })
+        .click();
+
+      return [asked, returned, await see(page, "App disconnected")];
+    },
+    signsInItself: true,
+    surface: "web",
+    summary: "Connect an MCP app: sign in, allow it, then disconnect it on the account page",
   },
   billing: {
     files: [`${DASHBOARD}/billing/page.tsx`, `${DASHBOARD}/billing/_components/billing-plan.tsx`],

@@ -6,6 +6,7 @@ import type {
 
 import { accountContract } from "./account/account-contract.ts";
 import { billingContract } from "./billing/billing-contract.ts";
+import { connectionContract } from "./connection/connection-contract.ts";
 import { invitationContract } from "./invitation/invitation-contract.ts";
 import { memberContract } from "./member/member-contract.ts";
 import { organizationContract } from "./organization/organization-contract.ts";
@@ -16,6 +17,7 @@ import { waitlistContract } from "./waitlist/waitlist-contract.ts";
 export const contract = {
   account: accountContract,
   billing: billingContract,
+  connection: connectionContract,
   invitation: invitationContract,
   member: memberContract,
   organization: organizationContract,

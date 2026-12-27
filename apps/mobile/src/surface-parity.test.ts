@@ -22,6 +22,8 @@ const EXCEPTIONS: SurfaceExceptions = {
     "billing.get": TODOS_ONLY,
     "billing.portal": TODOS_ONLY,
     "billing.upgrade": TODOS_ONLY,
+    "connection.list": TODOS_ONLY,
+    "connection.revoke": TODOS_ONLY,
     "invitation.accept": TODOS_ONLY,
     "invitation.cancel": TODOS_ONLY,
     "invitation.create": TODOS_ONLY,

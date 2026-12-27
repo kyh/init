@@ -12,6 +12,8 @@ const EXCEPTIONS: SurfaceExceptions = {
     "authClient.device": SIGNING_IN,
     "authClient.device.approve": SIGNING_IN,
     "authClient.device.deny": SIGNING_IN,
+    "authClient.oauth2.consent":
+      "Where a person lets an app in. An app that could allow itself would need no consent.",
     "authClient.emailOtp.sendVerificationOtp": SIGNING_IN,
     "authClient.organization.setActive":
       "Which organization the dashboard opens on. Every other surface names one in each call.",

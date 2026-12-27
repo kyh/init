@@ -1,5 +1,6 @@
 import { accountRouter } from "./account/account-router.ts";
 import { billingRouter } from "./billing/billing-router.ts";
+import { connectionRouter } from "./connection/connection-router.ts";
 import { invitationRouter } from "./invitation/invitation-router.ts";
 import { memberRouter } from "./member/member-router.ts";
 import { os } from "./orpc.ts";
@@ -11,6 +12,7 @@ import { waitlistRouter } from "./waitlist/waitlist-router.ts";
 export const appRouter = os.router({
   account: accountRouter,
   billing: billingRouter,
+  connection: connectionRouter,
   invitation: invitationRouter,
   member: memberRouter,
   organization: organizationRouter,
