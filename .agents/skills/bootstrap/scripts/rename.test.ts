@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 
 import { renamed, titleOf } from "./rename.ts";
 import { TARGETS } from "./targets.ts";
+import type { TargetName } from "./targets.ts";
 import { isTarget, trimRepo } from "./trim-repo.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
@@ -87,7 +88,8 @@ describe("the guides a project keeps", { skip }, () => {
   for (const name of choices) {
     it(`say nothing about ${name} once it is removed: give it lines of its own, and cut them in targets.ts`, () => {
       const mention = new RegExp(TARGETS[name].mentions, "iu");
-      const { files, paths } = trimRepo([name, "init"], read);
+      const pages: TargetName[] = name === "docs-site" ? ["docs"] : [];
+      const { files, paths } = trimRepo([name, ...pages, "init"], read);
       const kept = guides.filter((file) => !paths.some((gone) => file.startsWith(`${gone}/`)));
 
       const left = kept.flatMap((file) =>

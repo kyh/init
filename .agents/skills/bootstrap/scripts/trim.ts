@@ -52,7 +52,8 @@ const main = (args: readonly string[]) => {
     return 2;
   }
 
-  const present = names.filter(isHere);
+  const wanted: readonly TargetName[] = names.includes("docs-site") ? [...names, "docs"] : names;
+  const present = [...new Set(wanted)].filter(isHere);
 
   const gone = Object.keys(TARGETS)
     .filter(isTarget)

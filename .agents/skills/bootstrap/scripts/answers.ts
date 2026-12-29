@@ -21,13 +21,14 @@ const FIELDS = {
     .transform(listOf)
     .pipe(z.array(z.enum(APPS, `Pick from ${APPS.join(", ")}, or none`))),
   billing: yesNo,
-  docs: yesNo,
+  docs: z.enum(["yes", "no", "init"], "Answer yes, no or init"),
   github: z
     .string()
     .regex(/^(?:none|[a-z\d][\w-]*\/[\w.-]+)$/iu, "Write it as owner/name, or answer none")
     .transform((repo) => (repo === "none" ? undefined : repo)),
   legal: yesNo,
   marketing: yesNo,
+  mcp: yesNo,
   name: z
     .string()
     .regex(
@@ -84,6 +85,16 @@ export const QUESTIONS: readonly Question[] = [
     suggest: "yes",
   },
   {
+    ask: "MCP server: Claude, ChatGPT and other AI apps can sign a person in and use the app for them. yes or no",
+    flag: "mcp",
+    suggest: "yes",
+  },
+  {
+    ask: "Docs site at /docs: yes (one empty page to start from), init (init's own pages as a base, multi only) or no",
+    flag: "docs",
+    suggest: "yes",
+  },
+  {
     ask: "Legal pages: terms and a privacy policy to rewrite as yours, linked from sign-in. yes or no",
     flag: "legal",
     suggest: "yes",
@@ -93,11 +104,6 @@ export const QUESTIONS: readonly Question[] = [
     flag: "github",
   },
   { ask: "Repository visibility: private or public", flag: "visibility", otherwise: "private" },
-  {
-    ask: "Keep init's own documentation as a base for yours (multi only): yes or no",
-    flag: "docs",
-    otherwise: "no",
-  },
 ];
 
 /** Why `text` can't answer `flag`, or undefined when it can. */
@@ -121,10 +127,12 @@ export const answersFrom = (given: Given) => {
 };
 
 /** The words for trim.ts: everything init has that `answers` turned down. */
-export const unwanted = ({ apps, billing, docs, legal, marketing }: Answers) => [
+export const unwanted = ({ apps, billing, docs, legal, marketing, mcp }: Answers) => [
   ...APPS.filter((app) => !apps.includes(app)),
   ...(billing ? [] : ["billing"]),
   ...(marketing ? [] : ["marketing"]),
+  ...(mcp ? [] : ["mcp"]),
   ...(legal ? [] : ["legal"]),
-  ...(docs ? [] : ["docs"]),
+  ...(docs === "init" ? [] : ["docs"]),
+  ...(docs === "no" ? ["docs-site"] : []),
 ];

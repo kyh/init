@@ -45,6 +45,12 @@ const STEP_LABELS: Record<StepName, string> = {
   version: "Take the version of init with the right tenancy",
 };
 
+const DOCS_LABELS: Record<Answers["docs"], string> = {
+  init: "with init's pages",
+  no: "off",
+  yes: "on",
+};
+
 const CAN_WAIT: ReadonlySet<StepName> = new Set(["check", "github"]);
 
 const isPerson = process.stdin.isTTY && process.stdout.isTTY && !startedByAgent();
@@ -146,11 +152,11 @@ const planOf = (answers: Answers) =>
 const statusOf = (progress: Progress) => {
   const answers = answersFrom(progress.given);
   const left = leftOf(progress);
-  const { about, apps, billing, docs, github, legal, marketing, name, tenancy } = answers;
+  const { about, apps, billing, docs, github, legal, marketing, mcp, name, tenancy } = answers;
 
   return [
     `\n${name}: ${about}`,
-    `  ${tenancy}-tenant · apps: ${["web", ...apps].join(", ")} · billing: ${billing ? "on" : "off"} · marketing site: ${marketing ? "on" : "off"} · legal pages: ${legal ? "on" : "off"} · init's docs: ${docs ? "kept" : "removed"} · GitHub: ${github ?? "none"}\n`,
+    `  ${tenancy}-tenant · apps: ${["web", ...apps].join(", ")} · billing: ${billing ? "on" : "off"} · marketing site: ${marketing ? "on" : "off"} · MCP server: ${mcp ? "on" : "off"} · legal pages: ${legal ? "on" : "off"} · docs site: ${DOCS_LABELS[docs]} · GitHub: ${github ?? "none"}\n`,
     ...stepsOf(progress).map((step) => `  ${left.includes(step) ? "○" : "✓"} ${STEP_LABELS[step]}`),
     left.length === 0
       ? "\nThe script's part is done. The rest is for your coding agent: .agents/skills/bootstrap/SKILL.md"

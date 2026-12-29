@@ -134,7 +134,7 @@ packages/
 - **The contract is the source of truth.** `@repo/contract` declares each procedure and `@repo/service` implements it. Clients import the contract, never the service; only the service imports `@repo/db`. Lint holds these walls. Adding a procedure: the `practices-orpc` skill.
 - **Mutations go through oRPC**, never Next Server Actions; signing in and out go through the better-auth client. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
 - **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
-- **Machine-readable surfaces** (`/llms.txt`, `/.well-known/api-catalog`, `/openapi.json`, `/mcp`, Markdown per page) are built in `apps/web/src/lib/agent`.
+- **Machine-readable surfaces** (`/llms.txt`, `/.well-known/api-catalog`, `/openapi.json`, Markdown per page) are built in `apps/web/src/lib/agent`.
 
 ## Rules that matter
 

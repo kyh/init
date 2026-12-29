@@ -21,8 +21,8 @@ interface PageMetadataInput {
 }
 
 /**
- * A marketing page's share card, drawn by `app/og/pages/[...slug]/route.tsx` with the
- * same card component as the docs' (`app/og/_components/og-card.tsx`).
+ * A marketing page's share card, drawn by `app/og/pages/[...slug]/route.tsx`
+ * from the shared card (`app/og/_components/og-card.tsx`).
  */
 export const sitePageImage = (path: string) => {
   const segments = [...path.split("/").filter(Boolean), "image.png"];

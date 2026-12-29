@@ -48,7 +48,7 @@ const Page = () => (
         </div>
       </div>
       <div className="border-border mx-auto max-w-7xl border-x border-b">
-        <div className="divide-gray text-secondary-foreground grid grid-cols-1 md:grid-cols-4 md:divide-x">
+        <div className="text-secondary-foreground grid grid-cols-1 md:grid-cols-4 md:divide-x">
           <div className="flex h-full flex-col gap-6 p-8">
             <h3 className="font-medium">Provision</h3>
             <div className="text-muted-foreground space-y-3">
@@ -84,7 +84,7 @@ const Page = () => (
     </section>
     <section>
       <div className="border-border mx-auto max-w-7xl border-x border-b">
-        <div className="divide-gray text-secondary-foreground grid grid-cols-1 md:grid-cols-3 md:divide-x">
+        <div className="text-secondary-foreground grid grid-cols-1 md:grid-cols-3 md:divide-x">
           <div className="flex h-full flex-col gap-6 p-8">
             <h3 className="font-medium">Build</h3>
             <div className="text-muted-foreground space-y-3">

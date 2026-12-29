@@ -12,7 +12,7 @@ import { z } from "zod";
 
 import { callsAccountTool, registerContractTools } from "#/lib/agent/contract-tools.ts";
 import { docsTools } from "#/lib/agent/docs-tools.ts";
-import { mcpInstructions } from "#/lib/agent/mcp-docs.ts";
+import { mcpInstructions } from "#/lib/agent/mcp-instructions.ts";
 import { withSignInResult } from "#/lib/agent/mcp-sign-in.ts";
 import { toolInterceptors } from "#/lib/agent/tool-interceptors.ts";
 import { siteConfig } from "#/lib/site-config.ts";

@@ -68,8 +68,10 @@ export const trimRepo = (
     ),
   ];
 
+  const isGone = (name: string) => [...names, ...gone].some((target) => target === name);
+
   for (const edit of [...targets, ...leftovers].flatMap(({ edits }) => edits)) {
-    if (!isInside(edit.file, missing)) {
+    if (!isInside(edit.file, missing) && edit.unless?.every(isGone) !== true) {
       files.set(edit.file, applyEdit(files.get(edit.file) ?? read(edit.file), edit));
     }
   }
