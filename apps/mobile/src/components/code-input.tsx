@@ -36,6 +36,7 @@ export const CodeInput = ({ disabled, invalid, onChange, value }: CodeInputProps
             className={`bg-input/40 h-12 max-w-10 flex-1 items-center justify-center rounded-lg border ${toneOf(invalid, active)} ${index === SECOND_HALF ? "ml-3" : ""}`}
           >
             <Text className="text-foreground font-mono text-lg font-medium">{value[index]}</Text>
+            {/* oxlint-disable-next-line outtrue/no-raw-values -- the web caret's width, between two steps */}
             {active ? <View className="bg-foreground absolute h-5 w-[1.5px]" /> : null}
           </View>
         );

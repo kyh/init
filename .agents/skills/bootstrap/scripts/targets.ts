@@ -511,6 +511,7 @@ export const TARGETS = {
       cut(PRACTICES_TOOLING, " `apps/mobile` has its own version", "SDK pins."),
       cut(PRACTICES_TOOLING, "- EAS takes an exact Node version", "\n"),
       cut(PRACTICES_TOOLING, " but `apps/mobile`, where Metro", "extensionless specifiers"),
+      cut(PRACTICES_TOOLING, " In `apps/mobile`, `no-template-classname`", "no `cn`."),
       cut(PRACTICES_TOOLING, "- Mobile releases run", "\n"),
       cut(PRACTICES_UI, "- The mobile app repeats the web's dark tokens", "\n"),
       drop(RUN, "\nA mobile flow needs a device adb reaches."),

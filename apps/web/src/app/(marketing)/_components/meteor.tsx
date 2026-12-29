@@ -21,14 +21,14 @@ const MeteorField = ({ top, number }: Required<MeteorsProps>) => {
   );
 
   return (
-    <div className="rotate-y-180 pointer-events-none absolute inset-0 h-full w-full overflow-hidden">
+    <div className="rotate-y-180 pointer-events-none absolute inset-0 size-full overflow-hidden">
       {meteorStyles.map((style) => (
         <span
           key={`${style.left}-${style.animationDelay}-${style.animationDuration}`}
-          className="animate-meteor pointer-events-none absolute left-1/2 top-1/2 h-0.5 w-0.5 rotate-[2deg] rounded-[9999px] bg-slate-500 shadow-[0_0_0_1px_#ffffff10]"
+          className="animate-meteor pointer-events-none absolute left-1/2 top-1/2 size-0.5 rotate-[2deg] rounded-full bg-slate-500 ring-1 ring-white/6"
           style={style}
         >
-          <span className="bg-linear-to-r pointer-events-none absolute top-1/2 -z-10 h-[1px] w-[50px] -translate-y-1/2 from-slate-500 to-transparent" />
+          <span className="bg-linear-to-r pointer-events-none absolute top-1/2 -z-10 h-px w-12.5 -translate-y-1/2 from-slate-500 to-transparent" />
         </span>
       ))}
     </div>

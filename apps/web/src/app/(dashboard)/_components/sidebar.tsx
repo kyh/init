@@ -148,14 +148,12 @@ const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
       <DropdownMenu>
         <DropdownMenuTrigger className="mt-auto cursor-pointer">
           <Avatar className="size-9">
-            <AvatarFallback className="animate-in fade-in uppercase">
-              {email.slice(0, 1)}
-            </AvatarFallback>
+            <AvatarFallback>{email.slice(0, 1)}</AvatarFallback>
           </Avatar>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56" alignOffset={8} sideOffset={8}>
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="font-normal">
+            <DropdownMenuLabel>
               <div className="flex flex-col gap-1">
                 <p className="text-sm leading-none font-medium">{email}</p>
               </div>
@@ -171,7 +169,7 @@ const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
           <DropdownMenuGroup>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>Switch Organizations</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="max-h-[300px] max-w-56 overflow-y-auto">
+              <DropdownMenuSubContent className="max-h-75 max-w-56 overflow-y-auto">
                 {organizations.map((org) => (
                   <DropdownMenuLinkItem
                     key={org.id}
@@ -187,9 +185,7 @@ const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
                   >
                     <Avatar className="size-4">
                       <AvatarImage src={org.logo ?? undefined} />
-                      <AvatarFallback className="animate-in fade-in uppercase">
-                        {org.name.slice(0, 1)}
-                      </AvatarFallback>
+                      <AvatarFallback>{org.name.slice(0, 1)}</AvatarFallback>
                     </Avatar>
                     <span className="ml-2">{org.name}</span>
                     <CheckIcon
@@ -275,7 +271,7 @@ const PAGE_LINK_CLASS_NAME =
   "group text-muted-foreground hover:text-foreground data-[state=active]:text-foreground flex flex-col items-center gap-1 p-2 text-xs transition";
 
 const SidebarFrame = (props: { children: React.ReactNode }) => (
-  <nav className="sticky top-0 flex h-dvh w-[80px] flex-col items-center overflow-x-hidden overflow-y-auto px-4 py-[26px]">
+  <nav className="sticky top-0 flex h-dvh w-20 flex-col items-center overflow-x-hidden overflow-y-auto px-4 py-6.5">
     {props.children}
   </nav>
 );

@@ -180,7 +180,7 @@ export const TodoListSkeleton = () => (
         <li key={key} className="border-border rounded-lg border p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <Skeleton className="size-4 rounded-[4px]" />
+              <Skeleton className="size-4 rounded" />
               <div className="flex flex-col gap-1">
                 <Skeleton className="h-6 w-40" />
                 <Skeleton className="h-4 w-14" />

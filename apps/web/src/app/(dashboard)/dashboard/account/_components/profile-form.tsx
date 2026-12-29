@@ -89,7 +89,7 @@ const useProfileImage = () => {
     onError: (error, _file, toastId: ToastId) => {
       toast.error(authFailureOf(error).message, { id: toastId });
     },
-    onMutate: (file) => (file === null ? undefined : toast.loading("Uploading profile image...")),
+    onMutate: (file) => (file === null ? undefined : toast.loading("Uploading profile image…")),
     onSuccess: async (_data, file, toastId: ToastId) => {
       toast.success(
         file === null
@@ -168,12 +168,12 @@ export const ProfileForm = () => {
             <Image
               src={image}
               alt="Profile picture"
-              className="h-24 w-24 flex-none rounded-lg object-cover"
+              className="size-24 flex-none rounded-lg object-cover"
               width={96}
               height={96}
             />
           ) : (
-            <div className="grid h-24 w-24 flex-none place-items-center rounded-lg">
+            <div className="grid size-24 flex-none place-items-center rounded-lg">
               <ImageIcon />
             </div>
           )}
