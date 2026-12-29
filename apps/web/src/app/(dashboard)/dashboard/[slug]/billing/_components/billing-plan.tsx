@@ -7,10 +7,9 @@ import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import type { RouterOutputs } from "@repo/contract";
 import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { formatDate } from "#/lib/format.ts";
+import { orpc } from "#/orpc/browser.ts";
 
 const useBillingAccess = () => {
   const { data } = useOrganization();
@@ -21,48 +20,23 @@ const useBillingAccess = () => {
   };
 };
 
-const useSubscriptions = (organizationId: string) =>
-  useQuery({
-    queryFn: async () =>
-      await authClient.subscription.list({
-        query: { customerType: "organization", referenceId: organizationId },
-      }),
-    queryKey: ["subscriptions", organizationId],
-  });
-
-type Organization = RouterOutputs["organization"]["get"]["organization"];
-
-type StripeDestination = "checkout" | "portal";
-
-const useStripeRedirect = ({ id: organizationId, slug }: Organization) => {
-  const returnUrl = `/dashboard/${slug}/billing`;
-
-  const redirect = useMutation({
-    mutationFn: async (destination: StripeDestination) =>
-      destination === "checkout"
-        ? await authClient.subscription.upgrade({
-            cancelUrl: returnUrl,
-            customerType: "organization",
-            plan: "pro",
-            referenceId: organizationId,
-            successUrl: returnUrl,
-          })
-        : await authClient.subscription.billingPortal({
-            customerType: "organization",
-            referenceId: organizationId,
-            returnUrl,
-          }),
-    networkMode: "always",
-    onError: (error) => {
-      toast.error(authFailureOf(error).message);
-    },
-  });
-
-  return {
-    go: redirect.mutate,
-    redirecting: redirect.isPending || redirect.isSuccess ? redirect.variables : undefined,
-  };
+const openStripe = ({ url }: { url: string }) => {
+  window.location.assign(url);
 };
+
+const onError = (error: { message: string }) => {
+  toast.error(error.message);
+};
+
+const usePortal = () =>
+  useMutation(
+    orpc.billing.portal.mutationOptions({ networkMode: "always", onError, onSuccess: openStripe }),
+  );
+
+const useUpgrade = () =>
+  useMutation(
+    orpc.billing.upgrade.mutationOptions({ networkMode: "always", onError, onSuccess: openStripe }),
+  );
 
 export const BillingPlanSkeleton = () => (
   <div className="space-y-4">
@@ -73,20 +47,20 @@ export const BillingPlanSkeleton = () => (
 
 export const BillingPlan = () => {
   const { canManage, organization } = useBillingAccess();
-  const { data: subscriptions, isError, isPending } = useSubscriptions(organization.id);
-  const { go, redirecting } = useStripeRedirect(organization);
-
-  const subscription = subscriptions?.find(
-    (sub) => sub.status === "active" || sub.status === "trialing",
-  );
+  const input = { organizationId: organization.id };
+  const { data, isError, isPending } = useQuery(orpc.billing.get.queryOptions({ input }));
+  const portal = usePortal();
+  const upgrade = useUpgrade();
 
   if (isPending) {
     return <BillingPlanSkeleton />;
   }
 
-  if (isError && !subscriptions) {
+  if (isError && !data) {
     return <p className="text-muted-foreground text-sm">Couldn&apos;t load the subscription.</p>;
   }
+
+  const { subscription } = data;
 
   return (
     <div className="space-y-4">
@@ -102,7 +76,7 @@ export const BillingPlan = () => {
         )}
         {subscription?.periodEnd && (
           <span className="text-muted-foreground text-sm">
-            {subscription.cancelAtPeriodEnd === true ? "Access until" : "Renews"}{" "}
+            {subscription.cancelAtPeriodEnd ? "Access until" : "Renews"}{" "}
             {formatDate(subscription.periodEnd)}
           </span>
         )}
@@ -112,18 +86,18 @@ export const BillingPlan = () => {
           {subscription ? (
             <Button
               onClick={() => {
-                go("portal");
+                portal.mutate(input);
               }}
-              loading={redirecting === "portal"}
+              loading={portal.isPending || portal.isSuccess}
             >
               Manage subscription
             </Button>
           ) : (
             <Button
               onClick={() => {
-                go("checkout");
+                upgrade.mutate(input);
               }}
-              loading={redirecting === "checkout"}
+              loading={upgrade.isPending || upgrade.isSuccess}
             >
               Upgrade to Pro
             </Button>
@@ -140,7 +114,7 @@ export const BillingPlan = () => {
 
 export const BillingHistory = () => {
   const { canManage, organization } = useBillingAccess();
-  const { go, redirecting } = useStripeRedirect(organization);
+  const portal = usePortal();
 
   if (!canManage) {
     return null;
@@ -151,9 +125,9 @@ export const BillingHistory = () => {
       <Button
         variant="outline"
         onClick={() => {
-          go("portal");
+          portal.mutate({ organizationId: organization.id });
         }}
-        loading={redirecting === "portal"}
+        loading={portal.isPending || portal.isSuccess}
       >
         View invoices in Stripe
       </Button>

@@ -5,6 +5,7 @@ import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 
 import { PageHeader, SectionHeader } from "#/components/header.tsx";
 import { AppearanceForm } from "./_components/appearance-form.tsx";
+import { ConnectedApps, ConnectedAppsSkeleton } from "./_components/connected-apps.tsx";
 import { ProfileForm, ProfileFormSkeleton } from "./_components/profile-form.tsx";
 
 const Profile = async () => {
@@ -23,6 +24,20 @@ const Profile = async () => {
   );
 };
 
+const Apps = async () => {
+  if (!(await getSession())) {
+    return null;
+  }
+
+  prefetch(orpc.connection.list.queryOptions());
+
+  return (
+    <HydrateClient>
+      <ConnectedApps />
+    </HydrateClient>
+  );
+};
+
 const Page = () => (
   <main className="flex flex-1 flex-col px-5">
     <PageHeader>Profile</PageHeader>
@@ -35,6 +50,17 @@ const Page = () => (
         <div className="md:col-span-2">
           <Suspense fallback={<ProfileFormSkeleton />}>
             <Profile />
+          </Suspense>
+        </div>
+      </div>
+      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
+        <SectionHeader
+          title="Connected Apps"
+          description="Apps you allowed to act for you over MCP."
+        />
+        <div className="md:col-span-2">
+          <Suspense fallback={<ConnectedAppsSkeleton />}>
+            <Apps />
           </Suspense>
         </div>
       </div>

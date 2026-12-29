@@ -9,6 +9,7 @@ import { z } from "zod";
 import { describeResponse, firstOrganizationSlug, signIn } from "./app-session.ts";
 import { appUrl } from "./env.ts";
 import { mcpConformance } from "./mcp-conformance.ts";
+import { connectApp, discoverSignIn, toolCaller } from "./mcp-sign-in.ts";
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
 
@@ -134,7 +135,26 @@ describe(`smoke → ${BASE_URL}`, () => {
 
     before(async () => {
       await compileRoute("/mcp");
+      await compileRoute("/.well-known/oauth-protected-resource/mcp");
       failed = await mcpConformance(url("/mcp"));
+    });
+
+    test("an app signs a person in, acts for them, and stops once disconnected", async () => {
+      const { clientId, token } = await connectApp(
+        BASE_URL,
+        cookie,
+        await discoverSignIn(BASE_URL),
+      );
+
+      const call = toolCaller(BASE_URL, token);
+      const { connections } = await client.connection.list();
+
+      assert.ok(connections.some((connection) => connection.clientId === clientId));
+      assert.equal(await call("todo_list", { slug }), 200);
+
+      await client.connection.revoke({ clientId });
+
+      assert.equal(await call("todo_list", { slug }), 401);
     });
 
     test("passes MCPJam conformance on both protocol eras", () => {

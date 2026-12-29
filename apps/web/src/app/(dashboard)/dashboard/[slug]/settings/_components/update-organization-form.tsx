@@ -9,7 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { invalidateOrganizations } from "#/app/(dashboard)/_components/use-account.ts";
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+import { orpc } from "#/orpc/browser.ts";
 import { TextFieldSkeleton } from "#/components/form/text-field-skeleton.tsx";
 import { useAppForm } from "#/lib/form.ts";
 import {
@@ -36,30 +36,24 @@ interface UpdateOrganizationOptions {
 const useUpdateOrganization = ({ onSaved, organizationId }: UpdateOrganizationOptions) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async (data: OrganizationValues) =>
-      await authClient.organization.update({
-        data: {
-          name: data.name,
-          slug: slugify(data.slug),
-        },
-        organizationId,
-      }),
-    networkMode: "always",
-    onError: (error) => {
-      toast.error(authFailureOf(error).message);
-    },
-    onSuccess: async ({ name, slug }) => {
-      toast.success("Organization successfully updated");
+  return useMutation(
+    orpc.organization.update.mutationOptions({
+      networkMode: "always",
+      onError: (error) => {
+        toast.error(error.message);
+      },
+      onSuccess: async ({ organization: { name, slug } }) => {
+        toast.success("Organization successfully updated");
 
-      renameOrganization(queryClient, { id: organizationId, name, slug });
-      onSaved({ name, slug });
-      await Promise.all([
-        invalidateOrganization(queryClient, organizationId),
-        invalidateOrganizations(queryClient),
-      ]);
-    },
-  });
+        renameOrganization(queryClient, { id: organizationId, name, slug });
+        onSaved({ name, slug });
+        await Promise.all([
+          invalidateOrganization(queryClient, organizationId),
+          invalidateOrganizations(queryClient),
+        ]);
+      },
+    }),
+  );
 };
 
 const NAME_LABEL = "Organization Name";
@@ -86,7 +80,11 @@ export const UpdateOrganizationForm = () => {
       slug: organizationData.organization.slug,
     },
     onSubmit: ({ value }) => {
-      updateOrganization(value);
+      updateOrganization({
+        name: value.name,
+        newSlug: slugify(value.slug),
+        organizationId: organizationData.organization.id,
+      });
     },
     validators: {
       onSubmit: updateOrganizationSchema,

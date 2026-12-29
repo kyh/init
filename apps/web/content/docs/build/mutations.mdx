@@ -63,15 +63,19 @@ type CreateTodoInput = RouterInputs["todo"]["create"];
 
 ## Better Auth Mutations
 
+Signing in and out, and choosing the organization the dashboard opens on, are calls to the better-auth client. Everything else, organizations and members included, is an oRPC procedure, so that the command and MCP clients have it too.
+
 The better-auth client is created with `fetchOptions: { throw: true }` (`apps/web/src/lib/auth-client.ts`, `apps/mobile/src/utils/auth.ts`), so every call returns its data or throws. TanStack Query then sees every failure, and a failed call can never reach `onSuccess`. A thrown error's own `message` is only the status code (`UNAUTHORIZED`), so read the server's words with `authFailureOf`:
 
 ```tsx
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 
-const removeMember = useMutation({
-  mutationFn: async (memberId: string) =>
-    await authClient.organization.removeMember({ memberIdOrEmail: memberId, organizationId }),
-  onSuccess: () => invalidateOrganization(queryClient, organizationId),
+const signOut = useMutation({
+  mutationFn: async () => await authClient.signOut(),
+  networkMode: "always",
+  onSuccess: () => {
+    queryClient.clear();
+  },
   onError: (error) => toast.error(authFailureOf(error).message),
 });
 ```
@@ -106,7 +110,7 @@ const useRefreshTodos = (organizationId: string) => {
 
 (`.queryKey()` is the full-matching counterpart - use it for `getQueryData` / `setQueryData`, not invalidation.)
 
-Mutations that wrap a better-auth call instead of an oRPC procedure refresh the cache the same way, with one rule on top: a query with more than one writer exports its own helpers next to the hook, so the key shape has one owner. Inline `.key()` is for a query with a single consumer, like the todo list above. `organization.get` is written by the members table, the invite form, the invitations table, and the settings form, so they all go through its helpers:
+A query with more than one writer exports its own helpers next to the hook, so the key shape has one owner. Inline `.key()` is for a query with a single consumer, like the todo list above. `organization.get` is written by the members table, the invite form, the invitations table, and the settings form, so they all go through its helpers:
 
 ```tsx
 import {
@@ -123,7 +127,7 @@ If the UI doesn't reflect a write, the mutation is missing an invalidation - add
 
 ## Offline
 
-TanStack Query holds a mutation while the browser is offline and sends it on reconnect. That suits saving a todo, not an account action: a sign-out could happen after the person has moved on. So a mutation that calls `authClient` sets `networkMode: "always"`, which fails at once and reaches `onError`.
+TanStack Query holds a mutation while the browser is offline and sends it on reconnect. That suits saving a todo, not an action on an account, an organization or its members: a sign-out or a removal could happen after the person has moved on. So those mutations, through `authClient` or oRPC, set `networkMode: "always"`, which fails at once and reaches `onError`.
 
 ## Pending States
 

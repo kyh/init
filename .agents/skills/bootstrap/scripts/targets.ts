@@ -26,7 +26,9 @@ const AGENTS = "AGENTS.md";
 const AUTH = "packages/service/src/auth/auth.ts";
 const AUTH_CLIENT = "apps/web/src/lib/auth-client.ts";
 const AUTH_FORM = "apps/web/src/app/(auth)/_components/auth-form.tsx";
+const BASE = "packages/contract/src/base.ts";
 const CI = ".github/workflows/ci.yml";
+const CONTRACT = "packages/contract/src/index.ts";
 const DOCS = "apps/web/content/docs/overview";
 const ENV_EXAMPLE = ".env.example";
 const FLOWS = "scripts/e2e/flows.ts";
@@ -40,6 +42,9 @@ const MARKDOWN = "apps/web/src/lib/agent/markdown.ts";
 const MARKDOWN_ROUTE = "apps/web/src/app/api/markdown/[[...slug]]/route.ts";
 const MARKDOWN_TEST = "apps/web/src/lib/agent/markdown.test.ts";
 const MCP = "apps/web/src/lib/agent/mcp-docs.ts";
+const CONTRACT_TOOLS = "apps/web/src/lib/agent/contract-tools.ts";
+const CONTRACT_TOOLS_TEST = "apps/web/src/lib/agent/contract-tools.test.ts";
+const MOBILE_PARITY_TEST = "apps/mobile/src/surface-parity.test.ts";
 const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
 const OG_PAGES = "apps/web/src/app/og/pages/[...slug]/route.tsx";
 const OPENAPI = "apps/web/src/orpc/openapi.ts";
@@ -56,6 +61,7 @@ const PRACTICES_NEXTJS = ".agents/skills/practices-nextjs/SKILL.md";
 const PRACTICES_TESTING = ".agents/skills/practices-testing/SKILL.md";
 const PRACTICES_TOOLING = ".agents/skills/practices-tooling/SKILL.md";
 const PRACTICES_UI = ".agents/skills/practices-ui/SKILL.md";
+const ROOT_ROUTER = "packages/service/src/root-router.ts";
 const RUN = "scripts/e2e/run.ts";
 const SCHEMA = "packages/db/src/drizzle-schema.ts";
 const SCHEMA_AUTH = "packages/db/src/drizzle-schema-auth.ts";
@@ -67,6 +73,7 @@ const SOURCE = "apps/web/src/lib/source.ts";
 const STRUCTURED = "apps/web/src/lib/agent/structured-data.ts";
 const STRUCTURED_TEST = "apps/web/src/lib/agent/structured-data.test.ts";
 const SURFACES = "scripts/e2e/surfaces.ts";
+const WEB_PARITY_TEST = "apps/web/src/surface-parity.test.ts";
 const WORKSPACE = "pnpm-workspace.yaml";
 
 const API_GUIDE = "/docs/architecture/api";
@@ -133,7 +140,6 @@ export const TARGETS = {
       cut(PRACTICES_BETTER_AUTH, "- One organization has one payable checkout", "\n"),
       cut(".env.example", "# Stripe billing", `# STRIPE_PRO_PRICE_ID=""\n\n`),
       cut("turbo.json", `    "STRIPE_SECRET_KEY"`, `"STRIPE_PRO_PRICE_ID",\n`),
-      cut("apps/web/package.json", `    "@better-auth/stripe"`, "\n"),
       cut("packages/service/package.json", `    "@better-auth/stripe"`, "\n"),
       cut("packages/service/package.json", `    "stripe"`, "\n"),
       cut("packages/service/src/env.ts", "\n  STRIPE_PRO_PRICE_ID", 'SECRET: textOr(""),\n'),
@@ -154,14 +160,11 @@ export const TARGETS = {
       drop(AUTH, "after: keepOneCheckout(stripeClient), "),
       cut(AUTH, "        organizationHooks: {", "\n        },\n"),
       cut(AUTH, "      stripe({", "\n      }),\n"),
-      cut(AUTH, `        "/subscription/list"`, "\n"),
       swap(
         AUTH,
         "createAuth({\n    proPriceId: env.STRIPE_PRO_PRICE_ID,\n    stripeClient: new Stripe(env.STRIPE_SECRET_KEY),\n  })",
         "createAuth()",
       ),
-      cut(AUTH_CLIENT, "import { stripeClient }", "\n"),
-      drop(AUTH_CLIENT, "    stripeClient({ subscription: true }),\n"),
       swap(
         SCHEMA_AUTH,
         `    role: text("role"),\n    stripeCustomerId: text("stripe_customer_id"),\n`,
@@ -189,6 +192,17 @@ export const TARGETS = {
       drop(SIDEBAR, "  CreditCardIcon,\n"),
       cut(SIDEBAR, "  { exact: false, icon: CreditCardIcon", "\n"),
       cut(FLOWS, "  billing: {\n", "\n  },\n"),
+      cut(CONTRACT, "import { billingContract }", "\n"),
+      cut(CONTRACT, "  billing: ", "\n"),
+      cut(ROOT_ROUTER, "import { billingRouter }", "\n"),
+      cut(ROOT_ROUTER, "  billing: ", "\n"),
+      cut(MOBILE_PARITY_TEST, `    "billing.get"`, "\n"),
+      cut(MOBILE_PARITY_TEST, `    "billing.portal"`, "\n"),
+      cut(MOBILE_PARITY_TEST, `    "billing.upgrade"`, "\n"),
+      cut(CONTRACT_TOOLS, "  billing_get: ", "\n"),
+      cut(CONTRACT_TOOLS, "  billing_portal: ", "\n"),
+      cut(CONTRACT_TOOLS, "  billing_upgrade: ", "\n"),
+      cut(OPENAPI, `        { description: "The organization's plan`, "\n"),
     ],
     mentions: "billing|stripe|the subscription",
     paths: [
@@ -196,6 +210,9 @@ export const TARGETS = {
       "packages/service/src/auth/checkout.test.ts",
       "packages/service/src/auth/checkout.ts",
       "packages/service/src/auth/organization-billing.test.ts",
+      "packages/service/src/billing",
+      "packages/service/src/test-support/stripe.test-utils.ts",
+      "packages/contract/src/billing",
     ],
   },
   bootstrap: {
@@ -228,9 +245,13 @@ export const TARGETS = {
       drop(AUTH, "      bearer(),\n"),
       drop(AUTH, "  deviceAuthorization,\n"),
       cut(AUTH, "      deviceAuthorization({", "\n      }),\n"),
-      cut(AUTH, `        "/device/token"`, "\n"),
+      cut(AUTH, `        "/device/token": `, "\n"),
+      drop(BASE, ", { bearer: [] }"),
+      cut(OPENAPI, "          bearer: {", "\n          },\n"),
+      drop(OPENAPI, ", or its token as \\`Authorization: Bearer <token>\\`"),
       drop(AUTH_CLIENT, "  deviceAuthorizationClient,\n"),
       drop(AUTH_CLIENT, "    deviceAuthorizationClient(),\n"),
+      cut(WEB_PARITY_TEST, `    "authClient.device":`, `"authClient.device.deny": SIGNING_IN,\n`),
       cut(SCHEMA_AUTH, "export const deviceCode", "\n);\n\n"),
       cut(RELATIONS, "  deviceCode: {", "\n  },\n"),
       cut(RELATIONS, "    deviceCodes: ", "\n"),
@@ -478,12 +499,15 @@ export const TARGETS = {
       cut(OPENAPI, `        { description: "Pre-launch email signups`, "\n"),
       swap(OPENAPI_TEST, "every operation except waitlist.join", "every operation"),
       swap(OPENAPI_TEST, `["post /waitlist/join"]`, "[]"),
-      cut("apps/web/src/app/api/v1/[[...rest]]/route.test.ts", `      "/waitlist/join"`, "\n"),
-      cut("packages/contract/src/index.ts", "import { waitlistContract }", "\n"),
-      cut("packages/contract/src/index.ts", "  waitlist: ", "\n"),
+      cut(CONTRACT_TOOLS, "  waitlist_join: ", "\n"),
+      swap(CONTRACT_TOOLS_TEST, `["waitlist_join"]`, "[]"),
+      cut(MOBILE_PARITY_TEST, `    "waitlist.join"`, "\n"),
+      cut(WEB_PARITY_TEST, `    "authClient.useSession"`, "\n"),
+      cut(CONTRACT, "import { waitlistContract }", "\n"),
+      cut(CONTRACT, "  waitlist: ", "\n"),
       cut("packages/contract/package.json", `,\n    "./waitlist/waitlist-schema"`, `.ts"`),
-      cut("packages/service/src/root-router.ts", "import { waitlistRouter }", "\n"),
-      cut("packages/service/src/root-router.ts", "  waitlist: ", "\n"),
+      cut(ROOT_ROUTER, "import { waitlistRouter }", "\n"),
+      cut(ROOT_ROUTER, "  waitlist: ", "\n"),
       swap(SCHEMA, "import { organization, user }", "import { organization }"),
       cut(SCHEMA, "export const waitlist", "\n);\n\n"),
       cut(RELATIONS, "  waitlist: {", "\n  },\n"),
@@ -575,10 +599,6 @@ interface Leftover {
 
 /** Code that several targets share, removed with the last of them. */
 export const LEFTOVERS: readonly Leftover[] = [
-  {
-    edits: [drop(AUTH, "      customRules: {\n      },\n")],
-    of: ["billing", "cli"],
-  },
   {
     edits: [
       cut(".gitignore", "# electron-vite and wxt", "\n\n"),

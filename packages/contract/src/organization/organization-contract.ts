@@ -1,17 +1,45 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { organizationBase, protectedBase } from "../base.ts";
+import { limitedErrors, organizationBase, protectedBase } from "../base.ts";
 import {
+  createOrganizationInput,
+  deleteOrganizationInput,
   invitationSchema,
   memberSchema,
   memberUserSchema,
   organizationInput,
   organizationMetadataSchema,
   organizationSchema,
+  updateOrganizationInput,
 } from "./organization-schema.ts";
 
+const organizationOutput = z.object({ organization: organizationSchema });
+
 export const organizationContract = {
+  create: protectedBase
+    .errors(limitedErrors)
+    .meta(
+      openapi({
+        description:
+          "Creates an organization with the caller as its owner. Answers BAD_REQUEST if another organization has the slug.",
+        summary: "Create an organization",
+        tags: ["Organization"],
+      }),
+    )
+    .input(createOrganizationInput)
+    .output(organizationOutput),
+  delete: organizationBase
+    .meta(
+      openapi({
+        description:
+          "Permanently deletes the organization with its members, invitations and todos. `confirmName` must be its exact name. Owners only. A personal organization, and one with a live subscription, can't be deleted.",
+        summary: "Delete an organization",
+        tags: ["Organization"],
+      }),
+    )
+    .input(deleteOrganizationInput)
+    .output(organizationOutput),
   get: organizationBase
     .meta(
       openapi({
@@ -31,6 +59,17 @@ export const organizationContract = {
         organizationMetadata: organizationMetadataSchema,
       }),
     ),
+  leave: organizationBase
+    .meta(
+      openapi({
+        description:
+          "Ends the caller's own membership. Coming back takes a new invitation. An organization's only owner can't leave it.",
+        summary: "Leave an organization",
+        tags: ["Organization"],
+      }),
+    )
+    .input(organizationInput)
+    .output(organizationOutput),
   list: protectedBase
     .meta(
       openapi({
@@ -40,4 +79,15 @@ export const organizationContract = {
       }),
     )
     .output(z.object({ organizations: z.array(organizationSchema) })),
+  update: organizationBase
+    .meta(
+      openapi({
+        description:
+          "Changes the organization's `name`, its slug by `newSlug`, or both; at least one is required. Owners and admins only. Answers BAD_REQUEST if another organization has the slug.",
+        summary: "Update an organization",
+        tags: ["Organization"],
+      }),
+    )
+    .input(updateOrganizationInput)
+    .output(organizationOutput),
 };

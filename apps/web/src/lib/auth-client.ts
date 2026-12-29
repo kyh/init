@@ -1,4 +1,4 @@
-import { stripeClient } from "@better-auth/stripe/client";
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import {
   adminClient,
   deviceAuthorizationClient,
@@ -13,7 +13,8 @@ export { authFailureOf } from "@repo/permissions/auth-failure";
 
 /**
  * Every call returns its data or throws, so a TanStack mutation's `onError` sees every failure.
- * Read a failure with `authFailureOf`, whose message is the server's.
+ * Read a failure with `authFailureOf`, whose message is the server's. `oauthProviderClient` hands an
+ * MCP client's request, in the login page's query, on to the sign-in that answers it.
  */
 export const authClient = createAuthClient({
   fetchOptions: { throw: true },
@@ -22,6 +23,6 @@ export const authClient = createAuthClient({
     deviceAuthorizationClient(),
     emailOTPClient(),
     organizationClient({ ac, roles }),
-    stripeClient({ subscription: true }),
+    oauthProviderClient(),
   ],
 });

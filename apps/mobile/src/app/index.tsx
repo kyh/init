@@ -1,14 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
 import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
 
 import { AccountMenu } from "#/components/account-menu.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { TodoList, TodoListSkeleton } from "#/components/todo-list.tsx";
+import { orpc } from "#/utils/api.ts";
 import { authClient } from "#/utils/auth.ts";
 
 const Index = () => {
   const { data: session } = authClient.useSession();
-  const { data: organizations } = authClient.useListOrganizations();
-  const slug = organizations?.[0]?.slug;
+  const { data } = useQuery(orpc.organization.list.queryOptions());
+  const slug = data?.organizations[0]?.slug;
 
   return (
     <View className="bg-background p-safe flex-1">

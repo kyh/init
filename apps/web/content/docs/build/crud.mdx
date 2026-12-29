@@ -132,7 +132,7 @@ export const contract = {
 };
 ```
 
-`organizationBase` declares `NOT_FOUND` and `UNAUTHORIZED` and marks the operation as session-authenticated in `/openapi.json`. `list` needs nothing but the organization, so it takes `organizationInput` itself. If a client form needs the Zod schema at runtime, add `"./post/post-schema"` to `exports` in `packages/contract/package.json` (see `waitlist-schema`).
+`organizationBase` declares `NOT_FOUND`, `FORBIDDEN` and `UNAUTHORIZED` and marks the operation as session-authenticated in `/openapi.json`. `list` needs nothing but the organization, so it takes `organizationInput` itself. If a client form needs the Zod schema at runtime, add `"./post/post-schema"` to `exports` in `packages/contract/package.json` (see `waitlist-schema`).
 
 ## 5. Implement the Router
 
@@ -312,7 +312,7 @@ describe("postRouter", { skip: dbSuiteSkip }, () => {
     const { post } = await mine.create({ slug: "acme", title: "Mine" });
 
     assert.deepEqual(await mine.list({ slug: "acme" }), { posts: [post] });
-    await assert.rejects(mine.list({ slug: "globex" }), { code: "UNAUTHORIZED" });
+    await assert.rejects(mine.list({ slug: "globex" }), { code: "FORBIDDEN" });
   });
 });
 ```

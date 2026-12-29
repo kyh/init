@@ -4,8 +4,11 @@ packages:
 
 catalog:
   "@base-ui/react": ^1.10.0
+  "@better-auth/cimd": 1.7.32
   "@better-auth/drizzle-adapter": ^1.7.32
   "@better-auth/expo": ^1.7.32
+  "@better-auth/mcp": 1.7.32
+  "@better-auth/oauth-provider": 1.7.32
   "@better-auth/stripe": ^1.7.32
   "@kyh/tsconfig": ^1.4.1
   "@modelcontextprotocol/server": ^2.6.0
@@ -84,6 +87,9 @@ allowBuilds:
   spawn-sync: true
 
 overrides:
+  # The plugins take any 1.7.x core as a peer, and would bring a second one beside better-auth's own.
+  # Bump it, and the pinned plugins in the catalog, with better-auth.
+  "@better-auth/core": 1.7.32
   lightningcss: "1.30.1"
 
 # Stated although 1440 is pnpm's default: only an explicit value is strict. The

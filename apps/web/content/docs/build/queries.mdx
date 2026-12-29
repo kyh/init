@@ -38,7 +38,7 @@ In the browser the user's organization list, which the sidebar already loads, de
 
 - **The organization was renamed**, here or by another admin: the page keeps its data and moves to the new URL.
 - **The slug now names another organization**: the page shows that one, with its forms reset.
-- **The organization is gone**: the page's own queries answer `NOT_FOUND` or `UNAUTHORIZED`, and the error page shows.
+- **The organization is gone**: the page's own queries answer `NOT_FOUND` or `FORBIDDEN`, and the error page shows.
 
 The API also accepts `{ slug }` in place of the id, for a caller who has only the URL, such as the command line. Don't use it in a query key.
 

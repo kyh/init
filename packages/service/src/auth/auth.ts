@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
+import { mcp } from "@better-auth/mcp";
 import { stripe } from "@better-auth/stripe";
 import { COMMAND_CLIENT_ID, COMMAND_DEVICE_PATH } from "@repo/contract/command/command-sign-in";
 import { ac, roles, hasPermission } from "@repo/permissions";
@@ -15,6 +18,7 @@ import {
   deviceAuthorization,
   emailOTP,
   genericOAuth,
+  jwt,
   oAuthProxy,
   organization,
 } from "better-auth/plugins";
@@ -24,6 +28,7 @@ import { z } from "zod";
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
+import { callerSession } from "./as-caller.ts";
 import { closeOtherCheckouts, keepOneCheckout } from "./checkout.ts";
 import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
@@ -45,6 +50,12 @@ const claudeSignIn = claudeSignInOf(env);
 
 /** Whether the login page offers Claude: only once the app has a Claude client. */
 export const CLAUDE_SIGN_IN = claudeSignIn !== null;
+
+/** Who issues an MCP client's access tokens. */
+export const AUTH_ISSUER = `${APP_URL}/api/auth`;
+
+/** The MCP server, which every one of those tokens is bound to. */
+export const MCP_RESOURCE = `${APP_URL}/mcp`;
 
 const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
   const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt}`;
@@ -148,6 +159,8 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
       ipAddress: clientIpOptionsOf(env),
     },
     baseURL: APP_URL,
+    // WARNING: the jwt plugin's /token gives any session a token nobody consented to. The OAuth server's own is /oauth2/token.
+    disabledPaths: ["/token"],
     database: drizzleAdapter(db, {
       provider: "pg",
     }),
@@ -168,6 +181,7 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
         currentURL: APP_URL,
         productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
       }),
+      callerSession(),
       expo(),
       bearer(),
       deviceAuthorization({
@@ -250,13 +264,23 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
           ],
         },
       }),
+      jwt({ disableSettingJwtHeader: true, jwt: { issuer: AUTH_ISSUER } }),
+      mcp({
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationDefaultApplicationType: "infer",
+        consentPage: "/auth/consent",
+        loginPage: "/auth/login",
+        resource: MCP_RESOURCE,
+      }),
+      cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
       ...(claudeSignIn === null ? [] : [genericOAuth({ config: [claudeSignIn] })]),
       nextCookies(),
     ],
     rateLimit: {
       customRules: {
+        "/.well-known/**": false,
         "/device/token": { max: 20, window: 60 },
-        "/subscription/list": { max: 60, window: 60 },
       },
       enabled: true,
       max: 10,

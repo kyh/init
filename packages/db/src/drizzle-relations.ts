@@ -23,6 +23,10 @@ export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
     invitations: r.many.invitation({ from: r.organization.id, to: r.invitation.organizationId }),
     members: r.many.member({ from: r.organization.id, to: r.member.organizationId }),
   },
+  oauthConsent: {
+    client: r.one.oauthClient({ from: r.oauthConsent.clientId, to: r.oauthClient.clientId }),
+    user: r.one.user({ from: r.oauthConsent.userId, to: r.user.id }),
+  },
   session: {
     user: r.one.user({ from: r.session.userId, to: r.user.id }),
   },

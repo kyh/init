@@ -100,14 +100,15 @@ The same text in every kyh repo with more than one way in, up to the list of sur
 - **Define it once, in the contract**: input, output, permission, errors. A command and a tool for
   the same thing share its name and field names.
 - **The words move too**: docs, skills, tool descriptions, `--help`, `/llms.txt`.
-- **A gap needs its reason in the list.** Fix one your change caused; report any other.
+- **A gap needs its reason, in the surface's parity test.** The test fails on a capability the
+  surface lacks, or has alone, without one. Fix a gap your change caused; report any other.
 
-The surfaces here:
+The surfaces here, each held to `@repo/contract` by its parity test (`git ls-files '*parity.test.ts'`):
 
-- `apps/web`: everything, built by hand. What goes through the better-auth client (managing organizations, say) exists only here.
+- `apps/web`: everything, built by hand. Only signing in, consent and the avatar upload go past the contract.
 - `/api/v1` and `/openapi.json`: every procedure, straight from the contract.
 - `apps/cli`: every procedure with an OpenAPI `summary`. One without a summary is left out silently, so give each one.
-- `/mcp`: the docs only, since init has no sign-in for MCP clients. A project that adds one makes its tools from the contract's procedures, never from copies.
+- `/mcp`: every procedure, made from the contract, plus the docs. A new one needs its hint in `apps/web/src/lib/agent/contract-tools.ts`, or it doesn't compile. The person signs in over OAuth.
 - `apps/mobile`: sign-in and todos, built by hand.
 - `apps/desktop`: the web app in a window, so a web change reaches it with no work.
 - `apps/extension`: opens the web app and calls no procedure.
@@ -131,7 +132,7 @@ packages/
 ```
 
 - **The contract is the source of truth.** `@repo/contract` declares each procedure and `@repo/service` implements it. Clients import the contract, never the service; only the service imports `@repo/db`. Lint holds these walls. Adding a procedure: the `practices-orpc` skill.
-- **Mutations go through oRPC or the better-auth client**, never Next Server Actions. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
+- **Mutations go through oRPC**, never Next Server Actions; signing in and out go through the better-auth client. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
 - **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
 - **Machine-readable surfaces** (`/llms.txt`, `/.well-known/api-catalog`, `/openapi.json`, `/mcp`, Markdown per page) are built in `apps/web/src/lib/agent`.
 

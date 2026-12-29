@@ -35,6 +35,7 @@ graph TD
 | oRPC context and guards   | `packages/service/src/orpc.ts`                      | `createORPCContext`, `requireSession`, `requireOrganization`                                   |
 | Web client                | `apps/web/src/lib/auth-client.ts`                   | client plugins, and why every call throws on failure                                           |
 | Mobile client             | `apps/mobile/src/utils/auth.ts`                     | the Expo plugin and SecureStore                                                                |
+| MCP sign-in               | `apps/web/src/app/mcp/route.ts`                     | who a tool call runs as, and when it is asked to sign in                                       |
 | Sign-in form              | `apps/web/src/app/(auth)/_components/auth-form.tsx` | the two-step code form login and register share                                                |
 | Env keys                  | `packages/service/src/env.ts`, `.env.example`       | which keys exist and what an unset one turns off                                               |
 
@@ -79,6 +80,19 @@ stateDiagram-v2
 ```
 
 `apps/cli/src/device-sign-in.test.ts` checks the polling against a model of this chart over a thousand random runs of answers, and fails if a code the command handles is missing from it.
+
+## MCP clients (OAuth)
+
+An MCP client (Claude, ChatGPT, Cursor) connects to `/mcp` with no account and can read the docs. Its first call to a tool that acts for a person is answered `401`, naming where to sign in, and the client does the rest:
+
+1. It reads `/.well-known/oauth-protected-resource/mcp` and the authorization server's metadata, both served by better-auth through `apps/web/src/app/.well-known/[...path]/route.ts`.
+2. It says who it is: by the address of a metadata document it hosts ([`cimd`](https://www.better-auth.com/docs/plugins/mcp)), or by registering itself.
+3. It opens the login page. Signing in, by code or with Claude, goes on to `/auth/consent`, which names the app, the account and where the answer goes.
+4. It trades the code it gets for an access token bound to `/mcp`, and a refresh token.
+
+The app then acts as the person, in every organization they belong to. There are no narrower scopes: add them when a tool should need its own permission. The person sees what they allowed under Connected Apps on the account page (`connection.list`) and disconnects it there (`connection.revoke`). An access token would outlive that, so every call checks that the consent still stands (`packages/service/src/connection/app-session.ts`).
+
+`BETTER_AUTH_URL` must be `https`, except on localhost: OAuth refuses anything else.
 
 ## Sign in with Claude
 

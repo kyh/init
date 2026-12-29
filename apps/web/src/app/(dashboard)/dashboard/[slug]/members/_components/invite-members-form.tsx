@@ -16,9 +16,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon, XIcon } from "lucide-react";
 import { z } from "zod";
 
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
 import { useAppForm } from "#/lib/form.ts";
 import { ROLES, roleSchema } from "@repo/permissions";
+import { orpc } from "#/orpc/browser.ts";
 import {
   invalidateOrganization,
   useOrganization,
@@ -51,16 +51,15 @@ const createEmptyInviteModel = () => {
 const useInviteMembers = (organizationId: string) => {
   const queryClient = useQueryClient();
 
+  const { mutateAsync: invite } = useMutation(
+    orpc.invitation.create.mutationOptions({ networkMode: "always" }),
+  );
+
   return useMutation({
     mutationFn: async (data: z.infer<typeof inviteMembersSchema>) => {
       const results = await Promise.allSettled(
         data.organizationInvitations.map(
-          async (invite) =>
-            await authClient.organization.inviteMember({
-              email: invite.email,
-              organizationId,
-              role: invite.role,
-            }),
+          async ({ email, role }) => await invite({ email, organizationId, role }),
         ),
       );
 
@@ -71,7 +70,7 @@ const useInviteMembers = (organizationId: string) => {
       }
     },
     networkMode: "always",
-    onError: (error) => toast.error(authFailureOf(error).message),
+    onError: (error) => toast.error(error.message),
     onSettled: async () => {
       await invalidateOrganization(queryClient, organizationId);
     },

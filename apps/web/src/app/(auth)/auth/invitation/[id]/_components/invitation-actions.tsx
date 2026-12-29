@@ -6,78 +6,66 @@ import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { invalidateOrganizations } from "#/app/(dashboard)/_components/use-account.ts";
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+import { orpc } from "#/orpc/browser.ts";
 
 interface InvitationActionsProps {
   invitationId: string;
-  organizationSlug: string | null | undefined;
+  organizationSlug: string;
 }
 
-type InvitationResponse = "accept" | "decline";
+const onError = (error: { message: string }) => {
+  toast.error(error.message);
+};
 
 const useRespondToInvitation = ({ invitationId, organizationSlug }: InvitationActionsProps) => {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const mutation = useMutation({
-    mutationFn: async (response: InvitationResponse) =>
-      response === "accept"
-        ? await authClient.organization.acceptInvitation({
-            invitationId,
-          })
-        : await authClient.organization.rejectInvitation({
-            invitationId,
-          }),
-    networkMode: "always",
-    onError: (error) => {
-      toast.error(authFailureOf(error).message);
-    },
-    onSuccess: async (_data, response) => {
-      if (response === "decline") {
+  const accept = useMutation(
+    orpc.invitation.accept.mutationOptions({
+      networkMode: "always",
+      onError,
+      onSuccess: async () => {
+        toast.success("Invitation accepted");
+        router.replace(`/dashboard/${organizationSlug}`);
+        await invalidateOrganizations(queryClient);
+      },
+    }),
+  );
+
+  const decline = useMutation(
+    orpc.invitation.decline.mutationOptions({
+      networkMode: "always",
+      onError,
+      onSuccess: () => {
         toast.success("Invitation declined");
         router.replace("/dashboard");
-
-        return;
-      }
-
-      toast.success("Invitation accepted");
-      router.replace(
-        organizationSlug === null || organizationSlug === undefined
-          ? "/dashboard"
-          : `/dashboard/${organizationSlug}`,
-      );
-      await invalidateOrganizations(queryClient);
-    },
-  });
+      },
+    }),
+  );
 
   return {
-    pending: mutation.isPending || mutation.isSuccess ? mutation.variables : undefined,
-    respond: mutation.mutate,
+    accept: () => {
+      accept.mutate({ invitationId });
+    },
+    accepting: accept.isPending || accept.isSuccess,
+    decline: () => {
+      decline.mutate({ invitationId });
+    },
+    declining: decline.isPending || decline.isSuccess,
   };
 };
 
 export const InvitationActions = (props: InvitationActionsProps) => {
-  const { respond, pending } = useRespondToInvitation(props);
+  const { accept, accepting, decline, declining } = useRespondToInvitation(props);
+  const answered = accepting || declining;
 
   return (
     <div className="grid gap-2">
-      <Button
-        onClick={() => {
-          respond("accept");
-        }}
-        loading={pending === "accept"}
-        disabled={pending !== undefined}
-      >
+      <Button onClick={accept} loading={accepting} disabled={answered}>
         Accept invitation
       </Button>
-      <Button
-        variant="outline"
-        onClick={() => {
-          respond("decline");
-        }}
-        loading={pending === "decline"}
-        disabled={pending !== undefined}
-      >
+      <Button variant="outline" onClick={decline} loading={declining} disabled={answered}>
         Decline
       </Button>
     </div>

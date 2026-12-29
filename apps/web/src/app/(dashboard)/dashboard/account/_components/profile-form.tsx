@@ -25,7 +25,7 @@ import {
   useAccount,
 } from "#/app/(dashboard)/_components/use-account.ts";
 import { throwPermanentError } from "#/orpc/throw-permanent-error.ts";
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+import { orpc } from "#/orpc/browser.ts";
 
 type ToastId = string | number | undefined;
 
@@ -87,7 +87,7 @@ const useProfileImage = () => {
     mutationFn: storeProfileImage,
     networkMode: "always",
     onError: (error, _file, toastId: ToastId) => {
-      toast.error(authFailureOf(error).message, { id: toastId });
+      toast.error(error.message, { id: toastId });
     },
     onMutate: (file) => (file === null ? undefined : toast.loading("Uploading profile image…")),
     onSuccess: async (_data, file, toastId: ToastId) => {
@@ -105,19 +105,20 @@ const useProfileImage = () => {
 const useDisplayName = (onSaved: (name: string) => void) => {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async (name: string) => await authClient.updateUser({ name }),
-    networkMode: "always",
-    onError: (error) => {
-      toast.error(authFailureOf(error).message);
-    },
-    onSuccess: async (_data, name) => {
-      toast.success("Profile successfully updated");
-      renameAccount(queryClient, name);
-      onSaved(name);
-      await invalidateAccount(queryClient);
-    },
-  });
+  return useMutation(
+    orpc.account.update.mutationOptions({
+      networkMode: "always",
+      onError: (error) => {
+        toast.error(error.message);
+      },
+      onSuccess: async ({ user: { name } }) => {
+        toast.success("Profile successfully updated");
+        renameAccount(queryClient, name);
+        onSaved(name);
+        await invalidateAccount(queryClient);
+      },
+    }),
+  );
 };
 
 export const ProfileForm = () => {
@@ -135,7 +136,7 @@ export const ProfileForm = () => {
       displayName: user.name,
     },
     onSubmit: ({ value }) => {
-      displayName.mutate(value.displayName);
+      displayName.mutate({ name: value.displayName });
     },
     validators: {
       onSubmit: z.object({

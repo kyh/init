@@ -62,7 +62,10 @@ describe("env", () => {
     assert.equal(authUrl("  "), undefined);
     assert.equal(authUrl("http://localhost:3300/"), "http://localhost:3300");
     assert.equal(authUrl(" https://App.example.com:443/api/auth "), "https://app.example.com");
+    assert.equal(authUrl("http://127.0.0.1:3000"), "http://127.0.0.1:3000");
     assert.throws(() => authUrl("ftp://app.example.com"));
+    assert.throws(() => authUrl("http://app.example.com"), /https/u);
+    assert.throws(() => authUrl("http://localhost.example.com"), /https/u);
     assert.throws(() => authUrl("app.example.com"));
   });
 

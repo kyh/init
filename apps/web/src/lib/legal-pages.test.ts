@@ -54,8 +54,8 @@ const privacy = readPage("privacy");
 const terms = readPage("terms");
 
 const legalPages = [
-  { body: privacy, name: "privacy" },
-  { body: terms, name: "terms" },
+  { body: privacy, date: "December 27, 2026", name: "privacy" },
+  { body: terms, date: "October 3, 2026", name: "terms" },
 ];
 
 describe("privacy policy", () => {
@@ -158,8 +158,8 @@ describe("legal pages", () => {
   });
 
   test("are dated, give the contact email and end with the same template credit", () => {
-    const credits = legalPages.map(({ body, name }) => {
-      assert.ok(body.includes("October 3, 2026"), name);
+    const credits = legalPages.map(({ body, date, name }) => {
+      assert.ok(body.includes(date), name);
       assert.ok(body.includes(`mailto:${siteConfig.email}`), name);
 
       return body.slice(body.lastIndexOf("\n---\n\n"));
