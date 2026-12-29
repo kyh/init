@@ -52,7 +52,7 @@ const components = {
   ),
   table: (props: ComponentProps<"table">) => (
     <div className="mt-3 overflow-x-auto">
-      <table {...props} className="w-full min-w-[40rem] border-collapse text-left text-sm" />
+      <table {...props} className="w-full min-w-160 border-collapse text-left text-sm" />
     </div>
   ),
   td: (props: ComponentProps<"td">) => (

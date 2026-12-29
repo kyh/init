@@ -3,6 +3,7 @@ import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
 import { Spinner } from "@repo/ui/components/spinner";
+import { cn } from "@repo/ui/lib/utils";
 import { Save, ExternalLink } from "lucide-react";
 
 import { apiBaseUrlItem } from "#/lib/storage.ts";
@@ -25,7 +26,7 @@ const App = () => {
 
   if (state.status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-dvh items-center justify-center">
         <Spinner className="text-muted-foreground size-6" />
       </div>
     );
@@ -57,7 +58,7 @@ const App = () => {
   };
 
   return (
-    <div className="bg-background min-h-screen p-8">
+    <div className="bg-background min-h-dvh p-8">
       <div className="mx-auto max-w-lg">
         <div className="mb-8">
           <h1 className="text-xl font-medium">Init Extension Settings</h1>
@@ -87,11 +88,12 @@ const App = () => {
 
           {notice && (
             <div
-              className={`rounded-md p-3 text-sm ${
+              className={cn(
+                "rounded-md p-3 text-sm",
                 notice.tone === "success"
                   ? "bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-400"
-                  : "bg-destructive/10 text-destructive"
-              }`}
+                  : "bg-destructive/10 text-destructive",
+              )}
             >
               {notice.text}
             </div>

@@ -152,7 +152,7 @@ const InviteMembersForm = ({ onInviteSuccess }: InviteMembersFormProps) => {
                       />
                     )}
                   </form.AppField>
-                  <div className="flex w-[40px] justify-end">
+                  <div className="flex w-10 justify-end">
                     <Tooltip>
                       <TooltipTrigger
                         render={

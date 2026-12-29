@@ -35,7 +35,7 @@ const Page = ({ params }: PageProps<"/dashboard/[slug]/settings">) => (
       <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
         <SectionHeader
           title="Organization Information"
-          description="Update your organization's information"
+          description="Update your organization’s information"
         />
         <div className="md:col-span-2">
           <Suspense fallback={<UpdateOrganizationFormSkeleton />}>

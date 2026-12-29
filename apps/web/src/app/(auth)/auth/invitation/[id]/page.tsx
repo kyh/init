@@ -24,7 +24,7 @@ const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "
 
   if (!invitation) {
     return (
-      <div className="mx-auto flex w-full flex-col justify-center sm:w-[350px]">
+      <div className="mx-auto flex w-full flex-col justify-center sm:w-87.5">
         <AuthHeader
           title="Invitation not found"
           description={`This invitation is invalid, expired, or was sent to a different email address. You are signed in as ${session.user.email}.`}
@@ -34,7 +34,7 @@ const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "
   }
 
   return (
-    <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+    <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-87.5">
       <AuthHeader
         title={`Join ${invitation.organization.name}`}
         description={`${invitation.inviterEmail} invited you to join as ${invitation.role ?? "member"}.`}
@@ -48,7 +48,7 @@ const Invitation = async ({ params }: Pick<PageProps<"/auth/invitation/[id]">, "
 };
 
 const InvitationSkeleton = () => (
-  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-87.5">
     <div className="flex flex-col items-center gap-1">
       <Skeleton className="h-7 w-48" />
       <Skeleton className="h-5 w-64" />

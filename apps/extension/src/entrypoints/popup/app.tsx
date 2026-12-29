@@ -34,14 +34,14 @@ const App = () => {
 
   if (appUrl === null) {
     return (
-      <div className="bg-background flex h-[228px] w-[320px] items-center justify-center">
+      <div className="bg-background flex h-57 w-80 items-center justify-center">
         <Spinner className="text-muted-foreground size-5" />
       </div>
     );
   }
 
   return (
-    <div className="bg-background flex h-[228px] w-[320px] flex-col justify-between p-4">
+    <div className="bg-background flex h-57 w-80 flex-col justify-between p-4">
       <div className="flex items-start justify-between">
         <Logo className="size-7" />
         <Button variant="ghost" size="icon-sm" onClick={openOptions} title="Settings">

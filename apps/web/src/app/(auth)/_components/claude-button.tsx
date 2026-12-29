@@ -17,6 +17,7 @@ export const ClaudeButton = ({
   onClick: () => void;
   redirecting: boolean;
 }) => (
+  // oxlint-disable-next-line outtrue/no-rebuilt-primitives -- Anthropic's button, not ours
   <button
     type="button"
     className={className === undefined ? "claude-button" : `claude-button ${className}`}
@@ -25,6 +26,7 @@ export const ClaudeButton = ({
     onClick={onClick}
   >
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+      {/* oxlint-disable-next-line outtrue/no-raw-values -- Claude's logo colour */}
       <path fill="#D97757" d={CLAUDE_LOGO} />
     </svg>
     {label}

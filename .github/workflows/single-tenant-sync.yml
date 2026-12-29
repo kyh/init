@@ -1,7 +1,7 @@
 name: Single-tenant sync
 
 # Starts the scheduled task whose agent merges `main` into `single-tenant`, following
-# `.agents/skills/single-tenant-sync/SKILL.md`. The task also runs daily, which covers a failure here.
+# `.agents/skills/single-tenant-sync/SKILL.md`. The task also runs weekly, which covers a failure here.
 on:
   push:
     branches: [main]

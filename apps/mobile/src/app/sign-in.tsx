@@ -11,7 +11,7 @@ const COPY = {
     title: "Welcome back",
   },
   register: {
-    detail: "Enter your email and we'll send you a code. No password needed.",
+    detail: "Enter your email and we’ll send you a code. No password needed.",
     question: "Already have an account?",
     switchTo: "Login",
     title: "Create an account",

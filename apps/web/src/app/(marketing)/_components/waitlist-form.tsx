@@ -5,6 +5,7 @@ import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
 import { cn } from "cn";
 import { useMutation } from "@tanstack/react-query";
+import { MailIcon } from "lucide-react";
 
 import { useAppForm } from "#/lib/form.ts";
 import { orpc } from "#/orpc/browser.ts";
@@ -24,7 +25,7 @@ export const WaitlistForm = () => {
 
       toast.promise(submit(), {
         error: "Failed to join waitlist",
-        loading: "Submitting...",
+        loading: "Submitting…",
         success: "Waitlist joined!",
       });
     },
@@ -39,8 +40,12 @@ export const WaitlistForm = () => {
         event.preventDefault();
         void form.handleSubmit();
       }}
-      className="border-border/50 mt-10 flex max-w-sm items-center gap-2 rounded-[0.75rem] border bg-transparent shadow-sm"
+      className="relative mt-10 max-w-sm"
     >
+      <MailIcon
+        aria-hidden
+        className="text-muted-foreground/60 pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+      />
       <form.AppField
         name="email"
         validators={{
@@ -57,22 +62,25 @@ export const WaitlistForm = () => {
             autoCapitalize="none"
             autoComplete="email"
             autoCorrect="off"
-            className="relative min-w-0 flex-1"
-            inputClassName="h-auto rounded-none border-0 bg-transparent py-3 pl-4 shadow-none focus-visible:border-0 focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0"
-            errorClassName="absolute left-0 top-full pt-1"
+            inputClassName="h-11 rounded-lg pr-28 pl-10"
+            errorClassName="absolute left-0 top-full pt-2"
           />
         )}
       </form.AppField>
       <Button
         type="submit"
         variant="ghost"
+        size="sm"
+        // oxlint-disable-next-line outtrue/layout-only-classname -- its loading cover would show against the field it sits in
         className={cn(
-          "rounded-[0.375rem] px-4 py-2 hover:bg-transparent hover:text-current dark:hover:bg-transparent",
-          joinWaitlist.isPending && "[&>:first-child]:bg-input",
+          "absolute top-1.5 right-1.5",
+          joinWaitlist.isPending &&
+            // oxlint-disable-next-line outtrue/no-reach-in-selectors -- same cover
+            "text-transparent [&>:first-child]:bg-transparent [&>:first-child]:text-foreground",
         )}
         loading={joinWaitlist.isPending}
       >
-        Join Waitlist
+        Join waitlist
       </Button>
     </form>
   );

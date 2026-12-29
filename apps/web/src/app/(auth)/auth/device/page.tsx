@@ -33,7 +33,7 @@ const Device = async ({ searchParams }: Pick<PageProps<"/auth/device">, "searchP
   }
 
   return (
-    <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+    <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-87.5">
       <AuthHeader
         title={`Sign in the ${siteConfig.name} command?`}
         description={`You are signed in as ${session.user.email}.`}
@@ -44,7 +44,7 @@ const Device = async ({ searchParams }: Pick<PageProps<"/auth/device">, "searchP
 };
 
 const DeviceSkeleton = () => (
-  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-87.5">
     <div className="flex flex-col items-center gap-1 text-center">
       <h1 className="text-xl font-medium text-balance">Sign in the {siteConfig.name} command?</h1>
       <Skeleton className="h-5 w-64" />

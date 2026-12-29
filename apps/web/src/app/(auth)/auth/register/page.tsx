@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 };
 
 const Page = ({ searchParams }: PageProps<"/auth/register">) => (
-  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-87.5">
     <AuthHeader
       title="Create an account"
-      description="Enter your email and we'll send you a code. No password needed."
+      description="Enter your email and we’ll send you a code. No password needed."
     />
     <AuthForm
       claude={CLAUDE_SIGN_IN}
