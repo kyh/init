@@ -14,7 +14,6 @@ export const WaitlistForm = () => {
   const joinWaitlist = useMutation(orpc.waitlist.join.mutationOptions());
 
   const form = useAppForm({
-    canSubmitWhenInvalid: true,
     defaultValues: {
       email: "",
     },

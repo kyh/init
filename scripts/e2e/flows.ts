@@ -79,13 +79,18 @@ const SEEDED_TODO = "Read AGENTS.md";
 
 const AUTH_FORM = "apps/web/src/app/(auth)/_components/auth-form.tsx";
 
-const signInThroughForm = async (page: Page, email: string) => {
-  await page.getByRole("textbox", { name: "Email" }).fill(email);
-  await page.getByRole("button", { name: "Continue with email" }).click();
+const enterCode = async (page: Page, email: string) => {
   const sent = await see(page, "We sent a");
   await page.locator("input[autocomplete='one-time-code']").fill(mintSignInCode(email));
 
   return sent;
+};
+
+const signInThroughForm = async (page: Page, email: string) => {
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("button", { name: "Continue with email" }).click();
+
+  return await enterCode(page, email);
 };
 
 type AuthInput = Readonly<Record<string, string | undefined>>;
@@ -483,7 +488,14 @@ export const FLOWS = {
     route: "/auth/login",
     run: async ({ baseUrl, page }) => {
       await openHydrated(page, `${baseUrl}/auth/login`);
-      const sent = await signInThroughForm(page, SEEDED_EMAIL);
+      const email = page.getByRole("textbox", { name: "Email" });
+
+      await email.fill("nope");
+      await email.blur();
+      const refused = await see(page, "Invalid email address");
+      await email.fill(SEEDED_EMAIL);
+      await email.press("Enter");
+      const sent = await enterCode(page, SEEDED_EMAIL);
       await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
       const landed = await see(page, SEEDED_TODO);
 
@@ -495,11 +507,12 @@ export const FLOWS = {
       await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
       await page.getByRole("textbox", { name: "Email" }).waitFor({ timeout: SEEN_WITHIN_MS });
 
-      return [sent, landed, "signed out to an empty sign-in form"];
+      return [refused, sent, landed, "signed out to an empty sign-in form"];
     },
     signsInItself: true,
     surface: "web",
-    summary: "Sign in with an emailed code, land on the seeded todos, then sign out",
+    summary:
+      "Correct a bad address, sign in with an emailed code, land on the todos, then sign out",
   },
   "todo-finish": {
     files: [
