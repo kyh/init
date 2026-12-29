@@ -4,12 +4,12 @@ packages:
 
 catalog:
   "@base-ui/react": ^1.10.0
-  "@better-auth/cimd": 1.7.31
-  "@better-auth/drizzle-adapter": ^1.7.31
-  "@better-auth/expo": ^1.7.31
-  "@better-auth/mcp": 1.7.31
-  "@better-auth/oauth-provider": 1.7.31
-  "@better-auth/stripe": ^1.7.31
+  "@better-auth/cimd": 1.7.32
+  "@better-auth/drizzle-adapter": ^1.7.32
+  "@better-auth/expo": ^1.7.32
+  "@better-auth/mcp": 1.7.32
+  "@better-auth/oauth-provider": 1.7.32
+  "@better-auth/stripe": ^1.7.32
   "@kyh/tsconfig": ^1.4.1
   "@modelcontextprotocol/server": ^2.6.0
   "@orpc/client": 2.0.0-beta.55
@@ -22,13 +22,13 @@ catalog:
   "@tailwindcss/postcss": ^4.3.5
   "@tailwindcss/vite": ^4.3.5
   "@tanstack/react-form": ^1.33.6
-  "@tanstack/react-query": ^5.108.9
-  "@tanstack/react-table": ^9.3.7
+  "@tanstack/react-query": ^5.108.10
+  "@tanstack/react-table": ^9.3.8
   "@types/node": ^26.6.12
   "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.4.0
-  better-auth: ^1.7.31
+  better-auth: ^1.7.32
   citty: ^0.2.2
   cn: ^0.5.2
   consola: ^3.4.2
@@ -44,7 +44,7 @@ catalog:
   tailwindcss: ^4.3.5
   tw-animate-css: ^1.5.0
   typescript: ^7.1.2
-  vite: ^8.4.5
+  vite: ^8.4.6
   zod: ^4.6.7
 
 catalogs:
@@ -89,7 +89,7 @@ allowBuilds:
 overrides:
   # The plugins take any 1.7.x core as a peer, and would bring a second one beside better-auth's own.
   # Bump it, and the pinned plugins in the catalog, with better-auth.
-  "@better-auth/core": 1.7.31
+  "@better-auth/core": 1.7.32
   lightningcss: "1.30.1"
 
 # Stated although 1440 is pnpm's default: only an explicit value is strict. The

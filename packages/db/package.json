@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
-    "postgres": "^4.3.0"
+    "postgres": "^4.4.0"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
