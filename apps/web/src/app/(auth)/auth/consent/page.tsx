@@ -88,7 +88,7 @@ const ConsentSkeleton = () => (
 );
 
 const Page = ({ searchParams }: PageProps<"/auth/consent">) => (
-  <div className="mx-auto flex w-full flex-col justify-center space-y-6 px-4 sm:w-[350px] sm:px-0">
+  <div className="mx-auto flex w-full flex-col justify-center space-y-6 px-4 sm:w-87.5 sm:px-0">
     <Suspense fallback={<ConsentSkeleton />}>
       <Consent searchParams={searchParams} />
     </Suspense>
