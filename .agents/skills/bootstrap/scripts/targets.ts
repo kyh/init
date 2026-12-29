@@ -442,6 +442,7 @@ export const TARGETS = {
       swap("apps/web/next.config.ts", PREFETCHING, PREFETCHING + HOME_REDIRECT),
       swap(LEGAL_LAYOUT, SHARED_LAYOUT, PLAIN_LAYOUT),
       cut(FLOWS, `      await page.locator("a[href='/auth/login']")`, "\n"),
+      flow("waitlist-join"),
       cut(SITEMAP, `    {\n      changeFrequency: "weekly",`, "    },\n"),
       cut(MARKDOWN, "export const renderHomeMarkdown", "\n  ]);\n\n"),
       swap(MARKDOWN_TEST, "renderHomeMarkdown, renderNotFound", "renderNotFound"),

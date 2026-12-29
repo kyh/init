@@ -547,6 +547,25 @@ export const FLOWS = {
     surface: "web",
     summary: "Add a todo and see it in the list",
   },
+  "waitlist-join": {
+    files: ["apps/web/src/app/(marketing)/_components/waitlist-form.tsx"],
+    route: "/",
+    run: async ({ baseUrl, page, stamp }) => {
+      await openHydrated(page, baseUrl);
+      const email = page.getByRole("textbox", { name: "Email" });
+
+      await email.fill("nope");
+      await email.blur();
+      const refused = await see(page, "Invalid email address");
+      await email.fill(`waitlist-${stamp}@example.com`);
+      await email.press("Enter");
+
+      return [refused, await see(page, "Waitlist joined!")];
+    },
+    signsInItself: true,
+    surface: "web",
+    summary: "Join the waitlist from the home page with Enter, after correcting a bad address",
+  },
 } satisfies Record<string, Flow>;
 
 export type FlowName = keyof typeof FLOWS;
