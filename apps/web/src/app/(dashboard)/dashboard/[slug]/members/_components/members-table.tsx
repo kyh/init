@@ -168,9 +168,7 @@ const createColumns = (organizationId: string, userId: string, canManageMembers:
         return (
           <span className="flex items-center gap-4 text-left">
             <Avatar className="size-9">
-              <AvatarFallback className="animate-in fade-in uppercase">
-                {displayName.slice(0, 1)}
-              </AvatarFallback>
+              <AvatarFallback>{displayName.slice(0, 1)}</AvatarFallback>
             </Avatar>
             <span className="font-medium">{displayName}</span>
             {isSelf && <Badge variant="outline">You</Badge>}

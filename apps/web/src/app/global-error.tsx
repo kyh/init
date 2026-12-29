@@ -25,6 +25,7 @@ const GlobalError = ({ error, retry }: GlobalErrorProps) => {
               <h1 className="text-xl font-medium">Something went wrong</h1>
               <p className="text-muted-foreground text-sm">The application failed to load.</p>
             </div>
+            {/* oxlint-disable-next-line outtrue/no-rebuilt-primitives -- the last-resort page renders even when a shared component is what broke */}
             <button
               type="button"
               onClick={() => {

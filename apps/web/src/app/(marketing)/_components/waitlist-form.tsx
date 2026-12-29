@@ -25,7 +25,7 @@ export const WaitlistForm = () => {
 
       toast.promise(submit(), {
         error: "Failed to join waitlist",
-        loading: "Submitting...",
+        loading: "Submitting…",
         success: "Waitlist joined!",
       });
     },
@@ -71,9 +71,11 @@ export const WaitlistForm = () => {
         type="submit"
         variant="ghost"
         size="sm"
+        // oxlint-disable-next-line outtrue/layout-only-classname -- its loading cover would show against the field it sits in
         className={cn(
           "absolute top-1.5 right-1.5",
           joinWaitlist.isPending &&
+            // oxlint-disable-next-line outtrue/no-reach-in-selectors -- same cover
             "text-transparent [&>:first-child]:bg-transparent [&>:first-child]:text-foreground",
         )}
         loading={joinWaitlist.isPending}

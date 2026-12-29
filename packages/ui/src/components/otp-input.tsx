@@ -33,6 +33,7 @@ const CHAR_IN_Y = 16;
 const BOUNCE_S = 0.65;
 
 const OTP_VARS: React.CSSProperties & Record<`--${string}`, string> = {
+  "--otp-caret-w": "1.5px",
   "--otp-cell-h": "3rem",
   "--otp-cell-w": "2.5rem",
   "--otp-gap": "0.5rem",
@@ -267,7 +268,7 @@ const OTPInput = ({
                   </motion.span>
                 )}
                 {tone === "active" && (char === undefined || char === "") && (
-                  <span className="h-5 w-[1.5px] animate-[otp-caret-blink_1.1s_linear_infinite] rounded-[1px] bg-foreground" />
+                  <span className="h-5 w-[var(--otp-caret-w)] animate-[otp-caret-blink_1.1s_linear_infinite] rounded-full bg-foreground" />
                 )}
               </div>
             );
@@ -277,7 +278,7 @@ const OTPInput = ({
             ref={inputRef}
             data-slot="otp-input-control"
             className={cn(
-              "absolute inset-0 h-full w-full cursor-text border-0 bg-transparent font-mono text-lg text-transparent outline-none",
+              "absolute inset-0 size-full cursor-text border-0 bg-transparent font-mono text-lg text-transparent outline-none",
               "pl-[calc(var(--otp-cell-w)/2-0.5ch)] [letter-spacing:calc(var(--otp-cell-w)+var(--otp-gap)-1ch)]",
               "selection:bg-transparent [caret-color:transparent]",
             )}

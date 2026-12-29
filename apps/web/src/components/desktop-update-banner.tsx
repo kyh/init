@@ -78,7 +78,7 @@ export const DesktopUpdateBanner = () => {
         <UpdateCard>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <DownloadIcon className="text-muted-foreground size-4" />
+              <DownloadIcon className="text-muted-foreground size-4 shrink-0" />
               <CardTitle>Update available</CardTitle>
             </div>
             <CardDescription>Version {updateState.version} is ready to download.</CardDescription>
@@ -102,7 +102,7 @@ export const DesktopUpdateBanner = () => {
         <UpdateCard>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Loader2Icon className="text-muted-foreground size-4 animate-spin" />
+              <Loader2Icon className="text-muted-foreground size-4 animate-spin shrink-0" />
               <CardTitle>Downloading update…</CardTitle>
             </div>
             <CardDescription>{updateState.downloadPercent}% complete</CardDescription>

@@ -17,7 +17,7 @@ export const Checkbox = ({ checked, disabled = false, label, onPress }: Checkbox
     disabled={disabled}
     hitSlop={14}
     onPress={onPress}
-    className={`mt-1 size-4 items-center justify-center rounded-[4px] border ${checked ? "border-primary bg-primary" : "border-input bg-input/30"} ${disabled ? "opacity-50" : ""}`}
+    className={`mt-1 size-4 items-center justify-center rounded border ${checked ? "border-primary bg-primary" : "border-input bg-input/30"} ${disabled ? "opacity-50" : ""}`}
   >
     {checked ? <CheckIcon size={14} className="text-primary-foreground" /> : null}
   </Pressable>
