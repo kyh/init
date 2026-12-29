@@ -3,8 +3,9 @@
 import { joinWaitlistInput, waitlistEmailSchema } from "@repo/contract/waitlist/waitlist-schema";
 import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
+import { cn } from "cn";
 import { useMutation } from "@tanstack/react-query";
-import { CornerDownLeftIcon, MailIcon } from "lucide-react";
+import { MailIcon } from "lucide-react";
 
 import { useAppForm } from "#/lib/form.ts";
 import { orpc } from "#/orpc/browser.ts";
@@ -62,7 +63,7 @@ export const WaitlistForm = () => {
             autoCapitalize="none"
             autoComplete="email"
             autoCorrect="off"
-            inputClassName="h-11 rounded-lg pr-11 pl-10"
+            inputClassName="h-11 rounded-lg pr-28 pl-10"
             errorClassName="absolute left-0 top-full pt-2"
           />
         )}
@@ -70,12 +71,15 @@ export const WaitlistForm = () => {
       <Button
         type="submit"
         variant="ghost"
-        size="icon-sm"
-        aria-label="Join waitlist"
-        className="absolute top-1.5 right-1.5 [&>:first-child]:bg-transparent"
+        size="sm"
+        className={cn(
+          "absolute top-1.5 right-1.5",
+          joinWaitlist.isPending &&
+            "text-transparent [&>:first-child]:bg-transparent [&>:first-child]:text-foreground",
+        )}
         loading={joinWaitlist.isPending}
       >
-        {joinWaitlist.isPending ? null : <CornerDownLeftIcon />}
+        Join waitlist
       </Button>
     </form>
   );
