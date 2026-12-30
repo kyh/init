@@ -5,10 +5,10 @@ const authed = os.account.use(requireSession);
 
 export const accountRouter = {
   get: authed.get.handler(({ context }) => {
-    const { session, user } = context.session;
+    const { user } = context.session;
 
     return {
-      activeOrganizationId: session.activeOrganizationId ?? null,
+      activeOrganizationId: context.session.session.activeOrganizationId ?? null, // if: organizations
       user: { email: user.email, id: user.id, image: user.image ?? null, name: user.name },
     };
   }),

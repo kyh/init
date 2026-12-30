@@ -16,21 +16,27 @@ coverage
 out/
 next-env.d.ts
 
-# electron-vite and wxt build output
+# if: desktop or extension
+# app build output
 .output/
+# end: desktop or extension
 
 # build output
 dist/
 
+# if: mobile
 # expo
 .expo/
 expo-env.d.ts
 apps/mobile/android/
 apps/mobile/ios/
 apps/mobile/.gitignore
+# end: mobile
 
+# if: extension
 # wxt
 .wxt/
+# end: extension
 
 # misc
 .DS_Store

@@ -4,9 +4,8 @@ import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
-import { answersFrom } from "./answers.ts";
-import { readProgress } from "./progress.ts";
-import type { Progress } from "./progress.ts";
+import { recordOf } from "./add.ts";
+import type { ProjectRecord } from "./answers.ts";
 import { output, ROOT } from "./shell.ts";
 import { deleteScope, listed, stacksIn } from "./teardown-plan.ts";
 
@@ -62,17 +61,16 @@ const askForName = async (name: string) => {
   return answer.trim();
 };
 
-const trialIn = (folder: string, { given, newRepo }: Progress) => {
-  const { github, name } = answersFrom(given);
-  const origin = output("git", ["remote", "get-url", "origin"], folder) ?? "";
-  const isOurs = newRepo && github !== undefined && origin.includes(github);
+const trialIn = (folder: string, { answers: { github, name } }: ProjectRecord) => {
+  const origin = output("git", ["remote", "get-url", "origin"], { cwd: folder }) ?? "";
+  const isOurs = github !== undefined && origin.includes(github);
 
   return { folder, github: isOurs ? github : undefined, name };
 };
 
 const hasUnpushedWork = (folder: string) =>
-  output("git", ["status", "--porcelain"], folder) !== "" ||
-  output("git", ["log", "--branches", "--not", "--remotes", "--oneline"], folder) !== "";
+  output("git", ["status", "--porcelain"], { cwd: folder }) !== "" ||
+  output("git", ["log", "--branches", "--not", "--remotes", "--oneline"], { cwd: folder }) !== "";
 
 const main = async () => {
   const { positionals, values } = parseArgs({
@@ -90,15 +88,15 @@ const main = async () => {
 
   const asked = path.resolve(ROOT, target);
   const folder = existsSync(asked) ? realpathSync(asked) : asked;
-  const progress = folder === ROOT ? undefined : readProgress(folder);
+  const record = folder === ROOT || !existsSync(folder) ? undefined : recordOf(folder);
 
-  if (progress === undefined) {
-    console.error(`${folder} isn't a project that pnpm bootstrap made on this machine`);
+  if (record === undefined) {
+    console.error(`${folder} isn't a project that pnpm bootstrap made`);
 
     return 1;
   }
 
-  const trial = trialIn(folder, progress);
+  const trial = trialIn(folder, record);
   const list = output("pnpm", supabase("stack", "list", "--output-format", "json"));
 
   if (list === undefined) {

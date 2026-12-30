@@ -1,10 +1,10 @@
 ---
 title: "Data Mutations"
 description: "Write through oRPC procedures with Zod validation, organization checks and targeted TanStack Query invalidation"
-modified: 2026-12-26
+modified: 2026-12-30
 ---
 
-Writes go through oRPC procedures: Zod validates, `requireOrganization` proves org membership, TanStack Query refreshes the cache. The todo list and waitlist form are the two reference implementations.
+Writes go through oRPC procedures: Zod validates, `requireScope` proves membership, TanStack Query refreshes the cache. The todo list and waitlist form are the two reference implementations.
 
 ## Server Side
 
@@ -13,8 +13,8 @@ Every mutation is a contract with a Zod input (`packages/contract/src/todo/todo-
 Rules the todo router demonstrates:
 
 - **Validate at the boundary** - inputs are parsed by Zod before your code runs; invalid input never reaches the database
-- **Membership before the handler** - `requireOrganization` (`packages/service/src/orpc.ts`) resolves the org the validated input names, by `organizationId` or `slug`, and proves the caller is a member; the handler just reads `context.organization.id`
-- **Scope every write** - updates and deletes filter by `organizationId`, not just row id, so members of one org can't touch another's rows
+- **Membership before the handler** - `requireScope` (`packages/service/src/scope.ts`) resolves the organization the validated input names, by `organizationId` or `slug`, and proves the caller is a member; the handler just reads `context.scope.id`
+- **Scope every write** - updates and deletes filter by `ownerId`, not just row id, so members of one organization can't touch another's rows
 - **`.returning()` + explicit NOT_FOUND** - if the scoped write matched nothing, throw instead of silently succeeding
 
 ## Client Side: Two Styles
@@ -38,11 +38,11 @@ const onError = (error: { message: string }) => {
   toast.error(error.message);
 };
 
-const onSuccess = useRefreshTodos(organizationId); // below: Cache Invalidation
+const onSuccess = useRefreshTodos(); // below: Cache Invalidation
 
 const createTodo = useMutation(orpc.todo.create.mutationOptions({ onError, onSuccess }));
 
-await createTodo.mutateAsync({ organizationId, title: trimmed });
+await createTodo.mutateAsync({ ...scope, title: trimmed });
 ```
 
 ### The raw client (manual control)
@@ -50,7 +50,7 @@ await createTodo.mutateAsync({ organizationId, title: trimmed });
 `.call` invokes the procedure directly - for calling it outside React Query, or wiring a custom `mutationFn` yourself. The reference components don't need it; reach for it only when `mutationOptions` can't express what you want:
 
 ```tsx
-await orpc.todo.create.call({ organizationId, title });
+await orpc.todo.create.call({ ...scope, title });
 ```
 
 Input types come from the contract, not hand-written:
@@ -86,16 +86,17 @@ Use `mutate` for event handlers. Use `mutateAsync` only when a caller awaits com
 
 ## Cache Invalidation
 
-Each mutation invalidates the queries it changed, in its own `onSuccess`. The todo list refetches its org's list after every write:
+Each mutation invalidates the queries it changed, in its own `onSuccess`. The todo list refetches itself after every write:
 
 ```tsx
 // _components/use-todos.ts
-const useRefreshTodos = (organizationId: string) => {
+const useRefreshTodos = () => {
+  const scope = useScope();
   const queryClient = useQueryClient();
 
   return async () => {
     await queryClient.invalidateQueries({
-      queryKey: orpc.todo.list.key({ input: { organizationId } }),
+      queryKey: orpc.todo.list.key({ input: scope }),
     });
   };
 };
@@ -105,7 +106,7 @@ const useRefreshTodos = (organizationId: string) => {
 
 `.key()` builds a **partial-matching** key at any depth, which is what invalidation wants:
 
-- **`orpc.todo.list.key({ input: { organizationId } })`** - one query, scoped to its input; drop the input to match every `todo.list`
+- **`orpc.todo.list.key({ input: scope })`** - one query, scoped to its input; drop the input to match every `todo.list`
 - **`orpc.todo.key()`** - every query under the `todo` router, for writes that touch several lists
 
 (`.queryKey()` is the full-matching counterpart - use it for `getQueryData` / `setQueryData`, not invalidation.)
@@ -184,7 +185,7 @@ alertDialog.confirm({
   description: "This action cannot be undone.",
   confirmLabel: "Delete",
   onConfirm: async () => {
-    await deleteTodo.mutateAsync({ organizationId, id: todo.id });
+    await deleteTodo.mutateAsync({ ...scope, id: todo.id });
   },
 });
 ```

@@ -10,16 +10,19 @@ import { z } from "zod";
 import { chromiumPath } from "../env.ts";
 import { installAndroidApp } from "./android.ts";
 
-const ROOT = path.resolve(import.meta.dirname, "../..");
-const DESKTOP_DIR = path.join(ROOT, "apps/desktop");
-const EXTENSION_DIR = path.join(ROOT, "apps/extension/.output/chrome-mv3");
+const ROOT = path.resolve(import.meta.dirname, "../.."); // if: desktop or extension
+const DESKTOP_DIR = path.join(ROOT, "apps/desktop"); // if: desktop
+const EXTENSION_DIR = path.join(ROOT, "apps/extension/.output/chrome-mv3"); // if: extension
 
-const DESKTOP_DEV_ORIGIN = "http://localhost:3000";
+const DESKTOP_DEV_ORIGIN = "http://localhost:3000"; // if: desktop
 
 const VIEWPORT = { height: 900, width: 1280 };
 
-/** Where a page flow runs: the site in Chromium, the Electron shell, or the extension in Chromium. */
-export type PageSurfaceName = "web" | "desktop" | "extension";
+/** Where a page flow runs: the site in Chromium, or an app that shows it. */
+export type PageSurfaceName =
+  | "desktop" // if: desktop
+  | "extension" // if: extension
+  | "web";
 
 interface Surface {
   readonly page: Page;
@@ -56,6 +59,7 @@ const launchChromium = async <T>(launcher: (executablePath: string | undefined) 
   }
 };
 
+// if: desktop or extension
 const build = (filter: string) => {
   try {
     execFileSync("pnpm", ["--silent", "-F", filter, "build"], { encoding: "utf-8", stdio: "pipe" });
@@ -65,6 +69,7 @@ const build = (filter: string) => {
     throw new Error(`pnpm -F ${filter} build failed: ${reason}`, { cause: error });
   }
 };
+// end: desktop or extension
 
 const visit = async (page: Page, url: string) => {
   await page.goto(url);
@@ -99,11 +104,14 @@ const openWeb = async (browser: Browser, { baseUrl, clientIp, cookies, route }: 
   } satisfies Surface;
 };
 
+// if: desktop
 const electronBinary = () =>
   z.string().parse(createRequire(path.join(DESKTOP_DIR, "package.json"))("electron"));
+// end: desktop
 
-const NOBODY = 65_534;
+const NOBODY = 65_534; // if: desktop
 
+// if: desktop
 const unprivilegedElectron = async (binary: string) => {
   const dir = await mkdtemp(path.join(tmpdir(), "e2e-desktop-"));
   const home = path.join(dir, "home");
@@ -196,7 +204,9 @@ const openDesktop = async ({ baseUrl, clientIp, cookies, route }: OpenOptions) =
     throw error;
   }
 };
+// end: desktop
 
+// if: extension
 const openExtension = async ({ clientIp, cookies, route }: OpenOptions) => {
   const context = await launchChromium(
     async (executablePath) =>
@@ -231,22 +241,22 @@ const openExtension = async ({ clientIp, cookies, route }: OpenOptions) => {
     throw error;
   }
 };
+// end: extension
 
-/**
- * Opens flows' surfaces for one run: one Chromium shared by the web flows, and each app built
- * once before its first flow.
- */
+/** Opens flows' surfaces for one run: one Chromium for the web flows, and any app they need. */
 export const surfaces = (baseUrl: string) => {
   let browser: Promise<Browser> | null = null;
-  let android: ReturnType<typeof installAndroidApp> | null = null;
-  const builds = new Map<string, true>();
+  let android: ReturnType<typeof installAndroidApp> | null = null; // if: mobile
+  const builds = new Map<string, true>(); // if: desktop or extension
 
+  // if: desktop or extension
   const buildOnce = (filter: string) => {
     if (!builds.has(filter)) {
       build(filter);
       builds.set(filter, true);
     }
   };
+  // end: desktop or extension
 
   const sharedBrowser = async () => {
     browser ??= launchChromium(
@@ -272,17 +282,21 @@ export const surfaces = (baseUrl: string) => {
         return await openWeb(shared, options);
       }
 
+      // if: desktop
       case "desktop": {
         buildOnce("@repo/desktop");
 
         return await openDesktop(options);
       }
+      // end: desktop
 
+      // if: extension
       case "extension": {
         buildOnce("@repo/extension");
 
         return await openExtension(options);
       }
+      // end: extension
 
       default: {
         return surface satisfies never;
@@ -290,6 +304,7 @@ export const surfaces = (baseUrl: string) => {
     }
   };
 
+  // if: mobile
   const openMobile = async () => {
     android ??= installAndroidApp(baseUrl);
 
@@ -305,9 +320,10 @@ export const surfaces = (baseUrl: string) => {
 
     await installed?.uninstall();
   };
+  // end: mobile
 
   const close = async () => {
-    await Promise.allSettled([uninstallMobile()]);
+    await Promise.allSettled([uninstallMobile()]); // if: mobile
 
     if (browser !== null) {
       const shared = await browser;
@@ -316,5 +332,9 @@ export const surfaces = (baseUrl: string) => {
     }
   };
 
-  return { close, open, openMobile };
+  return {
+    close,
+    open,
+    openMobile, // if: mobile
+  };
 };

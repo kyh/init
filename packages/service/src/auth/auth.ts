@@ -42,21 +42,27 @@ if (!sendsEmail) {
 
 const SIGN_IN_CODE_MINUTES = 5;
 const SESSION_DAYS = 7;
-const INVITATION_HOURS = 48;
+const INVITATION_HOURS = 48; // if: organizations
 
-const trustedOrigins = [APP_URL, "expo://"];
+const trustedOrigins = [
+  APP_URL,
+  "expo://", // if: mobile
+];
 
 const claudeSignIn = claudeSignInOf(env);
 
 /** Whether the login page offers Claude: only once the app has a Claude client. */
 export const CLAUDE_SIGN_IN = claudeSignIn !== null;
 
+// if: mcp
 /** Who issues an MCP client's access tokens. */
 export const AUTH_ISSUER = `${APP_URL}/api/auth`;
 
 /** The MCP server, which every one of those tokens is bound to. */
 export const MCP_RESOURCE = `${APP_URL}/mcp`;
+// end: mcp
 
+// if: organizations
 const generateAvailableSlug = async (baseSlug: string, attempt = 0) => {
   const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt}`;
   const org = await db.query.organization.findFirst({ where: { slug } });
@@ -116,6 +122,7 @@ const activeOrganizationIdOf = async (userId: string) => {
 
   return created.id;
 };
+// end: organizations
 
 // WARNING: better-auth checks no origin on a code's sign-in and answers success when its sender throws.
 const guardSignInCodes = createAuthMiddleware(async (ctx) => {
@@ -133,24 +140,33 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
   }
 });
 
-const organizationCustomerSchema = z.object({ customerType: z.literal("organization") });
+// if: billing
+const organizationCustomerSchema = z.object({ customerType: z.literal("organization") }); // if: organizations
 
-const stripeCustomerSchema = z.object({ stripeCustomerId: z.string() });
+const stripeCustomerSchema = z.object({ stripeCustomerId: z.string() }); // if: organizations
 
 interface Billing {
   proPriceId: string;
   stripeClient: Stripe;
 }
 
-/** The app's better-auth, billing through the Stripe it is given. Everything but a test wants `getAuth`. */
-export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
-  const closeCheckouts = async ({ organization: deleting }: { organization: { id: string } }) => {
+// if: organizations
+const closeCheckouts =
+  (stripeClient: Stripe) =>
+  async ({ organization: deleting }: { organization: { id: string } }) => {
     if (stripeCustomerSchema.safeParse(deleting).success) {
       await closeOtherCheckouts(stripeClient, { client_reference_id: deleting.id });
     }
   };
+// end: organizations
+// end: billing
 
-  return betterAuth({
+// if: billing
+/** The app's better-auth, billing through the Stripe it is given. Everything but a test wants `getAuth`. */
+export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
+  // else: const createAuth = () =>
+  // end: billing
+  betterAuth({
     advanced: {
       defaultCookieAttributes: {
         sameSite: "lax",
@@ -159,13 +175,19 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
       ipAddress: clientIpOptionsOf(env),
     },
     baseURL: APP_URL,
+    // if: mcp
     // WARNING: the jwt plugin's /token gives any session a token nobody consented to. The OAuth server's own is /oauth2/token.
     disabledPaths: ["/token"],
+    // end: mcp
     database: drizzleAdapter(db, {
       provider: "pg",
     }),
-    hooks: { after: keepOneCheckout(stripeClient), before: guardSignInCodes },
+    hooks: {
+      after: keepOneCheckout(stripeClient), // if: billing
+      before: guardSignInCodes,
+    },
     session: { expiresIn: SESSION_DAYS * 24 * 60 * 60 },
+    // if: organizations
     databaseHooks: {
       session: {
         create: {
@@ -176,20 +198,23 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
         },
       },
     },
+    // end: organizations
     plugins: [
       oAuthProxy({
         currentURL: APP_URL,
         productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
       }),
-      callerSession(),
-      expo(),
-      bearer(),
+      callerSession(), // if: billing or organizations
+      expo(), // if: mobile
+      bearer(), // if: cli
+      // if: cli
       deviceAuthorization({
         expiresIn: "10m",
         interval: "5s",
         validateClient: (clientId) => clientId === COMMAND_CLIENT_ID,
         verificationUri: COMMAND_DEVICE_PATH,
       }),
+      // end: cli
       emailOTP({
         expiresIn: SIGN_IN_CODE_MINUTES * 60,
         sendVerificationOTP: async ({ email, otp, type }) => {
@@ -204,14 +229,16 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
           });
         },
       }),
+      // if: organizations
       organization({
         ac,
         invitationExpiresIn: INVITATION_HOURS * 60 * 60,
+        // if: billing
         organizationHooks: {
           // WARNING: the plugin refuses only a live subscription, and an open checkout can still be paid. Close them before, to refuse when one was paid, and after, for one opened meanwhile.
           afterDeleteOrganization: async (data) => {
             try {
-              await closeCheckouts(data);
+              await closeCheckouts(stripeClient)(data);
             } catch (error) {
               // WARNING: never rethrow: the organization is gone, so its deletion would be reported as failed and could not be retried.
               console.error(
@@ -220,8 +247,9 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
               );
             }
           },
-          beforeDeleteOrganization: closeCheckouts,
+          beforeDeleteOrganization: closeCheckouts(stripeClient),
         },
+        // end: billing
         roles,
         sendInvitationEmail: async (data) => {
           await sendEmail({
@@ -231,13 +259,16 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
           });
         },
       }),
+      // end: organizations
       admin(),
+      // if: billing
       stripe({
         createCustomerOnSignUp: false,
-        organization: { enabled: true },
+        organization: { enabled: true }, // if: organizations
         stripeClient,
         stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET,
         subscription: {
+          // if: organizations
           authorizeReference: async ({ action, user, referenceId }, ctx) => {
             // WARNING: without customerType the plugin bills the caller for the organization's subscription.
             if (!organizationCustomerSchema.safeParse({ ...ctx.query, ...ctx.body }).success) {
@@ -255,6 +286,7 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
               ? membership !== undefined
               : hasPermission(membership?.role, { billing: ["manage"] });
           },
+          // end: organizations
           enabled: true,
           plans: [
             {
@@ -264,6 +296,8 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
           ],
         },
       }),
+      // end: billing
+      // if: mcp
       jwt({ disableSettingJwtHeader: true, jwt: { issuer: AUTH_ISSUER } }),
       mcp({
         allowDynamicClientRegistration: true,
@@ -274,14 +308,17 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
         resource: MCP_RESOURCE,
       }),
       cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
+      // end: mcp
       ...(claudeSignIn === null ? [] : [genericOAuth({ config: [claudeSignIn] })]),
       nextCookies(),
     ],
     rateLimit: {
+      // if: cli or mcp
       customRules: {
-        "/.well-known/**": false,
-        "/device/token": { max: 20, window: 60 },
+        "/.well-known/**": false, // if: mcp
+        "/device/token": { max: 20, window: 60 }, // if: cli
       },
+      // end: cli or mcp
       enabled: true,
       max: 10,
       storage: "database",
@@ -290,7 +327,6 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) => {
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins,
   });
-};
 
 type Auth = ReturnType<typeof createAuth>;
 
@@ -300,10 +336,14 @@ let instance: Auth | undefined;
 
 /** better-auth, built on first use, so importing this module (a build, a prerender) constructs nothing. */
 export const getAuth = () => {
-  instance ??= createAuth({
-    proPriceId: env.STRIPE_PRO_PRICE_ID,
-    stripeClient: new Stripe(env.STRIPE_SECRET_KEY),
-  });
+  instance ??= createAuth(
+    // if: billing
+    {
+      proPriceId: env.STRIPE_PRO_PRICE_ID,
+      stripeClient: new Stripe(env.STRIPE_SECRET_KEY),
+    },
+    // end: billing
+  );
 
   return instance;
 };

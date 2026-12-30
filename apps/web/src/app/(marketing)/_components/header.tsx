@@ -12,12 +12,18 @@ export const Header = () => (
         </Link>
       </div>
       <nav className="ml-auto flex items-center text-sm">
+        {
+          // if: docs
+        }
         <Link
           className="text-muted-foreground hover:text-secondary-foreground px-4 py-2 transition"
           href="/docs"
         >
           Documentation
         </Link>
+        {
+          // end: docs
+        }
         <Link
           className="text-muted-foreground hover:text-secondary-foreground px-4 py-2 transition"
           href="https://github.com/kyh/init"

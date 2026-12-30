@@ -1,7 +1,7 @@
 # @repo/cli
 
-The `init-cli` command: every contract procedure with an OpenAPI summary, from a shell. How it
-works is `apps/web/content/docs/architecture/folder-structure.mdx` → Command.
+The `init-cli` command: every contract procedure with an OpenAPI summary, from a shell. How it works is
+`apps/web/content/docs/architecture/folder-structure.mdx` → Command. <!-- if: init-docs -->
 
 ```sh
 pnpm cli sign-in --site http://localhost:3000    # shows a code, opens /auth/device to allow it

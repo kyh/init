@@ -2,7 +2,8 @@ import { ORPCError } from "@orpc/server";
 
 import { asCaller } from "../auth/as-caller.ts";
 import { getAuth } from "../auth/auth.ts";
-import { os, requireOrganization, requireSession } from "../orpc.ts";
+import { os, requireSession } from "../orpc.ts";
+import { requireScope } from "../scope.ts";
 import type { ORPCContext } from "../orpc.ts";
 
 const authed = os.member.use(requireSession);
@@ -23,7 +24,7 @@ const requireMember = async (
 };
 
 export const memberRouter = {
-  remove: authed.remove.use(requireOrganization).handler(async ({ context, input }) => {
+  remove: authed.remove.use(requireScope).handler(async ({ context, input }) => {
     const member = await requireMember(context, input.memberId);
 
     await asCaller(
@@ -37,7 +38,7 @@ export const memberRouter = {
 
     return { member };
   }),
-  update: authed.update.use(requireOrganization).handler(async ({ context, input }) => {
+  update: authed.update.use(requireScope).handler(async ({ context, input }) => {
     const member = await requireMember(context, input.memberId);
 
     await asCaller(

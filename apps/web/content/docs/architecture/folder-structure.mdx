@@ -1,7 +1,7 @@
 ---
 title: "Folder Structure"
 description: "The Turborepo layout: the apps, shared packages, and the rule that packages never depend on apps"
-modified: 2026-12-26
+modified: 2026-12-30
 ---
 
 Init is a Turborepo monorepo with clear separation between applications and shared packages. Apps consume packages; packages never depend on apps.
@@ -156,7 +156,8 @@ packages/contract/src/
 ├── waitlist/              # Waitlist contract
 ├── command/               # The command's client ID and device path
 ├── client/                # Client helpers (query retry, error logging)
-├── base.ts                # publicBase, protectedBase, organizationBase
+├── base.ts                # publicBase, protectedBase
+├── scope.ts               # scopedBase, scopeInput: whose rows a procedure works on
 ├── surface-parity.ts      # What each app's parity test holds it to
 └── index.ts               # Exports: contract, ContractClient, RouterInputs/Outputs
 ```
@@ -181,7 +182,8 @@ packages/service/src/
 ├── waitlist/              # Waitlist router
 ├── limit-calls.ts         # A procedure's rate limit, by person
 ├── root-router.ts         # Implements the whole contract
-├── orpc.ts                # Context, implementer, middleware
+├── orpc.ts                # Context, implementer, requireSession
+├── scope.ts               # requireScope: proves the caller may work on those rows
 ├── test-support/          # *.test-utils.ts helpers, *.fixture.ts data
 └── index.ts               # Exports: appRouter, appSession, createORPCContext
 ```

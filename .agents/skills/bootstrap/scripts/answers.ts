@@ -1,138 +1,146 @@
 import { z } from "zod";
 
-const APPS = ["mobile", "desktop", "extension", "cli"] as const;
+import { FEATURE_NAMES, FEATURES, isFeature } from "./features.ts";
 
-const yesNo = z
-  .enum(["yes", "y", "no", "n"], "Answer yes or no")
-  .transform((answer) => answer.startsWith("y"));
+const featuresFrom = (list: string) => {
+  const names = new Set<string>();
 
-const listOf = (text: string) =>
-  text === "none"
-    ? []
-    : text
-        .split(",")
-        .map((item) => item.trim())
-        .filter((item) => item !== "");
+  for (const word of list.split(",").map((item) => item.trim())) {
+    if (word === "all") {
+      for (const name of FEATURE_NAMES) {
+        names.add(name);
+      }
+    } else if (word.startsWith("-")) {
+      names.delete(word.slice(1));
+    } else if (word !== "" && word !== "none") {
+      names.add(word);
+    }
+  }
 
-const FIELDS = {
-  about: z.string().min(1, "Say what it does, in one sentence"),
-  apps: z
-    .string()
-    .transform(listOf)
-    .pipe(z.array(z.enum(APPS, `Pick from ${APPS.join(", ")}, or none`))),
-  billing: yesNo,
-  docs: z.enum(["yes", "no", "init"], "Answer yes, no or init"),
+  return [...names];
+};
+
+const featureProblems = (names: readonly string[]) =>
+  names.flatMap((name) => {
+    if (!isFeature(name)) {
+      return [`there is no ${name}: pick from ${FEATURE_NAMES.join(", ")}, or all, or none`];
+    }
+
+    const missing = (FEATURES[name].needs ?? []).filter((need) => !names.includes(need));
+
+    return missing.length === 0 ? [] : [`${name} needs ${missing.join(" and ")} too`];
+  });
+
+const featureList = z
+  .string("Say which: names with commas, all, or none")
+  .transform((list, ctx) => {
+    const names = featuresFrom(list);
+
+    for (const message of featureProblems(names)) {
+      ctx.addIssue({ code: "custom", message });
+    }
+
+    return FEATURE_NAMES.filter((name) => names.includes(name));
+  });
+
+/** Each answer that makes a project, by its flag. `name` is a flag here and a word on the command line. */
+export const ANSWERS = {
+  about: z
+    .string("Say what it does and for whom, in one sentence")
+    .trim()
+    .min(1, "Say what it does"),
   github: z
-    .string()
-    .regex(/^(?:none|[a-z\d][\w-]*\/[\w.-]+)$/iu, "Write it as owner/name, or answer none")
+    .string("Give owner/name for a new repository, or none")
+    .regex(/^(?:none|[a-z\d][\w-]*\/[\w.-]+)$/iu, "Write it as owner/name, or none")
     .transform((repo) => (repo === "none" ? undefined : repo)),
-  legal: yesNo,
-  marketing: yesNo,
-  mcp: yesNo,
   name: z
-    .string()
+    .string("Give it a name, as in my-app")
     .regex(
       /^[a-z][a-z\d]*(?:-[a-z\d]+)*$/u,
       "Use lowercase letters, digits and single dashes, starting with a letter",
     )
     .refine((name) => name !== "init", "init is the name of the boilerplate"),
-  tenancy: z.enum(["single", "multi"], "Answer single or multi"),
-  visibility: z.enum(["private", "public"], "Answer private or public"),
+  visibility: z.enum(["private", "public"], "Answer private or public").default("private"),
+  with: featureList,
 };
 
-const answersSchema = z.object(FIELDS);
+const answersSchema = z.object(ANSWERS).transform(({ with: features, ...rest }) => ({
+  ...rest,
+  features,
+}));
 
 export type Answers = z.infer<typeof answersSchema>;
 
-type Flag = keyof typeof FIELDS;
+/** The answers as typed, by flag. */
+export type Given = Readonly<Partial<Record<keyof typeof ANSWERS, string | undefined>>>;
 
-/** The answers as typed, by flag: what a rerun reads back. */
-export type Given = Readonly<Partial<Record<Flag, string>>>;
-
-export const givenSchema = z.partialRecord(z.enum(Object.keys(FIELDS)), z.string());
-
-export interface Question {
-  readonly flag: Flag;
-  /** What the answer decides, for the prompt and for --help. */
-  readonly ask: string;
-  /** What Enter means at the prompt. */
-  readonly suggest?: string;
-  /** Taken without asking when the flag is left out. */
-  readonly otherwise?: string;
-}
-
-export const QUESTIONS: readonly Question[] = [
-  { ask: "Name, as in my-app", flag: "name" },
-  { ask: "What does it do, and for whom? One sentence", flag: "about" },
-  {
-    ask: "Tenancy: single (each person has their own data) or multi (people share it in organizations). Going from single to multi later is a rewrite",
-    flag: "tenancy",
-    suggest: "single",
-  },
-  {
-    ask: `Apps besides web: ${APPS.join(", ")}, comma-separated, or none`,
-    flag: "apps",
-    suggest: "none",
-  },
-  {
-    ask: "Billing: Stripe subscriptions, with a plan page. yes or no",
-    flag: "billing",
-    suggest: "no",
-  },
-  {
-    ask: "Marketing site: home page, waitlist, about, contact. yes or no",
-    flag: "marketing",
-    suggest: "yes",
-  },
-  {
-    ask: "MCP server: Claude, ChatGPT and other AI apps can sign a person in and use the app for them. yes or no",
-    flag: "mcp",
-    suggest: "yes",
-  },
-  {
-    ask: "Docs site at /docs: yes (one empty page to start from), init (init's own pages as a base, multi only) or no",
-    flag: "docs",
-    suggest: "yes",
-  },
-  {
-    ask: "Legal pages: terms and a privacy policy to rewrite as yours, linked from sign-in. yes or no",
-    flag: "legal",
-    suggest: "yes",
-  },
-  {
-    ask: "GitHub repository to create, as owner/name, or none. Private, unless --visibility says public",
-    flag: "github",
-  },
-  { ask: "Repository visibility: private or public", flag: "visibility", otherwise: "private" },
-];
-
-/** Why `text` can't answer `flag`, or undefined when it can. */
-export const problemWith = (flag: Flag, text: string) => {
-  const result = FIELDS[flag].safeParse(text);
-
-  return result.success ? undefined : (result.error.issues[0]?.message ?? "Not a valid answer");
-};
-
-/** The questions `given` leaves open: those with no answer to fall back on. */
-export const openQuestions = (given: Given) =>
-  QUESTIONS.filter(({ flag, otherwise }) => given[flag] === undefined && otherwise === undefined);
-
-/** Every answer, parsed. Call it once no question is open and none has a problem. */
+/** The answers, or every reason why `given` isn't enough to make a project. */
 export const answersFrom = (given: Given) => {
-  const fallbacks = QUESTIONS.flatMap(({ flag, otherwise }) =>
-    otherwise === undefined ? [] : [[flag, otherwise] as const],
-  );
+  const { data, error } = answersSchema.safeParse(given);
 
-  return answersSchema.parse({ ...Object.fromEntries(fallbacks), ...given });
+  if (data !== undefined) {
+    return { answers: data, problems: [] };
+  }
+
+  const problems = error.issues.map(({ message, path }) => {
+    const flag = String(path[0]);
+
+    return `${flag === "name" ? "<name>" : `--${flag}`}: ${message}`;
+  });
+
+  return { answers: undefined, problems };
 };
 
-/** The words for trim.ts: everything init has that `answers` turned down. */
-export const unwanted = ({ apps, billing, docs, legal, marketing, mcp }: Answers) => [
-  ...APPS.filter((app) => !apps.includes(app)),
-  ...(billing ? [] : ["billing"]),
-  ...(marketing ? [] : ["marketing"]),
-  ...(mcp ? [] : ["mcp"]),
-  ...(legal ? [] : ["legal"]),
-  ...(docs === "init" ? [] : ["docs"]),
-  ...(docs === "no" ? ["docs-site"] : []),
-];
+/** The answers as a project keeps them. The init it came from knows its features, so they are only words here. */
+export const recordedSchema = z.object({
+  about: z.string(),
+  features: z.array(z.string()),
+  github: z.string().optional(),
+  name: z.string(),
+});
+
+const recordSchema = z.object({
+  answers: recordedSchema,
+  commit: z.string().regex(/^[\da-f]{40}$/u),
+});
+
+/** What a commit in a project says about where it came from. */
+export type ProjectRecord = z.infer<typeof recordSchema>;
+
+const COMMIT = "Init-Commit";
+const ANSWERED = "Init-Answers";
+
+/** The lines of a commit message that `recordIn` reads back. */
+export const recordLines = ({ answers, commit }: ProjectRecord) => {
+  const { about, features, github, name } = answers;
+
+  return `${COMMIT}: ${commit}\n${ANSWERED}: ${JSON.stringify({ about, features, github, name })}`;
+};
+
+const lineOf = (key: string, message: string) =>
+  message
+    .split("\n")
+    .find((line) => line.startsWith(`${key}: `))
+    ?.slice(key.length + 2);
+
+/** The record in a commit message, or undefined when it has none. */
+export const recordIn = (message: string) => {
+  const commit = lineOf(COMMIT, message);
+  const answered = lineOf(ANSWERED, message);
+
+  return commit === undefined || answered === undefined
+    ? undefined
+    : recordSchema.parse({ answers: recordedSchema.parse(JSON.parse(answered)), commit });
+};
+
+/** The names in `list`, or why it can't be read. Used where other features are there already. */
+export const namesIn = (list: string) => {
+  const names = featuresFrom(list);
+  const unknown = names.filter((name) => !isFeature(name));
+
+  if (unknown.length > 0) {
+    throw new Error(featureProblems(unknown).join("\n"));
+  }
+
+  return names.filter(isFeature);
+};

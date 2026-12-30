@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { renderSitePageMarkdown } from "#/lib/agent/markdown.ts";
 
+// if: docs
 const docs = defineDocs({
   dir: "content/docs",
   docs: {
@@ -18,13 +19,17 @@ const docs = defineDocs({
     schema: metaSchema,
   },
 });
+// end: docs
 
+// if: legal or marketing
 const pages = defineCollections({
   dir: "content/pages",
   schema: pageSchema.extend({ description: z.string() }),
   type: "doc",
 });
+// end: legal or marketing
 
+// if: docs
 export const source = loader({
   baseUrl: "/docs",
   plugins: [lucideIconsPlugin()],
@@ -45,7 +50,9 @@ export const getLLMText = async (page: InferPageType<typeof source>) => {
 
 ${processed}`;
 };
+// end: docs
 
+// if: legal or marketing
 const sitePageSource = loader({ baseUrl: "/", source: pages.toFumadocsSource() });
 
 export const findSitePage = (path: string) =>
@@ -68,3 +75,4 @@ export const getSitePageText = async (page: InferPageType<typeof sitePageSource>
     description: page.data.description,
     title: page.data.title,
   });
+// end: legal or marketing

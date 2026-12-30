@@ -24,6 +24,7 @@ const Profile = async () => {
   );
 };
 
+// if: mcp
 const Apps = async () => {
   if (!(await getSession())) {
     return null;
@@ -37,6 +38,7 @@ const Apps = async () => {
     </HydrateClient>
   );
 };
+// end: mcp
 
 const Page = () => (
   <main className="flex flex-1 flex-col px-5">
@@ -53,6 +55,9 @@ const Page = () => (
           </Suspense>
         </div>
       </div>
+      {
+        // if: mcp
+      }
       <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
         <SectionHeader
           title="Connected Apps"
@@ -64,6 +69,9 @@ const Page = () => (
           </Suspense>
         </div>
       </div>
+      {
+        // end: mcp
+      }
       <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">
         <SectionHeader title="Appearance" description="Select the theme for the dashboard." />
         <div className="md:col-span-2">

@@ -34,6 +34,7 @@
     "e2e:android": "node scripts/e2e/android-emulator.ts"
   },
   "devDependencies": {
+    "@inquirer/prompts": "^10.0.3",
     "@interfere/landmines": "^0.5.0",
     "@kyh/tsconfig": "catalog:",
     "@orpc/client": "catalog:",

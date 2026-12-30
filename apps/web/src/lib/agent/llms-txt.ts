@@ -8,7 +8,10 @@ import type { PageLink } from "./markdown.ts";
  * H2 sections that hold only link lists. The when-to-use guidance sits in the
  * prose block because the spec reserves H2 sections for links.
  */
-export const renderLlmsTxt = (docs: { title: string; url: string }[], pages: PageLink[]) =>
+export const renderLlmsTxt = (
+  docs: { title: string; url: string }[], // if: docs
+  pages: PageLink[], // if: legal or marketing
+) =>
   [
     `# ${siteConfig.name}`,
     "",
@@ -17,10 +20,12 @@ export const renderLlmsTxt = (docs: { title: string; url: string }[], pages: Pag
     ...whenToUse.flatMap((paragraph) => [paragraph, ""]),
     "Every page listed here also answers `Accept: text/markdown` with a Markdown version.",
     "",
+    // if: docs
     "## Docs",
     "",
     ...docs.map((doc) => `- [${doc.title}](${absoluteUrl(doc.url)})`),
     "",
+    // end: docs
     "## Agent resources",
     "",
     ...agentLinks.map((link) => `- [${link.title}](${link.url}): ${link.description}`),
@@ -28,6 +33,6 @@ export const renderLlmsTxt = (docs: { title: string; url: string }[], pages: Pag
     "## Optional",
     "",
     `- [Source code](${siteConfig.repository}): GitHub repository, MIT licensed`,
-    ...pages.map((page) => `- [${page.title}](${absoluteUrl(page.url)}): ${page.description}`),
+    ...pages.map((page) => `- [${page.title}](${absoluteUrl(page.url)}): ${page.description}`), // if: legal or marketing
     "",
   ].join("\n");

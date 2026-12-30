@@ -35,7 +35,10 @@ export const HydrateClient = (props: { children: React.ReactNode }) => {
   return <HydrationBoundary state={dehydrate(queryClient)}>{props.children}</HydrationBoundary>;
 };
 
-/** Reads a query while rendering on the server, and hydrates it like `prefetch` does. */
+/**
+ * Reads a query while rendering on the server, and hydrates it like `prefetch` does.
+ * @public
+ */
 export const fetchQuery = async <TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
   queryOptions: QueryExecuteOptions<TQueryFnData, TError, TData, TQueryFnData, TQueryKey>,
 ) => await getQueryClient().query(queryOptions);

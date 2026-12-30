@@ -3,7 +3,8 @@ import { ORPCError } from "@orpc/server";
 import { asCaller } from "../auth/as-caller.ts";
 import { getAuth } from "../auth/auth.ts";
 import { limitCalls } from "../limit-calls.ts";
-import { os, requireOrganization, requireSession } from "../orpc.ts";
+import { os, requireSession } from "../orpc.ts";
+import { requireScope } from "../scope.ts";
 
 const authed = os.invitation.use(requireSession);
 
@@ -20,7 +21,7 @@ export const invitationRouter = {
 
     return { member };
   }),
-  cancel: authed.cancel.use(requireOrganization).handler(async ({ context, input }) => {
+  cancel: authed.cancel.use(requireScope).handler(async ({ context, input }) => {
     const invitation = await context.db.query.invitation.findFirst({
       where: {
         id: input.invitationId,
@@ -45,7 +46,7 @@ export const invitationRouter = {
     return { invitation: { ...invitation, status: "canceled" } };
   }),
   create: authed.create
-    .use(requireOrganization)
+    .use(requireScope)
     .use(limitCalls("invitation.create"))
     .handler(async ({ context, input }) => {
       const invitation = await asCaller(

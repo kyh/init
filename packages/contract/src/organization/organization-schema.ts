@@ -43,14 +43,6 @@ export const memberSchema = z.object({
   userId: z.string(),
 });
 
-/** The only user fields a fellow member may read. */
-export const memberUserSchema = z.object({
-  email: z.string(),
-  id: z.string(),
-  image: z.string().nullable(),
-  name: z.string(),
-});
-
 export const invitationSchema = z.object({
   createdAt: z.date(),
   email: z.string(),

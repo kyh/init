@@ -5,7 +5,7 @@ import { db } from "@repo/db/drizzle-client";
 import { sql } from "drizzle-orm";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import { createSignedInContext } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import { signInWithCode } from "./sign-in-code.ts";
 
 const organizationsOf = async (token: string | null) => {

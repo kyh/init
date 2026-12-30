@@ -3,7 +3,8 @@ import { describe, test } from "node:test";
 
 import { renderHomeMarkdown, renderNotFoundMarkdown, renderSitePageMarkdown } from "./markdown.ts";
 
-const pages = ["/about", "/privacy", "/terms"].map((url) => ({
+// if: marketing
+const pages = ["/about", "/press"].map((url) => ({
   description: `What ${url} covers.`,
   title: url.slice(1),
   url,
@@ -14,18 +15,12 @@ describe("renderHomeMarkdown", () => {
     const body = renderHomeMarkdown(pages);
     assert.equal(body.split("\n")[0], "# Init");
 
-    for (const path of [
-      "/llms.txt",
-      "/sitemap.xml",
-      "/openapi.json",
-      "/about",
-      "/privacy",
-      "/terms",
-    ]) {
+    for (const path of ["/llms.txt", "/sitemap.xml", "/openapi.json", "/about", "/press"]) {
       assert.ok(body.includes(`${path})`), `should link ${path}`);
     }
   });
 });
+// end: marketing
 
 describe("renderNotFoundMarkdown", () => {
   test("names the missing path and points at recovery links", () => {
@@ -37,6 +32,7 @@ describe("renderNotFoundMarkdown", () => {
   });
 });
 
+// if: legal or marketing
 describe("renderSitePageMarkdown", () => {
   test("leads with the title and description, then the page's own Markdown", () => {
     const body = renderSitePageMarkdown({
@@ -48,3 +44,4 @@ describe("renderSitePageMarkdown", () => {
     assert.equal(body, "# Sample\n\n> A sample page.\n\n## First section\n\nText.\n");
   });
 });
+// end: legal or marketing

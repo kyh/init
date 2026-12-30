@@ -3,7 +3,11 @@ import { Stripe } from "stripe";
 
 import { createAuth } from "../auth/auth.ts";
 
+// if: organizations
 export const PRICE = "price_pro";
+// else: const PRICE = "price_pro";
+// end: organizations
+
 export const CHECKOUT_PATH = "/v1/checkout/sessions";
 export const PORTAL_PATH = "/v1/billing_portal/sessions";
 

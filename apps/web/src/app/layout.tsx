@@ -15,7 +15,7 @@ import "./styles/globals.css";
 const { openGraph, twitter } = pageMetadata({
   description: siteConfig.description,
   path: "/",
-  video: true,
+  video: true, // if: marketing
 });
 
 export const metadata: Metadata = {
@@ -77,8 +77,14 @@ const RootLayout = (props: LayoutProps<"/">) => (
           <ORPCReactProvider>{props.children}</ORPCReactProvider>
           <Toaster />
           <GlobalAlertDialog />
+          {
+            // if: desktop
+          }
           <DesktopMenuListener />
           <DesktopUpdateBanner />
+          {
+            // end: desktop
+          }
         </TooltipProvider>
       </ThemeProvider>
     </body>

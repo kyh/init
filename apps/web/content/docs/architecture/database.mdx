@@ -1,7 +1,7 @@
 ---
 title: "Database"
 description: "Postgres with Drizzle ORM: local Supabase in development, schema push, and authorization in oRPC"
-modified: 2026-12-26
+modified: 2026-12-30
 ---
 
 Init uses Postgres with Drizzle ORM for type-safe queries - local Supabase in development (Postgres as a native process), a Supabase project in production by default. This guide covers the setup, schema, and development workflow.
@@ -78,10 +78,10 @@ pnpm db:reset         # Reset local database, push the schema, re-seed
 // 1. Define in packages/db/src/drizzle-schema.ts
 export const post = pgTable.withRLS("post", (t) => ({
   id: t.uuid().notNull().primaryKey().defaultRandom(),
-  organizationId: t
+  ownerId: t
     .text()
     .notNull()
-    .references(() => organization.id, { onDelete: "cascade" }),
+    .references(() => owner.id, { onDelete: "cascade" }),
   title: t.text().notNull(),
   createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
 }));
@@ -90,7 +90,7 @@ export const post = pgTable.withRLS("post", (t) => ({
 export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
   // ...
   post: {
-    organization: r.one.organization({ from: r.post.organizationId, to: r.organization.id }),
+    owner: r.one.organization({ from: r.post.ownerId, to: r.organization.id }),
   },
 }));
 ```
@@ -104,7 +104,7 @@ Types flow automatically - no codegen step.
 
 ## Query Patterns
 
-`packages/service/src/todo/todo-router.ts` is the working reference: a relational `db.query.todo.findMany`, insert with `.returning()`, update and delete scoped by both `id` and `organizationId`. `waitlist-router.ts` shows `onConflictDoNothing`. Drizzle's own pages cover each call: [relational queries](https://orm.drizzle.team/docs/rqb-v2), [insert](https://orm.drizzle.team/docs/insert), [update](https://orm.drizzle.team/docs/update), [delete](https://orm.drizzle.team/docs/delete). Types come from the schema (`$inferSelect`, `$inferInsert`), never by hand.
+`packages/service/src/todo/todo-router.ts` is the working reference: a relational `db.query.todo.findMany`, insert with `.returning()`, update and delete scoped by both `id` and `ownerId`. `waitlist-router.ts` shows `onConflictDoNothing`. Drizzle's own pages cover each call: [relational queries](https://orm.drizzle.team/docs/rqb-v2), [insert](https://orm.drizzle.team/docs/insert), [update](https://orm.drizzle.team/docs/update), [delete](https://orm.drizzle.team/docs/delete). Types come from the schema (`$inferSelect`, `$inferInsert`), never by hand.
 
 ## Local Postgres
 

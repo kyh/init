@@ -5,7 +5,7 @@ import { Stripe } from "stripe";
 
 import { closeOtherCheckouts } from "./checkout.ts";
 
-const ORGANIZATION = "org-1";
+const CUSTOMER = "customer-1";
 
 interface Checkout {
   client_reference_id: string;
@@ -16,7 +16,7 @@ interface Checkout {
 
 const checkoutOf = (id: string, changes: Partial<Checkout> = {}) =>
   ({
-    client_reference_id: ORGANIZATION,
+    client_reference_id: CUSTOMER,
     id,
     status: "open",
     subscription: null,
@@ -58,29 +58,29 @@ const statusesOf = (checkouts: Checkout[]) =>
   Object.fromEntries(checkouts.map(({ id, status }) => [id, status]));
 
 describe("closeOtherCheckouts", () => {
-  test("a second checkout expires the organization's first, so only one can be paid", async () => {
+  test("a second checkout expires the customer's first, so only one can be paid", async () => {
     const checkouts = [
       checkoutOf("cs_2"),
       checkoutOf("cs_1"),
-      checkoutOf("cs_theirs", { client_reference_id: "org-2" }),
+      checkoutOf("cs_theirs", { client_reference_id: "customer-2" }),
     ];
 
     await closeOtherCheckouts(stripeWith(checkouts), {
-      client_reference_id: ORGANIZATION,
+      client_reference_id: CUSTOMER,
       id: "cs_2",
     });
 
     assert.deepEqual(statusesOf(checkouts), { cs_1: "expired", cs_2: "open", cs_theirs: "open" });
   });
 
-  test("without a checkout to keep, expires every one the organization has open", async () => {
+  test("without a checkout to keep, expires every one the customer has open", async () => {
     const checkouts = [
       checkoutOf("cs_2"),
       checkoutOf("cs_1"),
-      checkoutOf("cs_theirs", { client_reference_id: "org-2" }),
+      checkoutOf("cs_theirs", { client_reference_id: "customer-2" }),
     ];
 
-    await closeOtherCheckouts(stripeWith(checkouts), { client_reference_id: ORGANIZATION });
+    await closeOtherCheckouts(stripeWith(checkouts), { client_reference_id: CUSTOMER });
 
     assert.deepEqual(statusesOf(checkouts), {
       cs_1: "expired",
@@ -93,7 +93,7 @@ describe("closeOtherCheckouts", () => {
     const stripe = stripeWith([checkoutOf("cs_2"), checkoutOf("cs_1", paidWith("active"))]);
 
     await assert.rejects(
-      closeOtherCheckouts(stripe, { client_reference_id: ORGANIZATION, id: "cs_2" }),
+      closeOtherCheckouts(stripe, { client_reference_id: CUSTOMER, id: "cs_2" }),
       (error) => error instanceof APIError && error.body?.code === "ALREADY_SUBSCRIBED_PLAN",
     );
   });
@@ -106,15 +106,15 @@ describe("closeOtherCheckouts", () => {
     });
 
     await assert.rejects(
-      closeOtherCheckouts(stripe, { client_reference_id: ORGANIZATION, id: "cs_2" }),
+      closeOtherCheckouts(stripe, { client_reference_id: CUSTOMER, id: "cs_2" }),
     );
   });
 
-  test("lets an organization subscribe again after its subscription ended", async () => {
+  test("lets a customer subscribe again after its subscription ended", async () => {
     const stripe = stripeWith([checkoutOf("cs_2"), checkoutOf("cs_1", paidWith("canceled"))]);
 
     await assert.doesNotReject(
-      closeOtherCheckouts(stripe, { client_reference_id: ORGANIZATION, id: "cs_2" }),
+      closeOtherCheckouts(stripe, { client_reference_id: CUSTOMER, id: "cs_2" }),
     );
   });
 });

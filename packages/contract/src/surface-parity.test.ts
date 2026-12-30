@@ -61,16 +61,16 @@ test("callsIn finds what source code calls, and not the cache keys it builds", (
     useQuery(orpc.todo.list.queryOptions({ input }));
     useMutation(orpc.todo.create.mutationOptions());
     queryClient.invalidateQueries({ queryKey: orpc.todo.delete.key() });
-    await caller.organization.get({ slug });
-    await authClient.organization.leave({ organizationId });
+    await caller.todo.update({ id });
+    await authClient.signOut();
     await fetch("/api/account/avatar", { method: "DELETE" });
   `;
 
   assert.deepEqual(callsIn(source).toSorted(), [
-    "authClient.organization.leave",
+    "authClient.signOut",
     "fetch /api/account/avatar",
-    "organization.get",
     "todo.create",
     "todo.list",
+    "todo.update",
   ]);
 });

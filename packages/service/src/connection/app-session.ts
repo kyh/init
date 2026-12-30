@@ -11,8 +11,8 @@ const isBanned = ({ banExpires, banned }: { banExpires: Date | null; banned: boo
 /**
  * The session a connected app's call runs under, or null once the person disconnected it, is banned
  * or is gone. An access token is good until it expires whatever happens here meanwhile, so every
- * call asks. The session is made up for the one call and stored nowhere: it has no active
- * organization, and nothing can sign in with its token.
+ * call asks. The session is made up for the one call and stored nowhere: nothing can sign in with
+ * its token.
  */
 export const appSession = async (app: { clientId: string; userId: string }) => {
   const consent = await db.query.oauthConsent.findFirst({
@@ -30,7 +30,7 @@ export const appSession = async (app: { clientId: string; userId: string }) => {
 
   return {
     session: {
-      activeOrganizationId: null,
+      activeOrganizationId: null, // if: organizations
       createdAt: now,
       expiresAt: new Date(now.getTime() + MINUTE_MS),
       id: randomUUID(),

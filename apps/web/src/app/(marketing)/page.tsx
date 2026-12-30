@@ -39,12 +39,21 @@ const Page = () => (
             Clone to running app in one command — then let your agent prove the change works, not
             just typecheck it.
           </h2>
+          {
+            // if: docs
+          }
           <Link
+            // if: init-docs
             href="/docs/overview/agent-driven-development"
+            // else: href="/docs"
+            // end: init-docs
             className="text-muted-foreground hover:text-secondary-foreground mt-6 inline-block text-sm underline underline-offset-4 transition-colors"
           >
             Read the agent workflow →
           </Link>
+          {
+            // end: docs
+          }
         </div>
       </div>
       <div className="border-border mx-auto max-w-7xl border-x border-b">

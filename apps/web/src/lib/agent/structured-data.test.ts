@@ -9,6 +9,7 @@ import {
   serializeJsonLd,
 } from "./structured-data.ts";
 
+// if: marketing
 describe("buildOrganization", () => {
   const organization = buildOrganization();
 
@@ -48,15 +49,17 @@ describe("buildVideoObject", () => {
     assert.deepEqual([video.width.value, video.height.value], [1200, 630]);
   });
 });
+// end: marketing
 
+// if: docs
 describe("buildDocGraph", () => {
   const lastModified = new Date("2026-01-02T03:04:05.000Z");
 
   const [article, breadcrumb] = buildDocGraph({
     description: "How queries work.",
-    image: "/og/docs/build/queries/image.png",
+    image: "/og/docs/guides/queries/image.png",
     lastModified,
-    path: "/docs/build/queries",
+    path: "/docs/guides/queries",
     title: "Queries",
   })["@graph"];
 
@@ -64,7 +67,7 @@ describe("buildDocGraph", () => {
     assert.equal(article?.["@type"], "TechArticle");
     assert.equal(article.headline, "Queries");
     assert.equal(article.dateModified, lastModified.toISOString());
-    assert.match(article.url, /^https?:\/\/.+\/docs\/build\/queries$/u);
+    assert.match(article.url, /^https?:\/\/.+\/docs\/guides\/queries$/u);
     assert.match(article.image, /^https?:\/\/.+\/image\.png$/u);
   });
 
@@ -92,6 +95,7 @@ describe("buildDocGraph", () => {
     assert.equal(indexCrumbs?.itemListElement?.length, 2);
   });
 });
+// end: docs
 
 describe("serializeJsonLd", () => {
   test("escapes `<` so a value cannot close the script tag", () => {

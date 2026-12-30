@@ -5,7 +5,7 @@ import { db } from "@repo/db/drizzle-client";
 
 import { env } from "../env.ts";
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import { createSignedInContext } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import { waitlistRouter } from "./waitlist-router.ts";
 
 const anonymous = { db, session: null };

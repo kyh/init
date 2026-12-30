@@ -40,7 +40,7 @@ const decide = async ({ code, decision }: { code: string; decision: Decision }) 
 const CODE_LABEL = "The code the command shows";
 
 const CODE_DESCRIPTION =
-  "Allow it only if you just ran the command's sign-in and this code matches the one it shows. It will act as you in every organization you belong to.";
+  "Allow it only if you just ran the command's sign-in and this code matches the one it shows. It will act as you.";
 
 export const DeviceFormSkeleton = () => (
   <div className="grid gap-4">

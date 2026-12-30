@@ -18,10 +18,10 @@ const isSubscribed = (checkout: Stripe.Checkout.Session) => {
 const checkoutSchema = z.object({ client_reference_id: z.string(), id: z.string() });
 
 /**
- * Leaves `checkout` the only one its organization can pay, or none when it has no `id`: expires the
- * others still open, and throws when one is paid already. They are found by reference, not by customer: two admins who
- * start its first checkout at once can each create a customer for it. Stripe expires each checkout
- * a day after it opened.
+ * Leaves `checkout` the only one its customer can pay, or none when it has no `id`: expires the
+ * others still open, and throws when one is paid already. They are found by reference, not by
+ * customer: two people who start its first checkout at once can each create a customer for it.
+ * Stripe expires each checkout a day after it opened.
  */
 export const closeOtherCheckouts = async (
   stripe: Stripe,
@@ -44,7 +44,7 @@ export const closeOtherCheckouts = async (
   if (others.some(isSubscribed)) {
     throw APIError.from("BAD_REQUEST", {
       code: "ALREADY_SUBSCRIBED_PLAN",
-      message: "This organization has just subscribed. Reload the page to see its plan.",
+      message: "There is a subscription already. Reload the page to see the plan.",
     });
   }
 
@@ -55,9 +55,9 @@ export const closeOtherCheckouts = async (
 
 /**
  * `hooks.after` for better-auth: the Stripe plugin opens a new checkout on every upgrade until one
- * is paid. Its page is handed out only once no other can be paid, so two tabs or two admins cannot
- * both subscribe one organization. Nor is it handed out once the organization is gone: one deleted
- * while its checkout was opening had nothing to expire yet.
+ * is paid. Its page is handed out only once no other can be paid, so two tabs or two people cannot
+ * both subscribe one customer. Nor is it handed out once the customer is gone: one deleted while
+ * its checkout was opening had nothing to expire yet.
  */
 export const keepOneCheckout = (stripe: Stripe) =>
   createAuthMiddleware(async (ctx) => {
@@ -71,6 +71,7 @@ export const keepOneCheckout = (stripe: Stripe) =>
       return;
     }
 
+    // if: organizations
     const { client_reference_id: organizationId, id } = opened.data;
     const organization = await db.query.organization.findFirst({ where: { id: organizationId } });
 
@@ -82,6 +83,7 @@ export const keepOneCheckout = (stripe: Stripe) =>
         message: "This organization has been deleted.",
       });
     }
+    // end: organizations
 
     await closeOtherCheckouts(stripe, opened.data);
   });

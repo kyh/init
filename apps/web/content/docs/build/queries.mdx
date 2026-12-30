@@ -1,14 +1,14 @@
 ---
 title: "Data Fetching"
 description: "Fetch data with oRPC and TanStack Query: prefetch on the server, render with Suspense on the client"
-modified: 2026-12-26
+modified: 2026-12-30
 ---
 
 Init fetches data through oRPC + TanStack Query. The core pattern: prefetch on the server, render with suspense on the client. No loading spinners for first paint, no waterfall.
 
 ## The Pattern
 
-Two halves. The server component kicks off the query: `apps/web/src/app/(dashboard)/dashboard/[slug]/(home)/page.tsx` is the template. Its page stays synchronous and renders the static App Shell; an async child under `<Suspense>` (`OrganizationPage`) resolves the session and the organization the slug names, runs the page's `prefetchData`, here `prefetch(orpc.todo.list.queryOptions({ input: { organizationId } }))`, and wraps the client list in `<HydrateClient>`.
+Two halves. The server component kicks off the query: `apps/web/src/app/(dashboard)/dashboard/[slug]/(home)/page.tsx` is the template. Its page stays synchronous and renders the static App Shell; an async child under `<Suspense>` (`ScopePage`) resolves the session and the organization the slug names, runs the page's `prefetchData`, here `prefetch(orpc.todo.list.queryOptions({ input: scope }))`, and wraps the client list in `<HydrateClient>`.
 
 `PageProps` is a global Next generates per route (`next typegen`, run by `pnpm typecheck`), so `params` is typed from the folder path.
 
@@ -20,19 +20,19 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { orpc } from "#/orpc/browser.ts";
 
 export const useTodos = () => {
-  const organizationId = useOrganizationId();
-  const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { organizationId } }));
+  const scope = useScope();
+  const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: scope }));
   // data is typed and already there - no isLoading branch
 };
 ```
 
 How it works: `prefetch` starts the query in a server-side query client without awaiting it. `HydrateClient` dehydrates the (possibly still pending) promise into the RSC payload. `useSuspenseQuery` picks it up on the client and streams the result in. See `apps/web/src/orpc/server.tsx`.
 
-The key: **query options are shared**. `orpc.todo.list.queryOptions({ input: { organizationId } })` produces the same query key on server and client, so hydration matches up.
+The key: **query options are shared**. `orpc.todo.list.queryOptions({ input: scope })` produces the same query key on server and client, so hydration matches up.
 
 ## Organization Data Is Keyed by ID
 
-The URL names an organization by its slug, but a slug can change, or pass to another organization. So nothing is cached under one. `OrganizationPage` (`dashboard/[slug]/_components/organization-page.tsx`) turns the slug into the organization's id once, and everything below it reads `useOrganizationId()`: queries, mutations and invalidations all take `{ organizationId }`.
+The URL names an organization by its slug, but a slug can change, or pass to another organization. So nothing is cached under one. `OrganizationPage` (`dashboard/[slug]/_components/organization-page.tsx`) turns the slug into the organization's id once, and everything below it reads `useOrganizationId()`: `useScope()` wraps it as `{ organizationId }`, which queries, mutations and invalidations all take.
 
 In the browser the user's organization list, which the sidebar already loads, decides what a slug names (`organization-provider.tsx`). That keeps visited pages right without a reload:
 
@@ -62,7 +62,7 @@ When data is only needed during server rendering - no client interactivity - ski
 ```typescript
 import { caller } from "#/orpc/server.tsx";
 
-const { todos } = await caller.todo.list({ organizationId });
+const { todos } = await caller.todo.list(scope);
 ```
 
 `caller` invokes the router in-process (no HTTP), with context built from the request headers.
@@ -94,9 +94,7 @@ Transport is `RPCLink` (`apps/web/src/orpc/browser.ts`), one `/api/orpc` request
 `useSuspenseQuery` throws to the nearest suspense/error boundary. For queries where you'd rather handle states inline:
 
 ```tsx
-const { data, isLoading, error } = useQuery(
-  orpc.todo.list.queryOptions({ input: { organizationId } }),
-);
+const { data, isLoading, error } = useQuery(orpc.todo.list.queryOptions({ input: scope }));
 ```
 
 Prefer suspense for page-level data (it pairs with the server prefetch); use `useQuery` for secondary panels and interaction-driven fetches.

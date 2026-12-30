@@ -1,7 +1,7 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { organizationBase } from "../base.ts";
+import { scopedBase } from "../scope.ts";
 import {
   memberSchema,
   organizationInput,
@@ -16,7 +16,7 @@ const memberInput = organizationInput.extend({
 });
 
 export const memberContract = {
-  remove: organizationBase
+  remove: scopedBase
     .meta(
       openapi({
         description:
@@ -27,7 +27,7 @@ export const memberContract = {
     )
     .input(memberInput)
     .output(z.object({ member: memberSchema })),
-  update: organizationBase
+  update: scopedBase
     .meta(
       openapi({
         description:

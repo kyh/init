@@ -1,8 +1,8 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { limitedErrors, organizationBase } from "../base.ts";
-import { organizationInput } from "../organization/organization-schema.ts";
+import { limitedErrors } from "../base.ts";
+import { scopedBase, scopeInput } from "../scope.ts";
 
 const subscriptionSchema = z.object({
   cancelAtPeriodEnd: z.boolean(),
@@ -16,39 +16,38 @@ const stripePageOutput = z.object({
 });
 
 export const billingContract = {
-  get: organizationBase
+  get: scopedBase
     .meta(
       openapi({
-        description:
-          "Returns the organization's live subscription, or null on the free plan. Any member may read it.",
+        description: "Returns the live subscription, or null on the free plan.",
         summary: "Get the subscription",
         tags: ["Billing"],
       }),
     )
-    .input(organizationInput)
+    .input(scopeInput)
     .output(z.object({ subscription: subscriptionSchema.nullable() })),
-  portal: organizationBase
+  portal: scopedBase
     .errors(limitedErrors)
     .meta(
       openapi({
         description:
-          "Returns the Stripe page where a person changes or cancels the organization's plan, its card and its invoices. Owners and admins only. Answers NOT_FOUND if the organization has never subscribed.",
+          "Returns the Stripe page where a person changes or cancels the plan, its card and its invoices. Answers NOT_FOUND before the first subscription.",
         summary: "Manage the subscription",
         tags: ["Billing"],
       }),
     )
-    .input(organizationInput)
+    .input(scopeInput)
     .output(stripePageOutput),
-  upgrade: organizationBase
+  upgrade: scopedBase
     .errors(limitedErrors)
     .meta(
       openapi({
         description:
-          "Returns the Stripe page where a person pays for the Pro plan. Nothing is charged until they do. Owners and admins only.",
+          "Returns the Stripe page where a person pays for the Pro plan. Nothing is charged until they do.",
         summary: "Upgrade to Pro",
         tags: ["Billing"],
       }),
     )
-    .input(organizationInput)
+    .input(scopeInput)
     .output(stripePageOutput),
 };

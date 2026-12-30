@@ -13,7 +13,7 @@ const SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
 ];
 
-const withMDX = createMDX();
+const withMDX = createMDX(); // if: docs or legal or marketing
 
 const config: NextConfig = {
   agentRules: false,
@@ -25,8 +25,13 @@ const config: NextConfig = {
     const link = [
       '</.well-known/api-catalog>; rel="api-catalog"',
       '</openapi.json>; rel="service-desc"; type="application/openapi+json"',
+      // if: docs
+      // if: init-docs
       '</docs/architecture/api>; rel="service-doc"; type="text/html"',
-      '</llms.txt>; rel="alternate"; type="text/plain"',
+      // else: '</docs>; rel="service-doc"; type="text/html"',
+      // end: init-docs
+      // end: docs
+      '</llms.txt>; rel="alternate"; type="text/plain"', // if: docs or legal or marketing
     ].join(", ");
 
     return [
@@ -38,8 +43,11 @@ const config: NextConfig = {
     localPatterns: [{ pathname: "/assets/**" }],
     remotePatterns: [{ hostname: "**.public.blob.vercel-storage.com", protocol: "https" }],
   },
-  pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"],
+  pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"], // if: docs or legal or marketing
   partialPrefetching: true,
+  // if: marketing
+  // else: redirects: () => [{ destination: "/dashboard", permanent: false, source: "/" }],
+  // end: marketing
   transpilePackages: [
     "@repo/contract",
     "@repo/db",
@@ -49,4 +57,7 @@ const config: NextConfig = {
   ],
 };
 
+// if: docs or legal or marketing
 export default withMDX(config);
+// else: export default config;
+// end: docs or legal or marketing

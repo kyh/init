@@ -6,28 +6,34 @@ import { signInWithCode } from "./auth/sign-in-code.ts";
 const DEV_EMAIL = "dev@init.local";
 const DEV_NAME = "Dev User";
 
-const findMembership = async () =>
-  await db.query.member.findFirst({ where: { user: { email: DEV_EMAIL } } });
+const findOwnerId = async () => {
+  // if: organizations
+  const owner = await db.query.organization.findFirst({
+    where: { members: { user: { email: DEV_EMAIL } } },
+  });
+  // else: const owner = await db.query.user.findFirst({ where: { email: DEV_EMAIL } });
+  // end: organizations
+
+  return owner?.id;
+};
 
 const seed = async () => {
-  const existing = await findMembership();
+  const existing = await findOwnerId();
 
-  if (existing) {
-    console.log(`  ✓ user ${DEV_EMAIL} already exists`);
-  } else {
+  if (existing === undefined) {
     await signInWithCode(DEV_EMAIL, DEV_NAME);
     console.log(`  ✓ ${DEV_EMAIL} is ready (sign in with a code: pnpm sign-in-code)`);
+  } else {
+    console.log(`  ✓ user ${DEV_EMAIL} already exists`);
   }
 
-  const membership = existing ?? (await findMembership());
+  const ownerId = existing ?? (await findOwnerId());
 
-  if (!membership) {
-    throw new Error("dev user has no organization — the session hook did not run");
+  if (ownerId === undefined) {
+    throw new Error("signing in left the dev user nothing to own todos");
   }
 
-  const { organizationId } = membership;
-
-  const existingTodo = await db.query.todo.findFirst({ where: { organizationId } });
+  const existingTodo = await db.query.todo.findFirst({ where: { ownerId } });
 
   if (existingTodo) {
     console.log("  ✓ sample todos already present");
@@ -39,17 +45,17 @@ const seed = async () => {
     {
       completed: true,
       description: "The agent quickstart lives there.",
-      organizationId,
+      ownerId,
       title: "Read AGENTS.md",
     },
     {
       description: "Typecheck, lint, format, and test in one gate.",
-      organizationId,
+      ownerId,
       title: "Run pnpm verify",
     },
     {
       description: "Drive the real UI in Chromium and keep the screenshots: pnpm e2e todos.",
-      organizationId,
+      ownerId,
       title: "Test a flow with pnpm e2e",
     },
   ]);

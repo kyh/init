@@ -12,7 +12,7 @@ postcss.config.mjs
 ```
 
 - Add a component with `pnpm dlx shadcn@latest add <component>` from this directory.
-- Apps import by explicit path: `@repo/ui/components/<name>`, `@repo/ui/globals.css`, `@repo/ui/postcss.config`. There is no barrel.
+- Apps import by explicit path: `@repo/ui/components/<name>`, `@repo/ui/globals.css`. There is no barrel.
 - `cn` comes from the `cn` package; `src/lib/utils.ts` re-exports it so `components.json`'s `utils` alias resolves (`@repo/ui/lib/utils` from apps).
 - Base UI only: no Radix primitives.
 - `exports` names only what exists. Add `./hooks/*` in the same commit as the first file under `src/hooks`.

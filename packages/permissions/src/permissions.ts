@@ -9,24 +9,24 @@ import { z } from "zod";
 
 const statement = {
   ...defaultStatements,
-  billing: ["manage"],
+  billing: ["manage"], // if: billing
 } as const;
 
 export const ac = createAccessControl(statement);
 
 const owner = ac.newRole({
   ...ownerAc.statements,
-  billing: ["manage"],
+  billing: ["manage"], // if: billing
 });
 
 const admin = ac.newRole({
   ...adminAc.statements,
-  billing: ["manage"],
+  billing: ["manage"], // if: billing
 });
 
 const member = ac.newRole({
   ...memberAc.statements,
-  billing: [],
+  billing: [], // if: billing
 });
 
 export const roles = { admin, member, owner };

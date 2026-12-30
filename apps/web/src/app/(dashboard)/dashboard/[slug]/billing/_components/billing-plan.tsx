@@ -1,24 +1,16 @@
 "use client";
 
-import { hasPermission } from "@repo/permissions";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
+import { useCan, useScope } from "#/app/(dashboard)/dashboard/[slug]/_components/use-scope.ts";
 import { formatDate } from "#/lib/format.ts";
 import { orpc } from "#/orpc/browser.ts";
 
-const useBillingAccess = () => {
-  const { data } = useOrganization();
-
-  return {
-    canManage: hasPermission(data.currentUserMember.role, { billing: ["manage"] }),
-    organization: data.organization,
-  };
-};
+const useCanManage = () => useCan({ billing: ["manage"] }); // if: organizations
 
 const openStripe = ({ url }: { url: string }) => {
   window.location.assign(url);
@@ -45,12 +37,40 @@ export const BillingPlanSkeleton = () => (
   </div>
 );
 
-export const BillingPlan = () => {
-  const { canManage, organization } = useBillingAccess();
-  const input = { organizationId: organization.id };
-  const { data, isError, isPending } = useQuery(orpc.billing.get.queryOptions({ input }));
+const PlanActions = ({ hasPlan }: { hasPlan: boolean }) => {
+  const scope = useScope();
   const portal = usePortal();
   const upgrade = useUpgrade();
+
+  return (
+    <div className="flex gap-2">
+      {hasPlan ? (
+        <Button
+          onClick={() => {
+            portal.mutate(scope);
+          }}
+          loading={portal.isPending || portal.isSuccess}
+        >
+          Manage subscription
+        </Button>
+      ) : (
+        <Button
+          onClick={() => {
+            upgrade.mutate(scope);
+          }}
+          loading={upgrade.isPending || upgrade.isSuccess}
+        >
+          Upgrade to Pro
+        </Button>
+      )}
+    </div>
+  );
+};
+
+export const BillingPlan = () => {
+  const canManage = useCanManage(); // if: organizations
+  const scope = useScope();
+  const { data, isError, isPending } = useQuery(orpc.billing.get.queryOptions({ input: scope }));
 
   if (isPending) {
     return <BillingPlanSkeleton />;
@@ -81,51 +101,43 @@ export const BillingPlan = () => {
           </span>
         )}
       </div>
+      {
+        // if: organizations
+      }
       {canManage ? (
-        <div className="flex gap-2">
-          {subscription ? (
-            <Button
-              onClick={() => {
-                portal.mutate(input);
-              }}
-              loading={portal.isPending || portal.isSuccess}
-            >
-              Manage subscription
-            </Button>
-          ) : (
-            <Button
-              onClick={() => {
-                upgrade.mutate(input);
-              }}
-              loading={upgrade.isPending || upgrade.isSuccess}
-            >
-              Upgrade to Pro
-            </Button>
-          )}
-        </div>
+        <PlanActions hasPlan={subscription !== null} />
       ) : (
         <p className="text-muted-foreground text-sm">
           Only organization owners and admins can manage billing.
         </p>
       )}
+      {
+        // else: <PlanActions hasPlan={subscription !== null} />
+      }
+      {
+        // end: organizations
+      }
     </div>
   );
 };
 
 export const BillingHistory = () => {
-  const { canManage, organization } = useBillingAccess();
+  const canManage = useCanManage(); // if: organizations
+  const scope = useScope();
   const portal = usePortal();
 
+  // if: organizations
   if (!canManage) {
     return null;
   }
+  // end: organizations
 
   return (
     <div>
       <Button
         variant="outline"
         onClick={() => {
-          portal.mutate({ organizationId: organization.id });
+          portal.mutate(scope);
         }}
         loading={portal.isPending || portal.isSuccess}
       >

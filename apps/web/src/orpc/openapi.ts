@@ -32,11 +32,23 @@ const httpMethods: ("delete" | "get" | "patch" | "post" | "put")[] = [
   "put",
 ];
 
+const AUTHENTICATION = [
+  "**Authentication.** Operations with a security scheme need a better-auth session, obtained by signing in (`POST /api/auth/sign-in/email-otp` with an emailed code).",
+  // if: cli
+  "Send its cookie, or its token as `Authorization: Bearer <token>`.",
+  // else: "Send its cookie.",
+  // end: cli
+  "There are no API keys or scopes.",
+  "`waitlist.join` is public.", // if: marketing
+  "An MCP client signs in over OAuth instead, and its token works on `/mcp` alone, where every operation here is a tool.", // if: mcp
+  "Browser requests from other origins are refused.",
+].join(" ");
+
 const description = `The ${siteConfig.name} app API: the same procedures the app's own clients call, served as JSON over HTTP.
 
 Every operation is a \`POST\` with a JSON body. Every error is a JSON \`Error\` object with a machine-readable \`code\`.
 
-**Authentication.** Operations with a security scheme need a better-auth session, obtained by signing in (\`POST /api/auth/sign-in/email-otp\` with an emailed code). Send its cookie, or its token as \`Authorization: Bearer <token>\`. There are no API keys or scopes; \`waitlist.join\` is public. An MCP client signs in over OAuth instead, and its token works on \`/mcp\` alone, where every operation here is a tool. Browser requests from other origins are refused.
+${AUTHENTICATION}
 
 **Versioning.** v1 is stable: it only gains backward-compatible changes (new operations, new optional input fields, new output fields). A breaking change ships as \`/api/v2\`, and v1 keeps serving for at least ${DEPRECATION_OVERLAP_DAYS} days afterwards. During that overlap v1 responses carry \`Deprecation\` (RFC 9745) and \`Sunset\` (RFC 8594) headers with a \`Link\` to the migration guide.`;
 
@@ -66,12 +78,14 @@ export const generateOpenAPIDocument = async () => {
           },
         },
         securitySchemes: {
+          // if: cli
           bearer: {
             description:
               "The session's token, which signing in answers as `token` and the command keeps. It lasts as long as the session.",
             scheme: "bearer",
             type: "http",
           },
+          // end: cli
           session: {
             description:
               "First-party better-auth session cookie, set by signing in (`POST /api/auth/sign-in/email-otp` with an emailed code).",
@@ -81,12 +95,23 @@ export const generateOpenAPIDocument = async () => {
           },
         },
       },
-      externalDocs: { description: "API guide", url: `${siteConfig.url}/docs/architecture/api` },
+      // if: docs
+      externalDocs: {
+        description: "API guide",
+        // if: init-docs
+        url: `${siteConfig.url}/docs/architecture/api`,
+        // else: url: `${siteConfig.url}/docs`,
+        // end: init-docs
+      },
+      // end: docs
       info: {
+        // if: marketing
         contact: { email: siteConfig.email, url: `${siteConfig.url}/contact` },
+        // else: contact: { email: siteConfig.email },
+        // end: marketing
         description,
         license: { name: "MIT", url: "https://opensource.org/licenses/MIT" },
-        termsOfService: `${siteConfig.url}/terms`,
+        termsOfService: `${siteConfig.url}/terms`, // if: legal
         title: `${siteConfig.name} API`,
         version: "1.0.0",
         "x-api-lifecycle": {
@@ -98,16 +123,18 @@ export const generateOpenAPIDocument = async () => {
       servers: [{ url: `${siteConfig.url}${OPENAPI_PREFIX}` }],
       tags: [
         { description: "The caller's own profile.", name: "Account" },
-        { description: "The organization's plan, paid on Stripe's own pages.", name: "Billing" },
-        { description: "The apps that act for the caller over MCP.", name: "Connection" },
-        { description: "Joining an organization by invitation.", name: "Invitation" },
-        { description: "Who is in an organization, and as what.", name: "Member" },
+        { description: "The plan, paid on Stripe's own pages.", name: "Billing" }, // if: billing
+        { description: "The apps that act for the caller over MCP.", name: "Connection" }, // if: mcp
+        { description: "Joining an organization by invitation.", name: "Invitation" }, // if: organizations
+        { description: "Who is in an organization, and as what.", name: "Member" }, // if: organizations
+        // if: organizations
         {
           description: "The caller's organizations and their membership.",
           name: "Organization",
         },
-        { description: "Example CRUD scoped to an organization.", name: "Todo" },
-        { description: "Pre-launch email signups; public.", name: "Waitlist" },
+        // end: organizations
+        { description: "Example CRUD.", name: "Todo" },
+        { description: "Pre-launch email signups; public.", name: "Waitlist" }, // if: marketing
       ],
     },
     errorResponseBodySchema: (definedErrors) => ({

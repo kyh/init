@@ -19,18 +19,25 @@ Tell your agent:
 
 > Use https://github.com/kyh/init as the boilerplate for a new project.
 
-It copies init into a new folder and asks what you're building, which apps you want, whether you need billing, a marketing site, an MCP server, a docs site and legal pages, and whether it's multi-tenant. A script then removes the rest, puts your name on what is left, sets up the database, checks the result and creates the GitHub repository. Your agent rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
+It asks what you're building and which features you want, then writes a project with only those. Pick from:
 
-What you end up with is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it.
+- **Organizations** with roles and invitations. Without them, each person has their own data
+- **Billing** (Stripe), a **marketing site** with a waitlist, a **docs site**, **legal pages**
+- An **MCP server**, so that Claude, ChatGPT and other AI apps can use your product
+- A **mobile app**, a **desktop app**, a **browser extension**, a **command** for the shell
 
-Or start from a terminal. The script asks the same questions, then opens [Claude Code](https://code.claude.com/docs/en/setup) for the rest, or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have Claude Code. If it stops halfway, run it again to carry on:
+Pick none, and you get sign-in, an API, a dashboard and a database, in under half the code. Your name is on it, the database is set up, the checks have passed and the GitHub repository exists. Your agent then rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
+
+What you end up with is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it. Want billing after all? `pnpm bootstrap add billing --project ../my-app` adds it to the code you have by then, as one commit.
+
+Or start from a terminal. The script asks the same questions, then opens [Claude Code](https://code.claude.com/docs/en/setup) for the rest, or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have Claude Code:
 
 ```sh
-gh repo create my-app --template kyh/init --private --clone && cd my-app
+git clone https://github.com/kyh/init && cd init
 pnpm install && pnpm bootstrap
 ```
 
-**Coding agents:** unpack [the archive](https://github.com/kyh/init/archive/refs/heads/main.zip) of this repo into a new folder, then read `.agents/skills/bootstrap/SKILL.md` in it and follow it.
+**Coding agents:** clone this repo, then read `.agents/skills/bootstrap/SKILL.md` in it and follow it. `pnpm bootstrap features --json` lists the choices, `plan` checks your answers without making anything, and `create` takes them all as flags.
 
 ### Run init as it is
 
@@ -38,7 +45,7 @@ pnpm install && pnpm bootstrap
 pnpm install && pnpm bootstrap --yes
 ```
 
-That keeps every app, writes your `.env`, starts local Postgres, pushes the schema, and seeds a dev user, with no questions. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow.
+That keeps every feature, writes your `.env`, starts local Postgres, pushes the schema, and seeds a dev user, with no questions. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow.
 
 ## Project Structure
 
@@ -59,7 +66,7 @@ packages/
 
 ## Trying out the bootstrap
 
-Working on init itself? Make a throwaway project, then delete it from here. This lists its GitHub repository, its local databases and its folder, and deletes them once you type its name:
+Working on init itself? [`references/features.md`](./.agents/skills/bootstrap/references/features.md) says how to keep a feature optional. Make a throwaway project to try it, then delete it from here. This lists its GitHub repository, its local databases and its folder, and deletes them once you type its name:
 
 ```sh
 pnpm teardown ../my-app

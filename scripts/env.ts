@@ -17,6 +17,7 @@ export const databaseUrl = () => text(process.env.POSTGRES_URL);
 /** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);
 
+// if: mobile
 /** The Android SDK: ANDROID_HOME, else where Android Studio puts it. */
 export const androidHome = () =>
   text(process.env.ANDROID_HOME) ??
@@ -24,3 +25,4 @@ export const androidHome = () =>
 
 /** This process's environment plus `extra`, for a child process. */
 export const childEnv = (extra: Readonly<Record<string, string>>) => ({ ...process.env, ...extra });
+// end: mobile

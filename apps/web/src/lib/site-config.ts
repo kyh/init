@@ -8,6 +8,7 @@ export const siteConfig = {
   ogImage: "/og.jpg",
   ogImageAlt:
     "The Init rocket logo above the tagline: An AI native starter kit to build, launch, and scale your next project.",
+  // if: marketing
   /** Recorded from a built scene by `pnpm -F @repo/web og:video` (scripts/og-video); og.jpg is its poster frame. */
   ogVideo: {
     duration: "PT6.5S",
@@ -16,6 +17,7 @@ export const siteConfig = {
     url: "/og/og.mp4",
     width: 1200,
   },
+  // end: marketing
   repository: "https://github.com/kyh/init",
   sameAs: ["https://github.com/kyh/init", "https://twitter.com/kaiyuhsu"],
   shortName: "Init",

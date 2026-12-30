@@ -2,10 +2,11 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "includeEntryExports": true,
   "treatConfigHintsAsErrors": true,
+  "ignoreFiles": [".agents/skills/bootstrap/without/**"],
   "ignoreBinaries": ["ffmpeg"],
   "workspaces": {
     ".": {
-      "entry": [".agents/skills/bootstrap/scripts/trim.ts", "scripts/bootstrap.ts"]
+      "entry": [".agents/skills/bootstrap/scripts/teardown.ts", "scripts/bootstrap.ts"]
     },
     "apps/extension": {
       "entry": ["src/entrypoints/*.ts", "src/entrypoints/*/main.tsx"],

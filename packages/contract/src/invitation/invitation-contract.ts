@@ -1,7 +1,8 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { limitedErrors, organizationBase, protectedBase } from "../base.ts";
+import { limitedErrors, protectedBase } from "../base.ts";
+import { scopedBase } from "../scope.ts";
 import {
   invitationSchema,
   memberSchema,
@@ -31,7 +32,7 @@ export const invitationContract = {
     )
     .input(receivedInput)
     .output(z.object({ member: memberSchema })),
-  cancel: organizationBase
+  cancel: scopedBase
     .meta(
       openapi({
         description:
@@ -42,7 +43,7 @@ export const invitationContract = {
     )
     .input(organizationInput.extend({ invitationId: invitationIdSchema }))
     .output(invitationOutput),
-  create: organizationBase
+  create: scopedBase
     .errors(limitedErrors)
     .meta(
       openapi({

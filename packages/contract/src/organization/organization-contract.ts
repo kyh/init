@@ -1,18 +1,19 @@
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { limitedErrors, organizationBase, protectedBase } from "../base.ts";
+import { limitedErrors, protectedBase } from "../base.ts";
+import { scopedBase } from "../scope.ts";
 import {
   createOrganizationInput,
   deleteOrganizationInput,
   invitationSchema,
   memberSchema,
-  memberUserSchema,
   organizationInput,
   organizationMetadataSchema,
   organizationSchema,
   updateOrganizationInput,
 } from "./organization-schema.ts";
+import { memberUserSchema } from "../account/account-schema.ts";
 
 const organizationOutput = z.object({ organization: organizationSchema });
 
@@ -29,7 +30,7 @@ export const organizationContract = {
     )
     .input(createOrganizationInput)
     .output(organizationOutput),
-  delete: organizationBase
+  delete: scopedBase
     .meta(
       openapi({
         description:
@@ -40,7 +41,7 @@ export const organizationContract = {
     )
     .input(deleteOrganizationInput)
     .output(organizationOutput),
-  get: organizationBase
+  get: scopedBase
     .meta(
       openapi({
         description:
@@ -59,7 +60,7 @@ export const organizationContract = {
         organizationMetadata: organizationMetadataSchema,
       }),
     ),
-  leave: organizationBase
+  leave: scopedBase
     .meta(
       openapi({
         description:
@@ -79,7 +80,7 @@ export const organizationContract = {
       }),
     )
     .output(z.object({ organizations: z.array(organizationSchema) })),
-  update: organizationBase
+  update: scopedBase
     .meta(
       openapi({
         description:

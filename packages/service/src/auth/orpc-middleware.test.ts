@@ -1,23 +1,21 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { organizationBase, protectedBase, publicBase } from "@repo/contract/base";
-import { organizationInput } from "@repo/contract/organization/organization-schema";
+import { protectedBase, publicBase } from "@repo/contract/base";
+import { scopedBase, scopeInput } from "@repo/contract/scope";
 import { db } from "@repo/db/drizzle-client";
 import { createRouterClient, implement } from "@orpc/server";
 import { z } from "zod";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import {
-  addMember,
-  createOwner,
-  createSignedInContext,
-} from "../test-support/organization.test-utils.ts";
+import { addMember, createOwner } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import { signedInSession } from "../test-support/session.fixture.ts";
 import type { ORPCContext } from "../orpc.ts";
-import { requireOrganization, requireSession } from "../orpc.ts";
+import { requireSession } from "../orpc.ts";
+import { requireScope } from "../scope.ts";
 
 const testContract = {
-  organizationQuery: organizationBase.input(organizationInput).output(z.unknown()),
+  organizationQuery: scopedBase.input(scopeInput).output(z.unknown()),
   protectedQuery: protectedBase.output(z.string()),
   publicQuery: publicBase.output(z.boolean()),
 };
@@ -26,7 +24,7 @@ const os = implement(testContract).$context<ORPCContext>();
 const authed = os.use(requireSession);
 
 const testRouter = os.router({
-  organizationQuery: authed.organizationQuery.use(requireOrganization).handler(({ context }) => ({
+  organizationQuery: authed.organizationQuery.use(requireScope).handler(({ context }) => ({
     organizationId: context.organization.id,
     role: context.membership.role,
   })),

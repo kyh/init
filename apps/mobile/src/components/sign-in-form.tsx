@@ -24,6 +24,7 @@ const Problem = ({ error }: { readonly error: Error | null }) =>
     </Text>
   );
 
+// if: legal
 const PageLink = ({ children, path }: { readonly children: string; readonly path: string }) => (
   <Text
     accessibilityRole="link"
@@ -35,6 +36,7 @@ const PageLink = ({ children, path }: { readonly children: string; readonly path
     {children}
   </Text>
 );
+// end: legal
 
 const EmailStep = ({ onSent }: { readonly onSent: (email: string) => void }) => {
   const [email, setEmail] = useState("");
@@ -81,10 +83,16 @@ const EmailStep = ({ onSent }: { readonly onSent: (email: string) => void }) => 
           Continue with email
         </Button>
       </View>
+      {
+        // if: legal
+      }
       <Text className="text-muted-foreground text-center text-xs">
         By continuing, you agree to the <PageLink path="/terms">Terms</PageLink> and the{" "}
         <PageLink path="/privacy">Privacy Policy</PageLink>.
       </Text>
+      {
+        // end: legal
+      }
     </View>
   );
 };

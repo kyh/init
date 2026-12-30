@@ -2,8 +2,9 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { firstOrganizationSlug, signIn } from "../app-session.ts";
+import { signIn } from "../app-session.ts";
 import { appUrl, databaseUrl } from "../env.ts";
+import { scopeOf } from "../scope.ts";
 import { FLOWS } from "./flows.ts";
 import type { Flow, FlowName } from "./flows.ts";
 import { surfaces } from "./surfaces.ts";
@@ -19,9 +20,10 @@ pnpm e2e <flow> [flow...]  drive those flows, each on the surface --list names
 pnpm e2e --all            drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
-Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).
-A flow on another surface than the web builds its app first.
-A mobile flow needs a device adb reaches.`;
+Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).${[
+  "\nA flow on another surface than the web builds its app first.", // if: desktop or extension or mobile
+  "\nA mobile flow needs a device adb reaches.", // if: mobile
+].join("")}`;
 
 const isFlowName = (name: string): name is FlowName => Object.hasOwn(FLOWS, name);
 
@@ -40,13 +42,15 @@ const printMap = () => {
 
 interface Session {
   readonly cookie: string;
-  readonly slug: string;
+  readonly dashboard: string;
 }
 
 const openSession = async () => {
   const cookie = await signIn(BASE_URL);
 
-  return { cookie, slug: await firstOrganizationSlug(BASE_URL, cookie) } satisfies Session;
+  const { page } = await scopeOf(BASE_URL, cookie);
+
+  return { cookie, dashboard: page } satisfies Session;
 };
 
 const cookiesFor = (cookie: string) => {
@@ -84,6 +88,7 @@ interface Stage {
 }
 
 const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp: string) => {
+  // if: mobile
   if (flow.surface === "mobile") {
     const { app, outline, readErrors, screenshot, stop } = await opened.openMobile();
 
@@ -96,10 +101,11 @@ const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp:
       url: () => null,
     } satisfies Stage;
   }
+  // end: mobile
 
   const { close, origin, page } = await opened.open(
     flow.surface,
-    flow.route.replaceAll("<slug>", session.slug).replace(/\?.*$/u, ""),
+    flow.route.replaceAll("<dashboard>", session.dashboard).replace(/\?.*$/u, ""),
     flow.signsInItself ? null : cookiesFor(session.cookie),
     clientIp,
   );
@@ -122,7 +128,7 @@ const stageOf = async (opened: Surfaces, flow: Flow, session: Session, clientIp:
         baseUrl: BASE_URL,
         origin,
         page,
-        slug: session.slug,
+        dashboard: session.dashboard,
         stamp: Date.now().toString(36),
       }),
     screenshot: async (file, whole) => {

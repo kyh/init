@@ -4,6 +4,7 @@ import { siteConfig } from "#/lib/site-config.ts";
 
 import { absoluteUrl } from "./markdown.ts";
 
+// if: marketing
 const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
 const WEBSITE_ID = `${siteConfig.url}/#website`;
 
@@ -78,7 +79,9 @@ export const buildHomeGraph = () =>
       },
     ],
   }) satisfies Graph;
+// end: marketing
 
+// if: docs
 export interface DocGraphInput {
   title: string;
   description?: string;
@@ -112,9 +115,11 @@ export const buildDocGraph = (doc: DocGraphInput) => {
         headline: doc.title,
         image: absoluteUrl(doc.image),
         inLanguage: "en-US",
-        isPartOf: { "@id": WEBSITE_ID },
+        isPartOf: { "@id": WEBSITE_ID }, // if: marketing
         mainEntityOfPage: url,
+        // if: marketing
         publisher: { "@id": ORGANIZATION_ID },
+        // end: marketing
         url,
       },
       {
@@ -130,6 +135,7 @@ export const buildDocGraph = (doc: DocGraphInput) => {
     ],
   } satisfies Graph;
 };
+// end: docs
 
 /** Escapes `<` so no value can close the surrounding `<script>` early. */
 export const serializeJsonLd = (graph: Graph) => JSON.stringify(graph).replaceAll("<", "\\u003c");

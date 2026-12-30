@@ -48,10 +48,7 @@ const Consent = async ({ searchParams }: Pick<PageProps<"/auth/consent">, "searc
         description={`You are signed in as ${session.user.email}.`}
       />
       <div className="space-y-3 text-sm text-pretty">
-        <p>
-          It will be able to read, change and delete anything you can, in every organization you
-          belong to.
-        </p>
+        <p>It will be able to read, change and delete anything you can.</p>
         <p className="text-muted-foreground">
           {isLoopback(redirectHost) ? (
             "If you allow it, you go back to an app on this computer. "
