@@ -19,7 +19,7 @@ Tell your agent:
 
 > Use https://github.com/kyh/init as the boilerplate for a new project.
 
-It copies init into a new folder and asks what you're building, which apps you want, whether you need billing, a marketing site and legal pages, and whether it's multi-tenant. A script then removes the rest, puts your name on what is left, sets up the database, checks the result and creates the GitHub repository. Your agent rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
+It copies init into a new folder and asks what you're building, which apps you want, whether you need billing, a marketing site, an MCP server, a docs site and legal pages, and whether it's multi-tenant. A script then removes the rest, puts your name on what is left, sets up the database, checks the result and creates the GitHub repository. Your agent rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
 
 What you end up with is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it.
 

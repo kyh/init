@@ -1,12 +1,17 @@
+interface Conditional {
+  /** Skipped once all of these are removed too, because they take the text with them. */
+  readonly unless?: readonly string[];
+}
+
 /** Deletes from the one place `from` starts through the first `through` after it, both included. */
-interface Cut {
+interface Cut extends Conditional {
   readonly file: string;
   readonly from: string;
   readonly through: string;
 }
 
 /** Replaces the one `find`. */
-interface Swap {
+interface Swap extends Conditional {
   readonly file: string;
   readonly find: string;
   readonly replace: string;
@@ -27,21 +32,30 @@ const AUTH = "packages/service/src/auth/auth.ts";
 const AUTH_CLIENT = "apps/web/src/lib/auth-client.ts";
 const AUTH_FORM = "apps/web/src/app/(auth)/_components/auth-form.tsx";
 const BASE = "packages/contract/src/base.ts";
+const HOME_PAGE = "apps/web/src/app/(marketing)/page.tsx";
+const NEXT_CONFIG = "apps/web/next.config.ts";
+const API_CATALOG = "apps/web/src/app/.well-known/api-catalog/route.ts";
+const WEB_PACKAGE = "apps/web/package.json";
+const ACCOUNT_PAGE = "apps/web/src/app/(dashboard)/dashboard/account/page.tsx";
 const CI = ".github/workflows/ci.yml";
 const CONTRACT = "packages/contract/src/index.ts";
 const DOCS = "apps/web/content/docs/overview";
 const ENV_EXAMPLE = ".env.example";
+const FORMAT = "apps/web/src/lib/format.ts";
 const FLOWS = "scripts/e2e/flows.ts";
 const FOOTER = "apps/web/src/app/(marketing)/_components/footer.tsx";
 const LAYOUT = "apps/web/src/app/layout.tsx";
 const LLMS = "apps/web/src/lib/agent/llms-txt.ts";
+const LLMS_ROUTE = "apps/web/src/app/llms.txt/route.ts";
 const LLMS_TEST = "apps/web/src/lib/agent/llms-txt.test.ts";
 const LEGAL_LAYOUT = "apps/web/src/app/(legal)/layout.tsx";
 const LINT = "oxlint.config.ts";
 const MARKDOWN = "apps/web/src/lib/agent/markdown.ts";
 const MARKDOWN_ROUTE = "apps/web/src/app/api/markdown/[[...slug]]/route.ts";
 const MARKDOWN_TEST = "apps/web/src/lib/agent/markdown.test.ts";
-const MCP = "apps/web/src/lib/agent/mcp-docs.ts";
+const MCP = "apps/web/src/lib/agent/mcp-instructions.ts";
+const MCP_PARITY_TEST = "apps/web/src/lib/agent/mcp-parity.test.ts";
+const MCP_ROUTE = "apps/web/src/app/mcp/route.ts";
 const CONTRACT_TOOLS = "apps/web/src/lib/agent/contract-tools.ts";
 const CONTRACT_TOOLS_TEST = "apps/web/src/lib/agent/contract-tools.test.ts";
 const MOBILE_PARITY_TEST = "apps/mobile/src/surface-parity.test.ts";
@@ -58,9 +72,12 @@ const PERMISSIONS_TEST = "packages/permissions/src/permissions.test.ts";
 const PRACTICES_BETTER_AUTH = ".agents/skills/practices-better-auth/SKILL.md";
 const PRACTICES_DEVELOPMENT = ".agents/skills/practices-development/SKILL.md";
 const PRACTICES_NEXTJS = ".agents/skills/practices-nextjs/SKILL.md";
+const PRACTICES_ORPC = ".agents/skills/practices-orpc/SKILL.md";
 const PRACTICES_TESTING = ".agents/skills/practices-testing/SKILL.md";
 const PRACTICES_TOOLING = ".agents/skills/practices-tooling/SKILL.md";
 const PRACTICES_UI = ".agents/skills/practices-ui/SKILL.md";
+const PROXY = "apps/web/src/proxy.ts";
+const PROXY_TEST = "apps/web/src/proxy.test.ts";
 const ROOT_ROUTER = "packages/service/src/root-router.ts";
 const RUN = "scripts/e2e/run.ts";
 const SCHEMA = "packages/db/src/drizzle-schema.ts";
@@ -69,12 +86,17 @@ const SCRIPT_ENV = "scripts/env.ts";
 const SIDEBAR = "apps/web/src/app/(dashboard)/_components/sidebar.tsx";
 const SITEMAP = "apps/web/src/app/sitemap.ts";
 const SITE_PAGES_TEST = "apps/web/src/lib/site-pages.test.ts";
+const SMOKE_TEST = "scripts/smoke.test.ts";
 const SOURCE = "apps/web/src/lib/source.ts";
 const STRUCTURED = "apps/web/src/lib/agent/structured-data.ts";
 const STRUCTURED_TEST = "apps/web/src/lib/agent/structured-data.test.ts";
 const SURFACES = "scripts/e2e/surfaces.ts";
 const WEB_PARITY_TEST = "apps/web/src/surface-parity.test.ts";
 const WORKSPACE = "pnpm-workspace.yaml";
+
+const SECTION = `      <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-8 md:grid-cols-3">\n        <SectionHeader\n`;
+
+const PUBLIC_PAGES = ["docs-site", "legal", "marketing"];
 
 const API_GUIDE = "/docs/architecture/api";
 
@@ -118,6 +140,9 @@ const swap = (file: string, find: string, replace: string) =>
 const drop = (file: string, text: string) => swap(file, text, "");
 
 const flow = (name: string) => cut(FLOWS, `  "${name}": {\n`, "\n  },\n");
+
+const unless = (names: readonly string[], ...edits: readonly Edit[]) =>
+  edits.map((edit) => ({ ...edit, unless: names }) satisfies Edit);
 
 const test = (file: string, title: string) => cut(file, `\n  test("${title}"`, "\n  });\n");
 
@@ -311,14 +336,13 @@ export const TARGETS = {
         `"index", "overview", "architecture", "build", "launch", "scale"`,
         `"index"`,
       ),
-      swap(
-        "apps/web/src/app/(marketing)/page.tsx",
-        "/docs/overview/agent-driven-development",
-        "/docs",
+      ...unless(
+        ["docs-site"],
+        swap(HOME_PAGE, "/docs/overview/agent-driven-development", "/docs"),
+        swap(NEXT_CONFIG, API_GUIDE, "/docs"),
+        swap(API_CATALOG, API_GUIDE, "/docs"),
+        swap(OPENAPI, API_GUIDE, "/docs"),
       ),
-      swap("apps/web/next.config.ts", API_GUIDE, "/docs"),
-      swap("apps/web/src/app/.well-known/api-catalog/route.ts", API_GUIDE, "/docs"),
-      swap(OPENAPI, API_GUIDE, "/docs"),
       drop("apps/cli/src/device-sign-in.test.ts", `import { readFile } from "node:fs/promises";\n`),
       swap(
         "apps/cli/src/device-sign-in.test.ts",
@@ -343,6 +367,87 @@ export const TARGETS = {
       "apps/web/content/docs/build",
       "apps/web/content/docs/launch",
       "apps/web/content/docs/scale",
+    ],
+  },
+  "docs-site": {
+    edits: [
+      drop(AGENTS, "; docs in content/docs"),
+      cut(NEXT_CONFIG, "      '</docs", "\n"),
+      cut(WEB_PACKAGE, `    "fumadocs-ui"`, "\n"),
+      drop("apps/web/src/app/styles/globals.css", `@import "fumadocs-ui/css/black.css";\n`),
+      drop("apps/web/src/app/styles/globals.css", `@import "fumadocs-ui/css/preset.css";\n`),
+      cut(API_CATALOG, `        "service-doc": [`, "\n        ],\n"),
+      drop(API_CATALOG, ", human docs (service-doc)"),
+      cut(OPENAPI, "      externalDocs:", "\n"),
+      cut(HOME_PAGE, "import Link from", "\n"),
+      cut(HOME_PAGE, `          <Link\n            href="/docs`, "</Link>\n"),
+      cut(
+        "apps/web/src/app/(marketing)/_components/header.tsx",
+        `        <Link\n          className="text-muted-foreground hover:text-secondary-foreground px-4 py-2 transition"\n          href="/docs"`,
+        "</Link>\n",
+      ),
+      cut(
+        FOOTER,
+        `            <li>\n              <Link\n                className="text-sm text-muted-foreground transition hover:text-secondary-foreground"\n                href="/docs"`,
+        "</li>\n",
+      ),
+      cut(SOURCE, "import { lucideIconsPlugin }", "\n"),
+      swap(SOURCE, "metaSchema, pageSchema", "pageSchema"),
+      swap(SOURCE, "defineCollections, defineDocs", "defineCollections"),
+      cut(SOURCE, "const docs = defineDocs", "\n});\n\n"),
+      cut(SOURCE, "export const source = loader", "\n});\n\n"),
+      statement(SOURCE, "/** The per-page OpenGraph image"),
+      statement(SOURCE, "export const getLLMText"),
+      swap(SITEMAP, "sitePageLinks, source", "sitePageLinks"),
+      cut(SITEMAP, "  const docs = source", "}));\n\n"),
+      drop(SITEMAP, "    ...docs,\n"),
+      swap(LLMS_ROUTE, "sitePageLinks, source", "sitePageLinks"),
+      cut(LLMS_ROUTE, "  const docs = source", "\n\n"),
+      swap(LLMS_ROUTE, "docs, sitePageLinks()", "sitePageLinks()"),
+      drop(LLMS, "docs: { title: string; url: string }[], "),
+      cut(LLMS, `    "## Docs",`, '(doc.url)})`),\n    "",\n'),
+      cut(LLMS_TEST, `[{ title: "Introduction"`, "], "),
+      test(LLMS_TEST, "lists docs as absolute links"),
+      cut(MARKDOWN, `  { description: "documentation"`, "\n"),
+      drop(MARKDOWN_ROUTE, "getLLMText, "),
+      swap(MARKDOWN_ROUTE, ", source }", " }"),
+      cut(MARKDOWN_ROUTE, `  if (slug[0] === "docs") {`, "\n  }\n\n"),
+      cut(STRUCTURED, "export interface DocGraphInput", "  } satisfies Graph;\n};\n\n"),
+      drop(STRUCTURED_TEST, "  buildDocGraph,\n"),
+      cut(STRUCTURED_TEST, `describe("buildDocGraph"`, "\n});\n\n"),
+      cut(MCP, "Use docs_search to find", "as Markdown. "),
+      swap(MCP, "Every other tool", "Every tool"),
+      cut(MCP_ROUTE, "import { McpRegistrar }", "\n"),
+      cut(MCP_ROUTE, "import { docsTools }", "\n"),
+      cut(MCP_ROUTE, "import { toolInterceptors }", "\n"),
+      cut(MCP_ROUTE, "import { getLLMText, source }", "\n"),
+      cut(MCP_ROUTE, "const docs = new McpRegistrar", "\n);\n\n"),
+      drop(MCP_ROUTE, "    await docs.register(server);\n"),
+      cut(MCP_PARITY_TEST, "import { McpRegistrar }", "\n"),
+      cut(MCP_PARITY_TEST, "import { docsTools }", "\n"),
+      cut(MCP_PARITY_TEST, `    docs_get: "`, "\n"),
+      cut(MCP_PARITY_TEST, `    docs_search: "`, "\n"),
+      cut(MCP_PARITY_TEST, "const docs = new McpRegistrar", "\n);\n\n"),
+      drop(MCP_PARITY_TEST, "    await docs.register(server);\n"),
+      swap(MCP_PARITY_TEST, `name.startsWith("docs_") ? name : name.replace`, "name.replace"),
+      ...unless(
+        ["mcp"],
+        drop(AGENTS, ", plus the docs"),
+        drop(PRACTICES_ORPC, ", and the docs tools tagged `mcp.tool`,"),
+        swap(MARKDOWN, "the docs and every API operation", "every API operation"),
+      ),
+    ],
+    mentions:
+      "docs site|docs tools?\\b|docs_(get|search)|content/docs|og/docs|(?<![\\w./-])/docs\\b|fumadocs-ui",
+    paths: [
+      "apps/web/src/app/(docs)",
+      "apps/web/content/docs",
+      "apps/web/src/app/api/search",
+      "apps/web/src/app/og/docs",
+      "apps/web/src/lib/agent/docs-tools.ts",
+      "apps/web/src/lib/agent/mcp-docs.test.ts",
+      "apps/web/src/lib/agent/mcp-docs.ts",
+      "apps/web/src/mdx-components.tsx",
     ],
   },
   extension: {
@@ -460,7 +565,7 @@ export const TARGETS = {
   },
   marketing: {
     edits: [
-      swap("apps/web/next.config.ts", PREFETCHING, PREFETCHING + HOME_REDIRECT),
+      swap(NEXT_CONFIG, PREFETCHING, PREFETCHING + HOME_REDIRECT),
       swap(LEGAL_LAYOUT, SHARED_LAYOUT, PLAIN_LAYOUT),
       cut(FLOWS, `      await page.locator("a[href='/auth/login']")`, "\n"),
       flow("waitlist-join"),
@@ -470,7 +575,7 @@ export const TARGETS = {
       cut(MARKDOWN_TEST, "const pages = ", "}));\n\n"),
       cut(MARKDOWN_TEST, `describe("renderHomeMarkdown"`, "\n});\n\n"),
       swap(MARKDOWN_ROUTE, "renderHomeMarkdown, renderNotFound", "renderNotFound"),
-      drop(MARKDOWN_ROUTE, "sitePageLinks, "),
+      drop(MARKDOWN_ROUTE, ", sitePageLinks"),
       cut(MARKDOWN_ROUTE, "  if (slug.length === 0) {", "\n  }\n\n"),
       swap(
         STRUCTURED,
@@ -520,6 +625,111 @@ export const TARGETS = {
       "apps/web/src/lib/site-pages.test.ts",
       "packages/contract/src/waitlist",
       "packages/service/src/waitlist",
+    ],
+  },
+  mcp: {
+    edits: [
+      cut(AGENTS, "- `/mcp`:", "\n"),
+      swap(AGENTS, "Only signing in, consent and the avatar", "Only signing in and the avatar"),
+      cut(PRACTICES_BETTER_AUTH, "- An MCP client signs a person in", "\n"),
+      cut(PRACTICES_BETTER_AUTH, "- The better-auth plugins that make up MCP sign-in", "\n"),
+      swap(PRACTICES_ORPC, "retries, error logging and MCP tools", "retries and error logging"),
+      swap(
+        PRACTICES_ORPC,
+        "the RPC route, an oRPC client or the /mcp route",
+        "the RPC route or an oRPC client",
+      ),
+      drop(PRACTICES_ORPC, ", not a cookie, which an `/mcp` call lacks"),
+      cut(PRACTICES_ORPC, "- `/mcp` serves the contract's procedures", "\n"),
+      cut(PRACTICES_ORPC, "- A tool that isn't made from the contract", "\n"),
+      ...[
+        "@better-auth/mcp",
+        "@better-auth/oauth-provider",
+        "@modelcontextprotocol/server",
+        "@orpc/mcp",
+      ].map((name) => cut(WEB_PACKAGE, `    "${name}"`, "\n")),
+      cut("packages/service/package.json", `    "@better-auth/cimd"`, "\n"),
+      cut("packages/service/package.json", `    "@better-auth/mcp"`, "\n"),
+      cut(WORKSPACE, "  # The plugins take any 1.7.x core", `"@better-auth/core": 1.7.32\n`),
+      cut(AUTH, "import { cimd }", "\n"),
+      cut(AUTH, "import { fetchClientMetadataResource }", "\n"),
+      cut(AUTH, "import { mcp }", "\n"),
+      drop(AUTH, "  jwt,\n"),
+      cut(AUTH, "/** Who issues an MCP client's access tokens", "/mcp`;\n\n"),
+      cut(AUTH, "    // WARNING: the jwt plugin's /token", `["/token"],\n`),
+      cut(AUTH, "      jwt({", "\n"),
+      cut(AUTH, "      mcp({", "\n      }),\n"),
+      cut(AUTH, "      cimd({", "\n"),
+      cut(AUTH, `        "/.well-known/**"`, "\n"),
+      drop("packages/service/src/auth/as-caller.ts", ", because an\n * /mcp caller has none"),
+      cut("packages/service/src/index.ts", "export { appSession }", "\n\n"),
+      cut("packages/service/src/index.ts", "export type { ORPCContext }", "\n\n"),
+      cut(AUTH_CLIENT, "import { oauthProviderClient }", "\n"),
+      cut(AUTH_CLIENT, " `oauthProviderClient` hands an", "answers it."),
+      drop(AUTH_CLIENT, "    oauthProviderClient(),\n"),
+      swap(AUTH_FORM, "useReducer, useRef }", "useReducer }"),
+      cut(AUTH_FORM, "const consentRedirectSchema", "\n\n"),
+      cut(AUTH_FORM, "  const consentUrl", "\n"),
+      cut(AUTH_FORM, "    if (consentUrl.current", "\n    }\n\n"),
+      swap(AUTH_FORM, "const answer = await authClient", "await authClient"),
+      cut(AUTH_FORM, "              consentUrl.current =", "\n\n"),
+      drop("apps/web/src/app/(auth)/_components/auth-switch.tsx", ", or the app that asked"),
+      cut(ACCOUNT_PAGE, "import { ConnectedApps, ", "\n"),
+      statement(ACCOUNT_PAGE, "const Apps"),
+      cut(ACCOUNT_PAGE, `${SECTION}          title="Connected Apps"`, "\n      </div>\n"),
+      cut(FORMAT, "\nconst dateTimeFormatter", "dateTimeFormatter.format(new Date(value));\n"),
+      cut(MARKDOWN, `  {\n    description: "MCP server`, "  },\n"),
+      cut(OPENAPI, " An MCP client signs in over OAuth", "is a tool."),
+      cut(OPENAPI, `        { description: "The apps that act for the caller`, "\n"),
+      ...unless(PUBLIC_PAGES, drop(PROXY, "mcp$|"), drop(PROXY_TEST, `"/mcp", `)),
+      cut(CONTRACT, "import { connectionContract }", "\n"),
+      cut(CONTRACT, "  connection: ", "\n"),
+      cut(ROOT_ROUTER, "import { connectionRouter }", "\n"),
+      cut(ROOT_ROUTER, "  connection: ", "\n"),
+      cut(WEB_PARITY_TEST, `    "authClient.oauth2.consent"`, `need no consent.",\n`),
+      cut(MOBILE_PARITY_TEST, `    "connection.list"`, "\n"),
+      cut(MOBILE_PARITY_TEST, `    "connection.revoke"`, "\n"),
+      drop(SCHEMA_AUTH, "  jsonb,\n"),
+      cut(
+        SCHEMA_AUTH,
+        "export const jwks",
+        `"oauth_client_assertion", {\n  expiresAt: timestamp("expires_at").notNull(),\n  id: text("id").primaryKey(),\n});\n\n`,
+      ),
+      cut(RELATIONS, "  oauthConsent: {", "\n  },\n"),
+      flow("app-connect"),
+      cut(FLOWS, "import { discoverSignIn, requestSignIn }", "\n"),
+      cut(SMOKE_TEST, "import { mcpConformance }", "\n"),
+      cut(SMOKE_TEST, "import { connectApp", "\n"),
+      statement(SMOKE_TEST, "const compileRoute"),
+      cut(SMOKE_TEST, `  describe("/mcp"`, "\n  });\n\n"),
+    ],
+    mentions: "(?<![-.])\\bmcp\\b|connected apps?|connect an app|apps you connected|auth/consent",
+    paths: [
+      "apps/web/src/app/mcp",
+      "apps/web/src/app/.well-known/[...path]",
+      "apps/web/src/app/(auth)/auth/consent",
+      "apps/web/src/app/(auth)/_components/search-of.test.ts",
+      "apps/web/src/app/(auth)/_components/search-of.ts",
+      "apps/web/src/app/(dashboard)/dashboard/account/_components/connected-apps.tsx",
+      "apps/web/src/lib/agent/contract-tools.test.ts",
+      "apps/web/src/lib/agent/contract-tools.ts",
+      "apps/web/src/lib/agent/docs-tools.ts",
+      "apps/web/src/lib/agent/mcp-arguments.test.ts",
+      "apps/web/src/lib/agent/mcp-arguments.ts",
+      "apps/web/src/lib/agent/mcp-docs.test.ts",
+      "apps/web/src/lib/agent/mcp-docs.ts",
+      "apps/web/src/lib/agent/mcp-guidance.test.ts",
+      "apps/web/src/lib/agent/mcp-guidance.ts",
+      "apps/web/src/lib/agent/mcp-instructions.ts",
+      "apps/web/src/lib/agent/mcp-parity.test.ts",
+      "apps/web/src/lib/agent/mcp-sign-in.test.ts",
+      "apps/web/src/lib/agent/mcp-sign-in.ts",
+      "apps/web/src/lib/agent/tool-interceptors.ts",
+      "apps/web/src/test-support/mcp.test-utils.ts",
+      "packages/contract/src/connection",
+      "packages/service/src/connection",
+      "scripts/mcp-conformance.ts",
+      "scripts/mcp-sign-in.ts",
     ],
   },
   mobile: {
@@ -600,6 +810,10 @@ interface Leftover {
 /** Code that several targets share, removed with the last of them. */
 export const LEFTOVERS: readonly Leftover[] = [
   {
+    edits: [drop(AUTH, "      customRules: {\n      },\n")],
+    of: ["cli", "mcp"],
+  },
+  {
     edits: [
       cut(".gitignore", "# electron-vite and wxt", "\n\n"),
       cut(SURFACES, "import { execFileSync }", "\n"),
@@ -629,8 +843,8 @@ export const LEFTOVERS: readonly Leftover[] = [
       cut(PAGE_METADATA, "/**\n * A marketing page's share card", "\n};\n\n"),
       swap(PAGE_METADATA_TEST, "pageMetadata, sitePageImage", "pageMetadata"),
       test(PAGE_METADATA_TEST, "a marketing page's card lives under /og/pages"),
-      swap("apps/web/src/app/llms.txt/route.ts", "sitePageLinks, source", "source"),
-      swap("apps/web/src/app/llms.txt/route.ts", "docs, sitePageLinks()", "docs"),
+      swap(LLMS_ROUTE, "sitePageLinks, source", "source"),
+      swap(LLMS_ROUTE, "docs, sitePageLinks()", "docs"),
       cut(LLMS, "import type { PageLink }", "\n"),
       drop(LLMS, ", pages: PageLink[]"),
       cut(LLMS, "    ...pages.map(", "\n"),
@@ -651,5 +865,61 @@ export const LEFTOVERS: readonly Leftover[] = [
     ],
     of: ["legal", "marketing"],
     paths: ["apps/web/src/components/site-page-view.tsx", "apps/web/src/app/og/pages"],
+  },
+  {
+    edits: [
+      cut(WEB_PACKAGE, `    "schema-dts"`, "\n"),
+      cut(PRACTICES_NEXTJS, "- JSON-LD is an inline", "\n"),
+      drop(PRACTICES_NEXTJS, " JSON-LD,"),
+    ],
+    of: ["docs-site", "marketing"],
+    paths: [STRUCTURED, STRUCTURED_TEST],
+  },
+  {
+    edits: [
+      cut(AGENTS, "- **Machine-readable surfaces**", "\n"),
+      drop(AGENTS, ", `/llms.txt`"),
+      drop(PRACTICES_NEXTJS, " MDX, Markdown negotiation."),
+      drop(PRACTICES_NEXTJS, " or the Markdown surfaces"),
+      cut(PRACTICES_NEXTJS, "- Markdown is negotiated", "\n"),
+      cut(PRACTICES_NEXTJS, "\n**Known gap:** Next sets `Vary`", "\n"),
+      cut(NEXT_CONFIG, "import { createMDX }", "\n"),
+      cut(NEXT_CONFIG, "const withMDX", "\n\n"),
+      swap(NEXT_CONFIG, "withMDX(config)", "config"),
+      cut(NEXT_CONFIG, "      '</llms.txt>", "\n"),
+      cut(NEXT_CONFIG, "  pageExtensions:", "\n"),
+      ...["@types/mdx", "@types/negotiator", "fumadocs-core", "fumadocs-mdx", "negotiator"].map(
+        (name) => cut(WEB_PACKAGE, `    "${name}"`, "\n"),
+      ),
+      cut("apps/web/src/app/robots.ts", "import { siteConfig }", "\n\n"),
+      cut("apps/web/src/app/robots.ts", "    sitemap:", "\n"),
+      cut(PROXY, "import { negotiateMediaType", "\n\n"),
+      cut(PROXY, "const MARKDOWN_ROUTE_PREFIX", "\n\n"),
+      swap(
+        PROXY,
+        "const redirectSignedOut =",
+        "/** Sends a signed-out dashboard request to login, keeping where it was headed. */\nexport const proxy =",
+      ),
+      cut(PROXY, "const isDashboard", "NextResponse.next(),\n  );\n};\n\n"),
+      cut(PROXY, "/**\n * Dashboard routes always reach", " */\n"),
+      cut(PROXY, "    {\n      has:", "\n    },\n"),
+      swap(PROXY_TEST, "import { config, proxy }", "import { proxy }"),
+      cut(PROXY_TEST, `describe("markdown negotiation"`, "\n});\n\n"),
+      cut(PROXY_TEST, `\ndescribe("matcher"`, "\n});\n"),
+    ],
+    of: ["docs-site", "legal", "marketing"],
+    paths: [
+      SITEMAP,
+      SOURCE,
+      LLMS,
+      LLMS_TEST,
+      MARKDOWN,
+      MARKDOWN_TEST,
+      "apps/web/src/app/api/markdown",
+      "apps/web/src/app/llms.txt",
+      "apps/web/src/app/og",
+      "apps/web/src/lib/agent/accept.test.ts",
+      "apps/web/src/lib/agent/accept.ts",
+    ],
   },
 ];

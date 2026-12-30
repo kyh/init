@@ -7,9 +7,11 @@ const GIVEN = {
   about: "Tracks sourdough starters for home bakers",
   apps: "none",
   billing: "no",
+  docs: "no",
   github: "none",
   legal: "no",
   marketing: "no",
+  mcp: "no",
   name: "acme",
   tenancy: "multi",
 };
@@ -56,18 +58,29 @@ describe(unwanted.name, () => {
       "cli",
       "billing",
       "marketing",
+      "mcp",
       "legal",
       "docs",
+      "docs-site",
     ]);
+  });
+
+  it("keeps the docs site without init's pages", () => {
+    const { docs: _docs, ...rest } = GIVEN;
+    const removed = unwanted(answersFrom({ ...rest, docs: "yes" }));
+
+    assert.ok(removed.includes("docs"));
+    assert.ok(!removed.includes("docs-site"));
   });
 
   it("removes nothing that was kept", () => {
     const all = {
       apps: "mobile, desktop,extension,cli",
       billing: "y",
-      docs: "yes",
+      docs: "init",
       legal: "yes",
       marketing: "yes",
+      mcp: "yes",
     };
 
     assert.deepEqual(unwanted(answersFrom({ ...GIVEN, ...all })), []);

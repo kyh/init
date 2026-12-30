@@ -9,7 +9,15 @@ import { pruneCatalog, trimRepo } from "./trim-repo.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 
-const read = (file: string) => readFileSync(path.join(ROOT, file), "utf-8");
+const texts = new Map<string, string>();
+
+const read = (file: string) => {
+  const text = texts.get(file) ?? readFileSync(path.join(ROOT, file), "utf-8");
+
+  texts.set(file, text);
+
+  return text;
+};
 
 const readWithoutCliOrMarketing = (file: string) => {
   assert.ok(!file.startsWith("apps/cli/") && !file.includes("(marketing)"), `${file} is gone`);
@@ -23,10 +31,12 @@ const NAMES: readonly TargetName[] = [
   "cli",
   "desktop",
   "docs",
+  "docs-site",
   "extension",
   "init",
   "legal",
   "marketing",
+  "mcp",
   "mobile",
 ];
 

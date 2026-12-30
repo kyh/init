@@ -93,9 +93,11 @@ const rename = (answers: Answers) => {
 
   writeFileSync(at("README.md"), readmeOf(answers));
 
-  if (!existsSync(at("apps/web/content/docs/overview"))) {
+  const docs = "apps/web/content/docs";
+
+  if (existsSync(at(docs)) && !existsSync(at(`${docs}/overview`))) {
     writeFileSync(
-      at("apps/web/content/docs/index.mdx"),
+      at(`${docs}/index.mdx`),
       docsHomeOf(answers, new Date().toISOString().slice(0, 10)),
     );
   }
