@@ -8,14 +8,14 @@ import { useOrganization } from "#/app/(dashboard)/dashboard/[slug]/_components/
 /** Whose rows this page works on: goes into the input of every scoped procedure. */
 export const useScope = () => ({ organizationId: useOrganizationId() });
 
-// if: billing
+export type Scope = ReturnType<typeof useScope>;
+
 /** Whether the signed-in user may do this here. The server checks again. */
 export const useCan = (permissions: Parameters<typeof hasPermission>[1]) => {
   const { data } = useOrganization();
 
   return hasPermission(data.currentUserMember.role, permissions);
 };
-// end: billing
 
 /** Where the dashboard's pages live, or undefined until that is known. */
 export const useDashboardUrl = () => {

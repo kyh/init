@@ -1,4 +1,6 @@
-const OWN: Record<string, never> = {};
+export type Scope = Record<string, never>;
+
+const OWN: Scope = {};
 
 /** Whose rows this page works on: goes into the input of every scoped procedure. */
 export const useScope = () => OWN;

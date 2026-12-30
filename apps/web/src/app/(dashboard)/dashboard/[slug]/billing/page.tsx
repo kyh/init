@@ -4,10 +4,10 @@ import { Skeleton } from "@repo/ui/components/skeleton";
 import { PageHeader, SectionHeader } from "#/components/header.tsx";
 import { orpc, prefetch } from "#/orpc/server.tsx";
 import { ScopePage } from "../_components/scope-page.tsx";
-import type { useScope } from "../_components/use-scope.ts";
+import type { Scope } from "../_components/use-scope.ts";
 import { BillingHistory, BillingPlan, BillingPlanSkeleton } from "./_components/billing-plan.tsx";
 
-const prefetchPlan = (scope: ReturnType<typeof useScope>) => {
+const prefetchPlan = (scope: Scope) => {
   prefetch(orpc.organization.get.queryOptions({ input: scope })); // if: organizations
   prefetch(orpc.billing.get.queryOptions({ input: scope }));
 };

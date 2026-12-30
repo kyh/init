@@ -1,14 +1,16 @@
 import { existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 
+import { consola } from "consola";
+
 import { recordLines } from "./answers.ts";
 import type { Answers } from "./answers.ts";
 import { FEATURE_NAMES } from "./features.ts";
 import { render, writeProject } from "./render.ts";
-import { ask, output, ROOT, run } from "./shell.ts";
+import { ask, githubLogin, output, run } from "./shell.ts";
 
 const githubProblem = (repo: string) => {
-  if (output("gh", ["api", "user", "--jq", ".login"]) === undefined) {
+  if (githubLogin() === undefined) {
     return "--github: gh isn't installed, or isn't signed in. Run gh auth login, or answer none";
   }
 
@@ -77,7 +79,7 @@ const typed = ({ args, command }: Step) => [command, ...args].map(quoted).join("
 export const planOf = (answers: Answers, folder: string) => ({
   about: answers.about,
   features: answers.features,
-  files: [...render(ROOT, answers.features, answers).keys()].toSorted(),
+  files: [...render(answers).keys()].toSorted(),
   folder,
   leftOut: FEATURE_NAMES.filter((name) => !answers.features.includes(name)),
   name: answers.name,
@@ -102,7 +104,7 @@ const makeFolder = (answers: Answers, folder: string) => {
 
   try {
     mkdirSync(draft);
-    writeProject(ROOT, draft, render(ROOT, answers.features, answers));
+    writeProject(draft, render(answers));
     run("pnpm", ["install", "--lockfile-only", "--no-frozen-lockfile"], { cwd: draft });
     ask("git", ["init", "--quiet", "--initial-branch=main"], { cwd: draft });
     ask("git", ["add", "--all"], { cwd: draft });
@@ -131,29 +133,32 @@ const makeFolder = (answers: Answers, folder: string) => {
  * first commit or not at all: a draft beside it takes the name once that worked.
  */
 export const create = (answers: Answers, folder: string) => {
-  console.log(`\n▸ Write ${folder}`);
+  consola.start(`Write ${folder}`);
   makeFolder(answers, folder);
 
   const steps = stepsFor(answers);
 
   for (const [index, step] of steps.entries()) {
-    console.log(`\n▸ ${step.what}`);
+    consola.start(step.what);
 
     try {
       run(step.command, step.args, { cwd: folder });
     } catch {
       const left = steps.slice(index).map(typed);
 
-      console.error(
-        `\n✗ ${step.what}: see above. The project is there, so fix that, then run what is left:\n`,
+      consola.error(
+        [
+          `${step.what}: see above. The project is there, so fix that, then run what is left:`,
+          `cd ${quoted(folder)}`,
+          ...left,
+        ].join("\n  "),
       );
-      console.error([`cd ${quoted(folder)}`, ...left].map((line) => `  ${line}`).join("\n"));
 
       return false;
     }
   }
 
-  console.log(`\n✓ ${answers.name} is ready in ${folder}`);
+  consola.success(`${answers.name} is ready in ${folder}`);
 
   return true;
 };

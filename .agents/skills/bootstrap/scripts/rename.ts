@@ -7,14 +7,6 @@ const APP_LINES: Partial<Record<FeatureName, string>> = {
   mobile: "- `apps/mobile`: an Expo app for iOS and Android (`pnpm dev:mobile`)",
 };
 
-const PLATFORMS: Partial<Record<FeatureName, string>> = {
-  desktop: "desktop (Electron)",
-  extension: "extension (WXT)",
-  mobile: "mobile (Expo)",
-};
-
-const ALL_PLATFORMS = "web (Next.js), mobile (Expo), extension (WXT), and desktop (Electron)";
-
 /** What a project is called and made of, as far as its text says so. */
 export interface Identity {
   readonly about: string;
@@ -37,16 +29,12 @@ const quoted = (text: string) => JSON.stringify(text);
 
 const STARTER = " is an agent-first, multi-platform TypeScript starter: one typed stack";
 
-const platformsOf = (features: Identity["features"]) =>
-  ["web (Next.js)", ...features.flatMap((feature) => PLATFORMS[feature] ?? [])].join(", ");
-
-const replacementsFor = ({ about, features, github, name }: Identity) => {
+const replacementsFor = ({ about, github, name }: Identity) => {
   const title = titleOf(name);
   const bundle = `com.${name.replaceAll("-", "")}`;
 
   return [
     [STARTER, `: ${about.replace(/\.$/u, "")}. One typed stack`],
-    [ALL_PLATFORMS, platformsOf(features)],
     [`"An AI native starter kit to build, launch, and scale your next project."`, quoted(about)],
     [/"Chrome extension for Init - [^"]+"/gu, quoted(about)],
     ["Init - AI Starter Kit", title],

@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { PageHeader } from "#/components/header.tsx";
 import { orpc, prefetch } from "#/orpc/server.tsx";
 import { ScopePage } from "../_components/scope-page.tsx";
-import type { useScope } from "../_components/use-scope.ts";
+import type { Scope } from "../_components/use-scope.ts";
 import { TodoList, TodoListSkeleton } from "./_components/todo-list.tsx";
 
-const prefetchTodos = (scope: ReturnType<typeof useScope>) => {
+const prefetchTodos = (scope: Scope) => {
   prefetch(orpc.todo.list.queryOptions({ input: scope }));
 };
 

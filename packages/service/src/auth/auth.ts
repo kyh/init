@@ -141,16 +141,16 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
 });
 
 // if: billing
-const organizationCustomerSchema = z.object({ customerType: z.literal("organization") }); // if: organizations
-
-const stripeCustomerSchema = z.object({ stripeCustomerId: z.string() }); // if: organizations
-
 interface Billing {
   proPriceId: string;
   stripeClient: Stripe;
 }
 
 // if: organizations
+const organizationCustomerSchema = z.object({ customerType: z.literal("organization") });
+
+const stripeCustomerSchema = z.object({ stripeCustomerId: z.string() });
+
 const closeCheckouts =
   (stripeClient: Stripe) =>
   async ({ organization: deleting }: { organization: { id: string } }) => {
@@ -159,9 +159,7 @@ const closeCheckouts =
     }
   };
 // end: organizations
-// end: billing
 
-// if: billing
 /** The app's better-auth, billing through the Stripe it is given. Everything but a test wants `getAuth`. */
 export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
   // else: const createAuth = () =>
@@ -206,8 +204,8 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
       }),
       callerSession(), // if: billing or organizations
       expo(), // if: mobile
-      bearer(), // if: cli
       // if: cli
+      bearer(),
       deviceAuthorization({
         expiresIn: "10m",
         interval: "5s",

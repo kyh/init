@@ -1,228 +1,239 @@
-import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { parseArgs } from "node:util";
+
+import { defineCommand, runMain } from "citty";
+import type { ArgsDef } from "citty";
 
 import { addFeatures } from "./add.ts";
 import { answersFrom, namesIn, recordedSchema } from "./answers.ts";
-import type { Answers } from "./answers.ts";
+import type { Answers, Given } from "./answers.ts";
 import { openAgent } from "./coding-agent.ts";
+import { attempt, refusal, showUsage, strays } from "./command-line.ts";
 import { startedByAgent } from "./env.ts";
 import { FEATURE_NAMES, FEATURES } from "./features.ts";
 import { interview, isSure } from "./interview.ts";
 import { create, planOf, planText, problemsHere } from "./project.ts";
 import { render, writeProject } from "./render.ts";
-import { ROOT } from "./shell.ts";
-
-const USAGE = `Make a project from init, with the features you pick:
-
-  pnpm bootstrap features [--json]     List the features
-  pnpm bootstrap plan <name> <flags>   Say what create would make, and make nothing. --json lists every file
-  pnpm bootstrap create <name> <flags> Make it: files, first commit, packages, database, checks, repository
-  pnpm bootstrap add <features> --project <folder>
-                                       Add features to a project that create made
-  pnpm bootstrap                       In a terminal: ask, create, then open your coding agent
-
-Flags for plan and create. Nothing is asked: what is missing or wrong is listed, all at once.
-
-  --about "<sentence>"    What it does, and for whom
-  --with <features>       ${FEATURE_NAMES.join(",")}
-                          or all, or all,-mobile,-desktop, or none
-  --github <owner/name>   The repository to create, or none
-  --visibility public     The repository is private otherwise
-  --folder <path>         Where it goes, ../<name> otherwise
-
-Work on init itself:
-
-  pnpm bootstrap --yes                 Set up this checkout: .env, database, schema, seed`;
+import { ROOT, run } from "./shell.ts";
 
 const isPerson = process.stdin.isTTY && process.stdout.isTTY && !startedByAgent();
 
-const text = { type: "string" } as const;
+const NOTHING_MADE = "Nothing was made. Fix these:";
 
-const fail = (heading: string, problems: readonly string[]) => {
-  console.error([heading, ...problems.map((problem) => `  - ${problem}`)].join("\n"));
+const JSON_FLAG = { description: "Print JSON", type: "boolean" } as const;
 
-  return 1;
-};
+const FEATURES_FLAGS = { json: JSON_FLAG } satisfies ArgsDef;
 
-const listFeatures = (args: string[]) => {
-  const { json } = parseArgs({ args, options: { json: { type: "boolean" } } }).values;
+const features = defineCommand({
+  args: FEATURES_FLAGS,
+  meta: { description: "List the features a project can have", name: "features" },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const problems = strays(args, FEATURES_FLAGS);
 
-  const features = FEATURE_NAMES.map((name) => {
-    const { adds, needs = [], suggest } = FEATURES[name];
+      if (problems.length > 0) {
+        throw refusal("Fix these:", problems);
+      }
 
-    return { adds, name, needs, suggest };
-  });
+      const listed = FEATURE_NAMES.map((name) => {
+        const { adds, needs = [], suggest } = FEATURES[name];
 
-  console.log(
-    json === true
-      ? JSON.stringify(features, null, 2)
-      : features
-          .map(({ adds, name, needs, suggest }) => {
-            const need = needs.length === 0 ? "" : ` Needs ${needs.join(" and ")}.`;
+        return { adds, name, needs, suggest };
+      });
 
-            return `${name}\n  Adds ${adds}.${need}\n  Suggest it ${suggest}.`;
-          })
-          .join("\n"),
-  );
+      console.log(
+        args.json === true
+          ? JSON.stringify(listed, null, 2)
+          : listed
+              .map(({ adds, name, needs, suggest }) => {
+                const need = needs.length === 0 ? "" : ` Needs ${needs.join(" and ")}.`;
 
-  return 0;
+                return `${name}\n  Adds ${adds}.${need}\n  Suggest it ${suggest}.`;
+              })
+              .join("\n"),
+      );
+    });
+  },
+});
+
+const PROJECT_FLAGS = {
+  name: {
+    description: "What it's called, as in my-app. Needed",
+    required: false,
+    type: "positional",
+  },
+  about: {
+    description: "What it does, and for whom. Needed",
+    type: "string",
+    valueHint: "sentence",
+  },
+  with: {
+    description: `Its features: ${FEATURE_NAMES.join(",")}, or all, or all,-mobile,-desktop, or none. Needed`,
+    type: "string",
+    valueHint: "features",
+  },
+  github: {
+    description: "The repository to create, or none. Needed",
+    type: "string",
+    valueHint: "owner/name",
+  },
+  visibility: {
+    description: "public, or private, which it is otherwise",
+    type: "string",
+    valueHint: "public",
+  },
+  folder: {
+    description: "Where it goes, ../<name> otherwise",
+    type: "string",
+    valueHint: "path",
+  },
+} satisfies ArgsDef;
+
+const readAnswers = (given: Given, alsoWrong: readonly string[] = []) => {
+  const { answers, problems } = answersFrom(given);
+
+  if (answers === undefined || alsoWrong.length > 0) {
+    throw refusal(NOTHING_MADE, [...alsoWrong, ...problems]);
+  }
+
+  return answers;
 };
 
 const folderFor = ({ name }: Answers, folder?: string) =>
   folder === undefined ? path.resolve(ROOT, "..", name) : path.resolve(folder);
 
-const planOrCreate = (command: "create" | "plan", args: string[]) => {
-  const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    args,
-    options: {
-      about: text,
-      folder: text,
-      github: text,
-      json: { type: "boolean" },
-      visibility: text,
-      with: text,
-    },
-  });
+const PLAN_FLAGS = { ...PROJECT_FLAGS, json: JSON_FLAG } satisfies ArgsDef;
 
-  const { folder: asked, json, ...given } = values;
-  const [name, ...extra] = positionals;
-  const { answers, problems } = answersFrom({ ...given, name });
+const plan = defineCommand({
+  args: PLAN_FLAGS,
+  meta: {
+    description: "Say what create would make, and make nothing. --json lists every file",
+    name: "plan",
+  },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const answers = readAnswers(args, strays(args, PLAN_FLAGS));
+      const folder = folderFor(answers, args.folder);
+      const here = problemsHere(answers, folder);
+      const planned = { ...planOf(answers, folder), problems: here };
 
-  if (answers === undefined || extra.length > 0) {
-    return fail("Nothing was made. Fix these:", [
-      ...problems,
-      ...extra.map((word) => `${word}: put quotes around a sentence, and commas between features`),
-    ]);
-  }
+      console.log(args.json === true ? JSON.stringify(planned, null, 2) : planText(planned));
 
-  const folder = folderFor(answers, asked);
+      if (here.length > 0) {
+        throw refusal("Fix these before create:", here);
+      }
+    });
+  },
+});
+
+const make = (answers: Answers, folder: string) => {
   const here = problemsHere(answers, folder);
 
-  if (command === "plan") {
-    const plan = { ...planOf(answers, folder), problems: here };
-
-    console.log(json === true ? JSON.stringify(plan, null, 2) : planText(plan));
-
-    return here.length === 0 ? 0 : fail("Fix these before create:", here);
-  }
-
   if (here.length > 0) {
-    return fail("Nothing was made. Fix these:", here);
+    throw refusal(NOTHING_MADE, here);
   }
 
-  return create(answers, folder) ? 0 : 1;
+  return create(answers, folder);
 };
 
-const add = (args: string[]) => {
-  const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    args,
-    options: { project: text },
-  });
+const createProject = defineCommand({
+  args: PROJECT_FLAGS,
+  meta: {
+    description: "Make it: files, first commit, packages, database, checks, repository",
+    name: "create",
+  },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const answers = readAnswers(args, strays(args, PROJECT_FLAGS));
 
-  const names = namesIn(positionals.join(","));
+      if (!make(answers, folderFor(answers, args.folder))) {
+        process.exitCode = 1;
+      }
+    });
+  },
+});
 
-  if (values.project === undefined || names.length === 0) {
-    return fail("Nothing was changed. Say both:", [
-      "which features: pnpm bootstrap add billing,mcp --project ../my-app",
-      "which project: the folder that create made",
-    ]);
-  }
+const ADD_FLAGS = {
+  features: { description: "Which, as in billing,mcp", required: true, type: "positional" },
+  project: {
+    description: "The folder that create made",
+    required: true,
+    type: "string",
+    valueHint: "folder",
+  },
+} satisfies ArgsDef;
 
-  return addFeatures(path.resolve(values.project), names) ? 0 : 1;
-};
+const add = defineCommand({
+  args: ADD_FLAGS,
+  meta: { description: "Add features to a project that create made", name: "add" },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const problems = strays(args, ADD_FLAGS);
 
-const renderOnly = (args: string[]) => {
-  const { answers: request = "{}", out = "" } = parseArgs({
-    args,
-    options: { answers: text, out: text },
-  }).values;
+      if (problems.length > 0) {
+        throw refusal("Nothing was changed. Fix these:", problems);
+      }
 
-  const { features, github = "none", ...rest } = recordedSchema.parse(JSON.parse(request));
-  const { answers, problems } = answersFrom({ ...rest, github, with: features.join(",") });
+      if (!addFeatures(path.resolve(args.project), namesIn(args.features))) {
+        process.exitCode = 1;
+      }
+    });
+  },
+});
 
-  if (answers === undefined) {
-    return fail("This init can't make that:", problems);
-  }
+const renderOnly = defineCommand({
+  args: {
+    answers: { required: true, type: "string" },
+    out: { required: true, type: "string" },
+  },
+  meta: { description: "Write a project's files, for add", hidden: true, name: "render" },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const recorded = recordedSchema.parse(JSON.parse(args.answers));
+      const { features: names, github = "none", ...rest } = recorded;
+      const answers = readAnswers({ ...rest, github, with: names.join(",") });
 
-  mkdirSync(out, { recursive: true });
-  writeProject(ROOT, out, render(ROOT, answers.features, answers));
+      mkdirSync(args.out, { recursive: true });
+      writeProject(args.out, render(answers));
+    });
+  },
+});
 
-  return 0;
-};
+const main = defineCommand({
+  args: {
+    yes: {
+      description: "Work on init itself: set up this checkout's .env, database, schema and seed",
+      type: "boolean",
+    },
+  },
+  meta: {
+    description:
+      "Make a project from init, with the features you pick. Without a command, in a terminal, it asks, creates, then opens your coding agent",
+    name: "pnpm bootstrap",
+  },
+  subCommands: { features, plan, create: createProject, add, render: renderOnly },
+});
 
 const interviewAndCreate = async () => {
-  const answers = await interview();
+  const answers = readAnswers(await interview());
   const folder = folderFor(answers);
-  const here = problemsHere(answers, folder);
-
-  if (here.length > 0) {
-    return fail("Nothing was made. Fix these:", here);
-  }
 
   console.log(planText(planOf(answers, folder)));
 
   if (!(await isSure())) {
-    return 1;
+    process.exitCode = 1;
+
+    return;
   }
 
-  create(answers, folder);
-
-  return openAgent(folder);
+  make(answers, folder);
+  process.exitCode = openAgent(folder);
 };
 
-const provision = () =>
-  spawnSync(process.execPath, [path.join(ROOT, "scripts/bootstrap.ts"), "--yes"], {
-    stdio: "inherit",
-  }).status ?? 1;
+const provision = () => {
+  const script = path.join(ROOT, "scripts/bootstrap.ts");
 
-const main = async ([command, ...args]: string[]) => {
-  switch (command) {
-    case "features": {
-      return listFeatures(args);
-    }
-
-    case "create":
-    case "plan": {
-      return planOrCreate(command, args);
-    }
-
-    case "add": {
-      return add(args);
-    }
-
-    case "render": {
-      return renderOnly(args);
-    }
-
-    case "--yes": {
-      return provision();
-    }
-
-    case undefined: {
-      if (isPerson) {
-        return await interviewAndCreate();
-      }
-
-      console.log(USAGE);
-
-      return 2;
-    }
-
-    case "help":
-    case "--help": {
-      console.log(USAGE);
-
-      return 0;
-    }
-
-    default: {
-      return fail(`There is no ${command}.\n\n${USAGE}`, []);
-    }
-  }
+  run(process.execPath, [script, "--yes"]);
 };
 
 const stopAfterCleanup = () => {
@@ -231,9 +242,15 @@ const stopAfterCleanup = () => {
 
 process.once("SIGINT", stopAfterCleanup);
 
-try {
-  process.exitCode = await main(process.argv.slice(2));
-} catch (error) {
-  console.error(`\n✗ ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
+const [first] = process.argv.slice(2);
+
+if (first === "--yes") {
+  await attempt(provision);
+} else if (first !== undefined) {
+  await runMain(main, { showUsage });
+} else if (isPerson) {
+  await attempt(interviewAndCreate);
+} else {
+  await showUsage(main);
+  process.exitCode = 2;
 }

@@ -156,7 +156,7 @@ const DEFINED = {
   },
   organizations: {
     adds: "shared data: people work in organizations, with roles and invitations. Without it, each person has their own data",
-    moves: { "<dashboard>": "/dashboard", "dashboard/[slug]": "dashboard" },
+    moves: { "dashboard/[slug]": "dashboard" },
     owns: [
       `${DASHBOARD}/_components`,
       `${DASHBOARD}/members`,
@@ -268,7 +268,8 @@ export const JSON_RULES: readonly JsonRule[] = [
     "package.json",
     "init",
     ["scripts", "teardown"],
-    ["devDependencies", "@inquirer/prompts"],
+    ["devDependencies", "citty"],
+    ["devDependencies", "consola"],
   ),
   ...rules("tsconfig.json", "init", ["include", ".agents/skills/bootstrap/scripts/**/*.ts"]),
   ...rules("knip.json", "init", ["workspaces", "."], ["ignoreFiles"]),

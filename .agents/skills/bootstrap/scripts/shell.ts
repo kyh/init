@@ -11,23 +11,12 @@ interface Where {
 const nameOf = (command: string, [first]: readonly string[]) =>
   first === undefined ? command : `${command} ${first}`;
 
-/** A command's trimmed output, or undefined when it fails or isn't installed. */
-export const output = (command: string, args: readonly string[], { cwd = ROOT }: Where = {}) => {
-  const { status, stdout } = spawnSync(command, args, {
-    cwd,
-    encoding: "utf-8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
-
-  return status === 0 ? stdout.trim() : undefined;
-};
+const capture = (command: string, args: readonly string[], { cwd = ROOT }: Where = {}) =>
+  spawnSync(command, args, { cwd, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
 
 /** Runs a command, showing its output. Throws when it fails. */
 export const run = (command: string, args: readonly string[], { cwd = ROOT }: Where = {}) => {
-  const { error, status } = spawnSync(command, args, {
-    cwd,
-    stdio: "inherit",
-  });
+  const { error, status } = spawnSync(command, args, { cwd, stdio: "inherit" });
 
   if (status !== 0) {
     throw new Error(`${nameOf(command, args)} failed`, { cause: error });
@@ -35,16 +24,22 @@ export const run = (command: string, args: readonly string[], { cwd = ROOT }: Wh
 };
 
 /** Runs a command and returns its trimmed output. Throws, with what it said, when it fails. */
-export const ask = (command: string, args: readonly string[], { cwd = ROOT }: Where = {}) => {
-  const { status, stderr, stdout } = spawnSync(command, args, {
-    cwd,
-    encoding: "utf-8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
+export const ask = (command: string, args: readonly string[], where?: Where) => {
+  const { error, status, stderr, stdout } = capture(command, args, where);
 
   if (status !== 0) {
-    throw new Error(`${nameOf(command, args)} failed:\n${stderr}${stdout}`);
+    throw new Error(`${nameOf(command, args)} failed:\n${stderr}${stdout}`, { cause: error });
   }
 
   return stdout.trim();
 };
+
+/** A command's trimmed output, or undefined when it fails or isn't installed. */
+export const output = (command: string, args: readonly string[], where?: Where) => {
+  const { status, stdout } = capture(command, args, where);
+
+  return status === 0 ? stdout.trim() : undefined;
+};
+
+/** Who gh is signed in as, or undefined when it isn't, or isn't installed. */
+export const githubLogin = () => output("gh", ["api", "user", "--jq", ".login"]);

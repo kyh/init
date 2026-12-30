@@ -1,9 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
-  existsSync,
   lstatSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   readlinkSync,
   rmSync,
@@ -17,11 +15,11 @@ import { z } from "zod";
 
 import { FEATURE_NAMES, FEATURES, isFeature, JSON_RULES, SHARED } from "./features.ts";
 import type { FeatureName } from "./features.ts";
-import { applyMarks } from "./marks.ts";
+import { applyMarks, isTrue } from "./marks.ts";
 import type { IsOn } from "./marks.ts";
 import { docsHomeOf, readmeOf, renamed } from "./rename.ts";
 import type { Identity } from "./rename.ts";
-import { ask } from "./shell.ts";
+import { ask, ROOT } from "./shell.ts";
 
 const WITHOUT = ".agents/skills/bootstrap/without";
 
@@ -45,8 +43,6 @@ const asked = (features: readonly FeatureName[]) => {
 
   return isOn;
 };
-
-const holds = (when: string, isOn: IsOn) => applyMarks("x.ts", `x // if: ${when}`, isOn) === "x";
 
 const jsonSchema = z.record(z.string(), z.json());
 
@@ -87,7 +83,7 @@ const withoutKey = (
 };
 
 const applyJsonRules = (file: string, text: string, isOn: IsOn) => {
-  const cuts = JSON_RULES.filter((rule) => rule.file === file && !holds(rule.when, isOn));
+  const cuts = JSON_RULES.filter((rule) => rule.file === file && !isTrue(rule.when, isOn));
 
   if (cuts.length === 0) {
     return text;
@@ -121,35 +117,28 @@ const pruneCatalog = (workspace: string, manifests: readonly string[]) => {
   return workspace.slice(0, start) + kept.join("\n") + workspace.slice(end);
 };
 
-const filesIn = (folder: string) =>
-  existsSync(folder)
-    ? readdirSync(folder, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile())
-        .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
-    : [];
-
-const trackedFiles = (root: string) => {
+const trackedFiles = () => {
   const args = ["ls-files", "--cached", "--others", "--exclude-standard", "-z"];
 
-  return ask("git", args, { cwd: root })
+  return ask("git", args)
     .split("\0")
     .filter(
       (file) =>
-        file !== "" && lstatSync(path.join(root, file), { throwIfNoEntry: false }) !== undefined,
+        file !== "" && lstatSync(path.join(ROOT, file), { throwIfNoEntry: false }) !== undefined,
     );
 };
 
 /**
- * The project that `features` and `identity` make of the init in `root`, in memory: before the
+ * The project that `identity` and its features make of this init, in memory: before the
  * formatter, and with init's lockfile. Throws when a mark or a rule no longer fits the code.
  */
-export const render = (root: string, features: readonly FeatureName[], identity: Identity) => {
-  const isOn = asked(features);
+export const render = (identity: Identity) => {
+  const isOn = asked(identity.features);
   const off = FEATURE_NAMES.filter((name) => !isOn(name));
 
   const gone = [
     ...off.flatMap((name) => FEATURES[name].owns),
-    ...SHARED.filter(({ when }) => !holds(when, isOn)).flatMap(({ paths }) => paths),
+    ...SHARED.filter(({ when }) => !isTrue(when, isOn)).flatMap(({ paths }) => paths),
   ];
 
   const moves = off.flatMap((name) => Object.entries(FEATURES[name].moves ?? {}));
@@ -164,19 +153,22 @@ export const render = (root: string, features: readonly FeatureName[], identity:
     return result;
   };
 
+  const tracked = trackedFiles();
+
   const sources = new Map(
-    trackedFiles(root)
-      .filter((file) => !isInside(file, gone))
-      .map((file) => [file, path.join(root, file)]),
+    tracked.filter((file) => !isInside(file, gone)).map((file) => [file, path.join(ROOT, file)]),
   );
 
   for (const name of off) {
+    const variants = `${WITHOUT}/${name}/`;
     const others = gone.filter((owned) => !FEATURES[name].owns.includes(owned));
 
-    for (const file of filesIn(path.join(root, WITHOUT, name)).filter(
-      (variant) => !isInside(variant, others),
-    )) {
-      sources.set(file, path.join(root, WITHOUT, name, file));
+    for (const source of tracked.filter((file) => file.startsWith(variants))) {
+      const file = source.slice(variants.length);
+
+      if (!isInside(file, others)) {
+        sources.set(file, path.join(ROOT, source));
+      }
     }
   }
 
@@ -246,8 +238,8 @@ const SPACING = {
   rules: { "anti-slop/require-readable-spacing": "error" },
 };
 
-const tool = (root: string, name: string, args: readonly string[], cwd: string) => {
-  const { status, stderr, stdout } = spawnSync(path.join(root, "node_modules/.bin", name), args, {
+const tool = (name: string, args: readonly string[], cwd: string) => {
+  const { status, stderr, stdout } = spawnSync(path.join(ROOT, "node_modules/.bin", name), args, {
     cwd,
     encoding: "utf-8",
   });
@@ -255,41 +247,32 @@ const tool = (root: string, name: string, args: readonly string[], cwd: string) 
   return { said: `${stdout}${stderr}`, status };
 };
 
-const fixUntilStable = (root: string, folder: string, fix: string, before = "") => {
-  const { said } = tool(root, "oxlint", ["--config", LINT_CONFIG, fix], folder);
+// WARNING: the default format ends with how long it took, so two runs would rarely say the same.
+const LINT_ARGS = ["--config", LINT_CONFIG, "--format=unix"];
 
-  if (said !== before) {
-    fixUntilStable(root, folder, fix, said);
+const fixUntilStable = (folder: string, fix: string, before = "") => {
+  const { said, status } = tool("oxlint", [...LINT_ARGS, fix], folder);
+
+  if (status !== 0 && said !== before) {
+    fixUntilStable(folder, fix, said);
   }
 };
 
-const lintFix = (
-  root: string,
-  folder: string,
-  config: typeof SPACING | typeof UNUSED_IMPORTS,
-  fix: string,
-) => {
+const lintFix = (folder: string, config: typeof SPACING | typeof UNUSED_IMPORTS, fix: string) => {
   const file = path.join(folder, LINT_CONFIG);
 
   writeFileSync(file, JSON.stringify(config));
-  fixUntilStable(root, folder, fix);
+  fixUntilStable(folder, fix);
   rmSync(file);
-};
-
-const format = (root: string, folder: string) => {
-  const { said, status } = tool(root, "oxfmt", ["--write"], folder);
-
-  if (status !== 0) {
-    throw new Error(`The formatter stopped:\n${said}`);
-  }
 };
 
 /**
  * Writes `files` to `folder`, drops the imports that nothing uses any more, and formats the rest.
- * The linter fixes one import of a statement at a time, so it runs until nothing changes. A longer
- * or shorter name wraps other lines, and the linter wants a blank line after a wrapped one.
+ * The linter fixes one import of a statement at a time, so it runs until it is happy or stuck. It
+ * comes back after the formatter: a longer or shorter name wraps other lines, and it wants a blank
+ * line after a wrapped one.
  */
-export const writeProject = (root: string, folder: string, files: Files) => {
+export const writeProject = (folder: string, files: Files) => {
   for (const [file, entry] of files) {
     const target = path.join(folder, file);
 
@@ -302,8 +285,13 @@ export const writeProject = (root: string, folder: string, files: Files) => {
     }
   }
 
-  lintFix(root, folder, UNUSED_IMPORTS, "--fix-suggestions");
-  format(root, folder);
-  lintFix(root, folder, SPACING, "--fix");
-  format(root, folder);
+  lintFix(folder, UNUSED_IMPORTS, "--fix-suggestions");
+
+  const { said, status } = tool("oxfmt", ["--write"], folder);
+
+  if (status !== 0) {
+    throw new Error(`The formatter stopped:\n${said}`);
+  }
+
+  lintFix(folder, SPACING, "--fix");
 };

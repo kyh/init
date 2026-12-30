@@ -5,7 +5,7 @@ description: Makes a new project from init with only the features it needs, up t
 
 # Make a project from init
 
-A script does what is the same every time, and you do what takes judgment. `pnpm bootstrap create` writes a new folder, the **project**, with the features the user picked and their name on it. It commits that, installs, sets up the database, runs `pnpm verify` and creates the GitHub repository. You then make it theirs: copy, whatever failed, and the cloud. The project keeps nothing of init but its code. Finish each step before the next. Commands and flags live in `pnpm bootstrap --help`, `package.json`, `AGENTS.md` and the linked docs: read them there.
+A script does what is the same every time, and you do what takes judgment. `pnpm bootstrap create` writes a new folder, the **project**, with the features the user picked and their name on it. It commits that, installs, sets up the database, runs `pnpm verify` and creates the GitHub repository. You then make it theirs: copy, whatever failed, and the cloud. The project keeps nothing of init but its code. Finish each step before the next. Commands and flags live in `pnpm bootstrap --help` and `pnpm bootstrap create --help`, `package.json`, `AGENTS.md` and the linked docs: read them there.
 
 - **Adding a feature to a project made before?** Go to [Add a feature later](#add-a-feature-later).
 - **Changing init itself?** [references/features.md](references/features.md) says how to keep a feature optional.

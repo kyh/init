@@ -1,10 +1,12 @@
-import { existsSync, mkdtempSync, renameSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { consola } from "consola";
+
 import { recordIn, recordLines } from "./answers.ts";
 import type { ProjectRecord } from "./answers.ts";
-import { ask, output, ROOT, run } from "./shell.ts";
+import { ask, output, run } from "./shell.ts";
 
 const INIT_URL = "https://github.com/kyh/init";
 
@@ -24,7 +26,9 @@ const checkOut = (commit: string, folder: string) => {
   }
 
   ask("git", ["worktree", "add", "--quiet", "--detach", folder, commit]);
-  symlinkSync(path.join(ROOT, "node_modules"), path.join(folder, "node_modules"));
+  ask("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts", "--filter=init"], {
+    cwd: folder,
+  });
 };
 
 const commitIn = (folder: string, project: string, message: string) => {
@@ -104,9 +108,9 @@ export const addFeatures = (folder: string, names: readonly string[]) => {
   fetchChange(folder, record, added);
 
   if (output("git", ["cherry-pick", "FETCH_HEAD"], { cwd: folder }) === undefined) {
-    console.error(
+    consola.error(
       [
-        `\nYour changes and ${added.join(", ")} meet in these files:\n`,
+        `Your changes and ${added.join(", ")} meet in these files:\n`,
         output("git", ["diff", "--name-only", "--diff-filter=U"], { cwd: folder }) ?? "",
         "\nSettle each one, keeping both sides' intent. Then, in that folder:",
         `  pnpm install --no-frozen-lockfile && git add --all && git cherry-pick --continue --no-edit`,
@@ -121,7 +125,7 @@ export const addFeatures = (folder: string, names: readonly string[]) => {
   run("pnpm", ["install", "--no-frozen-lockfile"], { cwd: folder });
   ask("git", ["add", LOCKFILE], { cwd: folder });
   ask("git", ["commit", "--quiet", "--amend", "--no-edit"], { cwd: folder });
-  console.log(`\n✓ Added ${added.join(", ")} as one commit. Next, in ${folder}:\n  ${AFTER}`);
+  consola.success(`Added ${added.join(", ")} as one commit. Next, in ${folder}:\n  ${AFTER}`);
 
   return true;
 };

@@ -1,7 +1,9 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { ROOT } from "./shell.ts";
+import { consola } from "consola";
+
+import { output, ROOT } from "./shell.ts";
 
 interface CodingAgent {
   readonly command: string;
@@ -16,8 +18,7 @@ const AGENTS: readonly CodingAgent[] = [
 
 const SKILL = path.join(ROOT, ".agents/skills/bootstrap/SKILL.md");
 
-const isInstalled = ({ command }: CodingAgent) =>
-  spawnSync(command, ["--version"], { stdio: "ignore" }).status === 0;
+const isInstalled = ({ command }: CodingAgent) => output(command, ["--version"]) !== undefined;
 
 /** Opens the user's coding agent in the new project on the skill's next step, until they leave it. */
 export const openAgent = (project: string) => {
@@ -27,18 +28,18 @@ export const openAgent = (project: string) => {
   if (agent === undefined) {
     const installs = AGENTS.map(({ install, name }) => `  - install ${name} (${install})`);
 
-    console.log(
+    consola.warn(
       [
-        "\nFound neither Claude Code nor Codex to do the rest. Either:",
+        "Found neither Claude Code nor Codex to do the rest. Either:",
         ...installs,
-        `  - or open another coding agent in ${project} and tell it: ${prompt}\n`,
+        `  - or open another coding agent in ${project} and tell it: ${prompt}`,
       ].join("\n"),
     );
 
     return 1;
   }
 
-  console.log(`\nOpening ${agent.name}...\n`);
+  consola.start(`Opening ${agent.name}`);
 
   return spawnSync(agent.command, [prompt], { cwd: project, stdio: "inherit" }).status ?? 1;
 };

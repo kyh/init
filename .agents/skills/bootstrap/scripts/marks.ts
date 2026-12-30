@@ -33,7 +33,8 @@ const styleOf = (file: string) => STYLES.get(file.slice(file.lastIndexOf(".") + 
 
 const JSX_WRAPPED = /^[ \t]*\{\n(?<mark>[ \t]*\/\/ (?:if|else|end): .*\n)[ \t]*\}\n/gmu;
 
-const isTrue = (expression: string, isOn: IsOn) => {
+/** Whether an expression like `billing or mcp` holds. */
+export const isTrue = (expression: string, isOn: IsOn) => {
   const sides = expression
     .split(" or ")
     .map((side) => side.split(" and ").map((word) => isOn(word)));
@@ -41,10 +42,8 @@ const isTrue = (expression: string, isOn: IsOn) => {
   return sides.some((side) => side.every(Boolean));
 };
 
-const escaped = (text: string) => text.replaceAll(/[$()*+./?[\\\]^{|}]/gu, String.raw`\$&`);
-
 const patternsOf = ({ close, open }: Style) => {
-  const [from, to] = [escaped(open), escaped(close)];
+  const [from, to] = [RegExp.escape(open), RegExp.escape(close)];
   const mark = (word: string) => `${from}${word}: (?<${word}>[a-z][a-z -]*)${to}`;
 
   return {

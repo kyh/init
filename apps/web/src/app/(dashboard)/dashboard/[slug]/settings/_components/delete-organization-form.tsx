@@ -20,12 +20,12 @@ import { z } from "zod";
 import type { RouterOutputs } from "@repo/contract";
 import { invalidateOrganizations } from "#/app/(dashboard)/_components/use-account.ts";
 import { useAppForm } from "#/lib/form.ts";
-import { hasPermission } from "@repo/permissions";
 import { orpc } from "#/orpc/browser.ts";
 import {
   retireOrganization,
   useOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
+import { useCan } from "#/app/(dashboard)/dashboard/[slug]/_components/use-scope.ts";
 
 type Organization = RouterOutputs["organization"]["get"]["organization"];
 
@@ -237,9 +237,7 @@ const Leave = ({ organization }: LeaveProps) => {
 export const DeleteOrganizationForm = () => {
   const { data: organizationData } = useOrganization();
 
-  const canDeleteOrganization = hasPermission(organizationData.currentUserMember.role, {
-    organization: ["delete"],
-  });
+  const canDeleteOrganization = useCan({ organization: ["delete"] });
 
   if (organizationData.organizationMetadata.personal === true) {
     return null;

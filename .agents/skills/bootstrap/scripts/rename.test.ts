@@ -5,7 +5,7 @@ import { renamed, titleOf } from "./rename.ts";
 
 const IDENTITY = {
   about: `Bakers' "daily" log`,
-  features: ["desktop" as const],
+  features: [],
   github: "kai/my-app",
   name: "my-app",
 };
@@ -26,13 +26,6 @@ describe(renamed.name, () => {
   it("gives each app its own bundle ID, without the dashes Android refuses", () => {
     assert.equal(renamed("appId: com.init.desktop", IDENTITY), "appId: com.myapp.desktop");
     assert.equal(renamed(`"your.bundle.identifier"`, IDENTITY), `"com.myapp.mobile"`);
-  });
-
-  it("names only the platforms that were kept", () => {
-    const line =
-      "shipping to web (Next.js), mobile (Expo), extension (WXT), and desktop (Electron).";
-
-    assert.equal(renamed(line, IDENTITY), "shipping to web (Next.js), desktop (Electron).");
   });
 
   it("marks the repository as missing when there is none", () => {

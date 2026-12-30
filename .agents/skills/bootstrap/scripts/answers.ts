@@ -10,7 +10,7 @@ const featuresFrom = (list: string) => {
       for (const name of FEATURE_NAMES) {
         names.add(name);
       }
-    } else if (word.startsWith("-")) {
+    } else if (word.startsWith("-") && isFeature(word.slice(1))) {
       names.delete(word.slice(1));
     } else if (word !== "" && word !== "none") {
       names.add(word);

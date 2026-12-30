@@ -22,7 +22,7 @@ const SCHEMA_ORG = /\/structured-data(?:\.test)?\.ts$/u;
 const REPO_FILE = /(?:\.agents|apps|packages|scripts)\/[\w./()[\]-]+\.\w+/gu;
 
 const linesOf = (features: readonly FeatureName[]) => {
-  const files = render(ROOT, features, {
+  const files = render({
     about: "Bakes bread",
     features,
     github: "kai/loaf",

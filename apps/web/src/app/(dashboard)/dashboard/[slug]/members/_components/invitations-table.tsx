@@ -13,13 +13,13 @@ import type { RouterOutputs } from "@repo/contract";
 import type { AutoTableFeatures } from "@repo/ui/components/table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "#/lib/format.ts";
-import { hasPermission } from "@repo/permissions";
 import { orpc } from "#/orpc/browser.ts";
 import { TableRowActions } from "#/app/(dashboard)/dashboard/[slug]/_components/table-row-actions.tsx";
 import {
   invalidateOrganization,
   useOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
+import { useCan } from "#/app/(dashboard)/dashboard/[slug]/_components/use-scope.ts";
 
 type Invitation = RouterOutputs["organization"]["get"]["invitations"][number];
 
@@ -106,9 +106,7 @@ export const InvitationsTable = () => {
   const { data: organizationData } = useOrganization();
   const organizationId = organizationData.organization.id;
 
-  const canManageInvitations = hasPermission(organizationData.currentUserMember.role, {
-    invitation: ["cancel"],
-  });
+  const canManageInvitations = useCan({ invitation: ["cancel"] });
 
   const columns = useMemo(
     () => createColumns(organizationId, canManageInvitations),
