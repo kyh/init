@@ -40,7 +40,7 @@ const owner = organization;
 
 1. Build it in init, following the list above, and mark as you go.
 2. Add it to `DEFINED` in `scripts/features.ts`. `words` is a pattern for lines about it, and a project without it may have none.
-3. Add it to the list of projects in `.github/workflows/ci.yml`.
+3. Add it to the list of projects in `.github/workflows/ci.yml`, and to the table in `README.md`.
 4. Run `pnpm test`. It makes every project with one feature only, and with one left out, in memory. It fails on a mark that doesn't pair up, a path or JSON key that is gone, and a line about a feature that isn't there.
 5. Make the two that matter and let them check themselves. Commit, then `pnpm exec node .agents/skills/bootstrap/scripts/bootstrap.ts trial --with <feature> …` does what `@kyh/init` does with the code of this checkout. Run it again with `--with all,-<feature>`. Types, lint, unused code and tests all run there. Look at the pages with `pnpm e2e` when the feature has any. Then `pnpm teardown ../trial`.
 
