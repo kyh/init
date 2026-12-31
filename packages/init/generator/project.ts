@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { consola } from "consola";
 
+import { pnpmProblem } from "../../../scripts/pnpm-problem.ts";
 import { recordLines } from "./answers.ts";
 import type { Answers } from "./answers.ts";
 import { FEATURE_NAMES } from "./features.ts";
@@ -51,6 +52,7 @@ export const problemsHere = ({ github }: Answers, folder: string) => {
     isDirty
       ? "This clone of init has changes. Commit or stash them: a project records the commit it came from"
       : undefined,
+    pnpmProblem(),
     github === undefined ? undefined : githubProblem(github),
   ].filter((problem) => problem !== undefined);
 };

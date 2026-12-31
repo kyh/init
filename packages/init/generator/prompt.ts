@@ -33,10 +33,10 @@ const POSTGRES_USER = "supabase-postgres";
 const setupScript = (folder: string) => `#!/bin/bash
 set -e
 id ${POSTGRES_USER} > /dev/null 2>&1 || useradd --system --user-group ${POSTGRES_USER}
-if cd ${folder} 2> /dev/null; then
-  [ -f .env ] || sed "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=\\"$(openssl rand -base64 32)\\"|" .env.example > .env
-  pnpm install --frozen-lockfile
-fi`;
+cd ${folder} 2> /dev/null || exit 0
+npm install --global "$(grep -m1 -oE 'pnpm@[0-9.]+' package.json)"
+[ -f .env ] || sed "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=\\"$(openssl rand -base64 32)\\"|" .env.example > .env
+pnpm install --frozen-lockfile || true`;
 
 const claudeCloud = (
   repository: string,
@@ -44,7 +44,7 @@ const claudeCloud = (
 
 **The environment.** \`AGENTS.md\`, under Cloud sessions, describes the one init's owner uses for every repository. If this user has that one, or another that sets up the same, reuse it. Ask, unless you have a tool that lists them. Otherwise make one, named after the project. Tell the user before they approve it that an environment can be archived, but not deleted.
 
-- Setup script, which starts in the folder that holds the repository. It skips the repository's steps when a session starts without it, because a setup script that fails stops the session:
+- Setup script, which starts in the folder that holds the repository. It stops early when a session starts without the repository, because a setup script that fails stops the session. Keep the line that installs the pinned pnpm: an older one, as the image has, hands over to it in a way that breaks every \`turbo\` command:
 
 ${indented(setupScript(repository))}
 
@@ -57,6 +57,8 @@ Make it in the first of these ways that works here:
 1. You have a tool that creates an environment: run the setup script here first, then propose it. The user approves it on a card.
 2. \`claude\` is signed in on the user's computer: give the user \`claude --cloud "<task>"\`, to run in the project's folder in a terminal of their own. It refuses to start without one, so you can't run it. The task: run that setup script, propose an environment with these settings under the name you chose, and stop. The user answers up to three times: whether to trust the folder, then, at the link it prints, whether it may read environments, and the card itself. They can delete that session afterwards.
 3. Neither: give the user the four settings, ready to paste, and https://claude.ai/code, where the environment menu under the message box has **New environment**.
+
+Prove it once it exists: in a new session on it, run \`pnpm bootstrap --yes\` and \`pnpm verify\`. If you can't start one, give the user that line to paste into it.
 
 Then put its name in \`AGENTS.md\`, where init names its owner's, and rewrite the rest of that section to match.
 

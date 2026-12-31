@@ -4,6 +4,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
+import { pnpmProblem } from "./pnpm-problem.ts";
+
 const USAGE = `pnpm bootstrap --yes  Set up this checkout: .env, local database, schema and seeded login`;
 
 const { help } = parseArgs({
@@ -132,5 +134,11 @@ const provision = () => {
 if (help === true) {
   console.log(USAGE);
 } else {
+  const problem = pnpmProblem();
+
+  if (problem !== undefined) {
+    throw new Error(problem);
+  }
+
   provision();
 }
