@@ -29,7 +29,7 @@ const CLAUDE_CLOUD = `Two things, in this order: a cloud environment, the machin
 
 **The environment.** \`AGENTS.md\`, under Cloud sessions, describes the one init's owner uses for every repository. If this user has that one, or another that sets up the same, reuse it. Ask, unless you have a tool that lists them. Otherwise make one, named after the project:
 
-- Setup script: add the system user that Postgres runs as, write \`.env\`, and install the packages in the repository's folder. It starts in the folder that holds the repository.
+- Setup script: add the system user that Postgres runs as, write \`.env\`, and install the packages in the repository's folder. It starts in the folder that holds the repository. Skip the repository's steps when its folder isn't there: a session can start without it, and a setup script that fails stops the session.
 - Environment variable: the one that names that user.
 - Network: package registries, \`nodejs.org\`, and GitHub with its release downloads. A new environment allows them through its package manager setting. Add only the hosts the product calls.
 - Secrets: none. Local development needs no keys, and everyone who uses the environment can read its variables.
