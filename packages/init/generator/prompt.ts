@@ -102,9 +102,9 @@ const legalText = (has: (feature: FeatureName) => boolean) => {
 
   return joined(" ", [
     "`privacy.mdx` and `terms.mdx` are init's owner's own.",
-    `Take out of the policy what this app doesn't do: ${[...absent, "sign-in with GitHub", "the live demo"].join(", ")}.`,
+    `Take out of both what isn't true of this app: ${[...absent, "sign-in with GitHub", "the live demo", "code that is open source"].join(", ")}. The sections refer to each other by number.`,
     has("billing") &&
-      "The terms say nothing about paying, renewing, cancelling or refunds: tell the user.",
+      "Section 2.10 of the terms describes how init bills: check it against how this product will.",
     "Leave the rest to the user, and tell them that both need a lawyer's eye and their own name before launch. `legal-pages.test.ts` pins their headings, links and dates, so change it along with them.",
   ]);
 };
@@ -146,7 +146,7 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
       `init's rocket is the logo. It is drawn in ${icons(has)}. ` +
         "If the user has a logo, use it in all of these. Otherwise draw a plain mark from the product's initial, and list it at the end as a stand-in.",
       "The quote beside the sign-in form, in `apps/web/src/app/(auth)/layout.tsx`, is Lorem Ipsum. Write a line about the product, or remove the panel.",
-      "Keep `LICENSE`: MIT requires init's notice to stay. `@kyh/tsconfig` is a published package, so it stays too.",
+      "There is no `LICENSE`, and init's owner asks for none: the code is the user's. Add one only if they want to share it. `@kyh/tsconfig` is a published package, so it stays.",
     ),
 
     !has("organizations") &&
