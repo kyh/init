@@ -10,6 +10,7 @@ Init uses [better-auth](https://better-auth.com) with the Drizzle adapter. One c
 
 - **Email code** sign-in ([`emailOTP`](https://www.better-auth.com/docs/plugins/email-otp)): one form signs in and signs up, no passwords
 - **Sign in with Claude**, once the app has a Claude client
+- **Sign in with ChatGPT**, once the app has an OpenAI client
 - **Sessions** in cookies on the web and SecureStore on mobile
 - **Organizations**: every user gets a personal one, with invitations and roles
 - **Device sign-in** for the command, and **admin** and **Stripe** plugins
@@ -87,7 +88,7 @@ An MCP client (Claude, ChatGPT, Cursor) connects to `/mcp` with no account and c
 
 1. It reads `/.well-known/oauth-protected-resource/mcp` and the authorization server's metadata, both served by better-auth through `apps/web/src/app/.well-known/[...path]/route.ts`.
 2. It says who it is: by the address of a metadata document it hosts ([`cimd`](https://www.better-auth.com/docs/plugins/mcp)), or by registering itself.
-3. It opens the login page. Signing in, by code or with Claude, goes on to `/auth/consent`, which names the app, the account and where the answer goes.
+3. It opens the login page. Signing in, by code, with Claude or with ChatGPT, goes on to `/auth/consent`, which names the app, the account and where the answer goes.
 4. It trades the code it gets for an access token bound to `/mcp`, and a refresh token.
 
 The app then acts as the person, in every organization they belong to. There are no narrower scopes: add them when a tool should need its own permission. The person sees what they allowed under Connected Apps on the account page (`connection.list`) and disconnects it there (`connection.revoke`). An access token would outlive that, so every call checks that the consent still stands (`packages/service/src/connection/app-session.ts`).
@@ -106,6 +107,19 @@ To turn it on:
 4. **Submit for review** to open it to every Claude user; that asks for a DNS TXT record proving your domain.
 
 `packages/service/src/auth/claude-sign-in.ts` registers Claude through better-auth's `genericOAuth` with Anthropic's discovery document, so the ID token is checked against Anthropic's keys and the sign-in's nonce. It refuses a callback without Claude's `iss`, and counts a Claude address as verified only when Claude says so: a sign-in links to an existing account by email only then, otherwise the person signs in another way first.
+
+## Sign in with ChatGPT
+
+[Sign in with ChatGPT](https://developers.openai.com/siwc/website) lets a person sign up or sign in with their ChatGPT account. OpenAI is the OpenID provider; the app receives the name, email address and profile picture on the account, never the person's credentials or conversations. The login page shows the button only when both keys are set.
+
+To turn it on:
+
+1. In the [OpenAI Platform](https://platform.openai.com/oauth-apps), register an OAuth app with a **confidential** client. Its redirect URI is `https://your-domain.com/api/auth/callback/chatgpt`. Register a separate app for staging or development.
+2. Set `CHATGPT_CLIENT_ID` and `CHATGPT_CLIENT_SECRET`.
+3. **Submit for review**. Members of your OpenAI organization can sign in to test it meanwhile.
+4. Once it is approved, **Publish app** to open it to every ChatGPT user.
+
+`packages/service/src/auth/chatgpt-sign-in.ts` registers ChatGPT the way Claude is registered, with OpenAI's discovery document, `iss` and verified-email check. The client secret goes in the `Authorization` header, as OpenAI's guide asks.
 
 ## Customization
 
