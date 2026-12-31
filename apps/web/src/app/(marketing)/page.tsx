@@ -10,7 +10,7 @@ import { siteConfig } from "#/lib/site-config.ts";
 export const metadata: Metadata = pageMetadata({
   description: siteConfig.description,
   path: "/",
-  video: true,
+  video: true, // if: init
 });
 
 const jsonLdScript = serializeJsonLd(buildHomeGraph());
@@ -43,10 +43,10 @@ const Page = () => (
             // if: docs
           }
           <Link
-            // if: init-docs
+            // if: init
             href="/docs/overview/agent-driven-development"
             // else: href="/docs"
-            // end: init-docs
+            // end: init
             className="text-muted-foreground hover:text-secondary-foreground mt-6 inline-block text-sm underline underline-offset-4 transition-colors"
           >
             Read the agent workflow →

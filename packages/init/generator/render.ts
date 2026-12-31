@@ -23,6 +23,13 @@ import { ask, ROOT } from "./shell.ts";
 
 const WITHOUT = "packages/init/without";
 
+const INITS_OWN = {
+  name: "init",
+  owns: SHARED.flatMap(({ paths, when }) => (when === "init" ? paths : [])),
+};
+
+const ACTIONS_LOCK = ".github/workflows/actions.lock";
+
 const NOT_RENAMED = new Set(["LICENSE", "pnpm-lock.yaml"]);
 
 const WORKSPACE = "pnpm-workspace.yaml";
@@ -108,6 +115,34 @@ const pruneCatalog = (workspace: string, manifests: readonly string[]) => {
   return workspace.slice(0, start) + kept.join("\n") + workspace.slice(end);
 };
 
+const BLOCK = /^ {4}\S[^\n]*\n(?: {5,}[^\n]*\n)*/gmu;
+
+const pruneActions = (lock: string, isThere: (file: string) => boolean) => {
+  const [head = "", dependencies = ""] = lock.split(/^(?=dependencies:$)/mu);
+
+  const workflows = head.replaceAll(BLOCK, (block) =>
+    isThere(/'(?<file>[^']+)'/u.exec(block)?.groups?.file ?? "") ? block : "",
+  );
+
+  const blocks = dependencies.match(BLOCK) ?? [];
+  const kept = new Set<string>();
+
+  const keepUsedIn = (text: string) => {
+    for (const block of blocks) {
+      const action = /'[^']+'/u.exec(block)?.[0] ?? "";
+
+      if (!kept.has(block) && text.includes(`- ${action}`)) {
+        kept.add(block);
+        keepUsedIn(block);
+      }
+    }
+  };
+
+  keepUsedIn(workflows);
+
+  return workflows + dependencies.replaceAll(BLOCK, (block) => (kept.has(block) ? block : ""));
+};
+
 const trackedFiles = () => {
   const args = ["ls-files", "--cached", "--others", "--exclude-standard", "-z"];
 
@@ -150,9 +185,12 @@ export const render = (identity: Identity) => {
     tracked.filter((file) => !isInside(file, gone)).map((file) => [file, path.join(ROOT, file)]),
   );
 
-  for (const name of off) {
+  for (const { name, owns } of [
+    ...off.map((feature) => ({ name: feature, ...FEATURES[feature] })),
+    INITS_OWN,
+  ]) {
     const variants = `${WITHOUT}/${name}/`;
-    const others = gone.filter((owned) => !FEATURES[name].owns.includes(owned));
+    const others = gone.filter((owned) => !owns.includes(owned));
 
     for (const source of tracked.filter((file) => file.startsWith(variants))) {
       const file = source.slice(variants.length);
@@ -196,12 +234,17 @@ export const render = (identity: Identity) => {
 
   write("README.md", readmeOf(identity));
 
-  if (isOn("docs") && !isOn("init-docs")) {
+  if (isOn("docs")) {
     write(
       "apps/web/content/docs/index.mdx",
       docsHomeOf(identity, new Date().toISOString().slice(0, 10)),
     );
   }
+
+  write(
+    ACTIONS_LOCK,
+    pruneActions(textOf(ACTIONS_LOCK), (file) => files.has(file)),
+  );
 
   write(
     WORKSPACE,

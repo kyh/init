@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { FEATURE_NAMES, FEATURES, isFeature } from "./features.ts";
+import { FEATURE_NAMES } from "./features.ts";
 import type { FeatureName } from "./features.ts";
 import { promptFor } from "./prompt.ts";
 import { render } from "./render.ts";
@@ -13,9 +13,7 @@ const promptWith = (features: readonly FeatureName[], github?: string) =>
 
 const FILE = /`(?<file>[\w./()-]+\/[\w./()-]+|[\w-]+(?:\.test)?\.(?:mdx|ts))`/gu;
 
-const alone = (name: FeatureName) => [name, ...(FEATURES[name].needs ?? []).filter(isFeature)];
-
-const PROJECTS = [[], FEATURE_NAMES, ...FEATURE_NAMES.map(alone)].map((features) => ({
+const PROJECTS = [[], FEATURE_NAMES, ...FEATURE_NAMES.map((name) => [name])].map((features) => ({
   features,
   files: [...render({ about: ABOUT, features, github: undefined, name: "loaf" }).keys()],
 }));

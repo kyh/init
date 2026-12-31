@@ -31,7 +31,7 @@ describe("pageMetadata", () => {
     ]);
   });
 
-  // if: marketing
+  // if: init
   test("attaches the og:video only when asked", () => {
     const withVideo = pageMetadata({ description: "Home.", path: "/", video: true });
     const withoutVideo = pageMetadata({ description: "About.", path: "/about", title: "About" });
@@ -49,7 +49,7 @@ describe("pageMetadata", () => {
     assert.ok(withoutVideo.openGraph);
     assert.equal("videos" in withoutVideo.openGraph, false);
   });
-  // end: marketing
+  // end: init
 
   test("the home page keeps the layout's default title", () => {
     assert.equal("title" in pageMetadata({ description: "Home.", path: "/" }), false);

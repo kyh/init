@@ -23,7 +23,7 @@ export const sitePageMetadata = (path: string) => {
     image: { alt: `${data.title}: ${data.description}`, url: sitePageImage(url).url },
     path: url,
     title: data.title,
-    video: true, // if: marketing
+    video: true, // if: init
   });
 };
 

@@ -38,10 +38,9 @@ describe(answersFrom.name, () => {
     assert.deepEqual(answersFrom({ ...GIVEN, with: undefined }).answers?.features, []);
   });
 
-  it("names a feature that doesn't exist, and what one is missing", () => {
+  it("names a feature that doesn't exist", () => {
     assert.match(problemsWith({ with: "payments" }).join("\n"), /there is no payments/u);
     assert.match(problemsWith({ with: "all,-mobil" }).join("\n"), /there is no -mobil/u);
-    assert.match(problemsWith({ with: "init-docs,docs" }).join("\n"), /needs organizations too/u);
   });
 
   it("takes a repository, or none", () => {
@@ -103,8 +102,8 @@ describe(recordIn.name, () => {
 });
 
 describe(namesIn.name, () => {
-  it("leaves out what the project may have already, like the features one needs", () => {
-    assert.deepEqual(namesIn("init-docs"), ["init-docs"]);
+  it("reads a list, and names what isn't a feature", () => {
+    assert.deepEqual(namesIn("mcp, billing"), ["mcp", "billing"]);
     assert.throws(() => namesIn("payments"), /there is no payments/u);
     assert.match(problemsWith({ with: "all,-mobil" }).join("\n"), /there is no -mobil/u);
   });

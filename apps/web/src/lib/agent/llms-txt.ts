@@ -30,9 +30,11 @@ export const renderLlmsTxt = (
     "",
     ...agentLinks.map((link) => `- [${link.title}](${link.url}): ${link.description}`),
     "",
+    // if: legal or marketing
     "## Optional",
     "",
     `- [Source code](${siteConfig.repository}): GitHub repository, MIT licensed`, // if: init
-    ...pages.map((page) => `- [${page.title}](${absoluteUrl(page.url)}): ${page.description}`), // if: legal or marketing
+    ...pages.map((page) => `- [${page.title}](${absoluteUrl(page.url)}): ${page.description}`),
     "",
+    // end: legal or marketing
   ].join("\n");

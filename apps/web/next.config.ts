@@ -27,10 +27,10 @@ const config: NextConfig = {
       '</.well-known/api-catalog>; rel="api-catalog"',
       '</openapi.json>; rel="service-desc"; type="application/openapi+json"',
       // if: docs
-      // if: init-docs
+      // if: init
       '</docs/architecture/api>; rel="service-doc"; type="text/html"',
       // else: '</docs>; rel="service-doc"; type="text/html"',
-      // end: init-docs
+      // end: init
       // end: docs
       '</llms.txt>; rel="alternate"; type="text/plain"', // if: docs or legal or marketing
     ].join(", ");

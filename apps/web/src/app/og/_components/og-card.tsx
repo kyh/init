@@ -9,13 +9,13 @@ const MUTED = "#9f9fa9";
 const BORDER = "rgba(255, 255, 255, 0.1)";
 
 interface OgCardProps {
-  /** Shown after the site name, e.g. the docs section. */
-  eyebrow: string;
+  /** Shown after the site name, e.g. the docs section. Without it, neither is. */
+  eyebrow?: string;
   title: string;
   description?: string;
 }
 
-/** The one 1200×630 share card every page but home uses, so they all match. */
+/** The one 1200×630 share card, so they all match. */
 export const ogCardResponse = ({ eyebrow, title, description }: OgCardProps) =>
   new ImageResponse(
     <div
@@ -40,9 +40,11 @@ export const ogCardResponse = ({ eyebrow, title, description }: OgCardProps) =>
       >
         <div style={{ alignItems: "center", display: "flex", gap: 20 }}>
           <Logo width={56} height={56} />
-          <span style={{ color: MUTED, fontSize: 30 }}>
-            {siteConfig.name} · {eyebrow}
-          </span>
+          {eyebrow === undefined ? null : (
+            <span style={{ color: MUTED, fontSize: 30 }}>
+              {siteConfig.name} · {eyebrow}
+            </span>
+          )}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ fontSize: 72, letterSpacing: -1.5, lineHeight: 1.05 }}>{title}</div>

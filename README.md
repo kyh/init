@@ -6,7 +6,7 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 
 1. **A stack AI already knows** — Tailwind, shadcn/ui, Drizzle, Postgres, pnpm, Stripe: the tools [Claude Code picks on its own](https://amplifying.ai/research/claude-code-picks), so agents complete them correctly instead of hallucinating APIs (we use Node's built-in test runner in place of Vitest)
 2. **Idiomatic implementations** — auth, orgs, and billing built the way each library's docs say to; agents extend patterns that match their training
-3. **Agent rules and surfaces built in** — `AGENTS.md` conventions, `llms.txt`, markdown content negotiation on every docs page, an API catalog, and an `@claude` GitHub action
+3. **Agent rules and surfaces built in** — `AGENTS.md` conventions, `llms.txt`, markdown content negotiation on every docs page, and an API catalog
 4. **Rules as checks, not prose** — repo-specific lint rules, property tests and `pnpm e2e` (end-to-end tests of each feature in a real browser, which save screenshots as evidence) catch what an agent would otherwise have to remember
 
 ## Start a project
@@ -81,7 +81,6 @@ Everything else is off until you ask for it:
 | `marketing`     | A home page with a waitlist, and about and contact pages. Without it, `/` opens the dashboard | If strangers should find it                                      |
 | `legal`         | Terms and a privacy policy, to rewrite before launch                                          | If anyone outside your team will sign up                         |
 | `docs`          | A docs site at `/docs`, with search, starting from one empty page                             | If people will read docs                                         |
-| `init-docs`     | Init's own docs pages to start from. Needs `docs` and `organizations`                         | Rarely: every page needs a rewrite                               |
 | `mcp`           | An MCP server, so that Claude, ChatGPT and other AI apps can act for the people who sign in   | If people would use it from an AI app                            |
 | `mobile`        | An Expo app for iOS and Android                                                               | If you need it                                                   |
 | `desktop`       | An Electron app for macOS and Windows, around the web app                                     | If you need it                                                   |
@@ -131,7 +130,7 @@ pnpm dev:web                          # http://localhost:3000
 
 Sign in as `dev@init.local` with the code that `pnpm sign-in-code` prints. [`AGENTS.md`](./AGENTS.md) has the rest: the commands, how the code is laid out, and how to check a change.
 
-[`packages/init/AGENTS.md`](./packages/init/AGENTS.md) says how to keep a feature optional, and how to make a trial project from your changes. `pnpm teardown ../my-app` deletes a trial: it lists the GitHub repository, local databases and folder, and deletes them once you type the name.
+[`packages/init/AGENTS.md`](./packages/init/AGENTS.md) says how to keep a feature optional, and how to make a trial project from your changes.
 
 ## Links
 

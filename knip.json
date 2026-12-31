@@ -17,7 +17,7 @@
       "ignoreDependencies": ["tailwindcss"]
     },
     "packages/init": {
-      "entry": ["generator/cli.ts", "generator/teardown.ts"]
+      "entry": ["generator/cli.ts"]
     },
     "packages/ui": {
       "includeEntryExports": false

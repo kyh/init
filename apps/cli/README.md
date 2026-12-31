@@ -2,11 +2,11 @@
 
 The `init-cli` command: every contract procedure with an OpenAPI summary, from a shell.
 
-<!-- if: init-docs -->
+<!-- if: init -->
 
 How it works is `apps/web/content/docs/architecture/folder-structure.mdx` → Command.
 
-<!-- end: init-docs -->
+<!-- end: init -->
 
 ```sh
 pnpm cli sign-in --site http://localhost:3000    # shows a code, opens /auth/device to allow it

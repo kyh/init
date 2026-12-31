@@ -40,7 +40,7 @@ const owner = organization;
 - Every kind of file uses its own comments: `# if: x` in YAML and `.env.example`, `/* if: x */` in CSS, `<!-- if: x -->` in Markdown, `{/* if: x */}` in MDX. Markdown can mark part of a line too: `Web<!-- if: mobile --> and mobile<!-- end: mobile -->`.
 - Between JSX tags, wrap the comment in braces on lines of their own: `{`, `// if: x`, `}`.
 - Don't put a mark inside a TSDoc block or a template literal. Reword the text so that it is true either way, or move that line to a list.
-- `if: init` is for what no project gets, such as this package.
+- `if: init` is for what no project gets, such as this package. Projects carry nothing that only init's owner uses. A path of init's own goes under `init` in `SHARED`, and a file that stands in for it in `without/init/`.
 
 `organizations` is the one that reaches into the data. The `scope.ts` files, in `packages/contract/src` and `packages/service/src`, are where a request learns whose rows it works on: an organization's, or a person's own. Code for a feature reads `context.scope.id` and `useScope()`, writes `ownerId`, and never asks which it is.
 
@@ -50,7 +50,7 @@ const owner = organization;
 2. Add it to `DEFINED` in `generator/features.ts`. If an agent has something to do about it in a new project, say so in `generator/prompt.ts`. `words` is a pattern for lines about it, and a project without it may have none.
 3. Add it to the list of projects in `.github/workflows/ci.yml`, and to the table in `README.md`.
 4. Run `pnpm test`. It makes every project with one feature only, and with one left out, in memory. It fails on a mark that doesn't pair up, a path or JSON key that is gone, and a line about a feature that isn't there.
-5. Make the two that matter and let them check themselves. Commit, then `pnpm exec node packages/init/generator/cli.ts trial --with <feature> --github none …` does what `@kyh/init` does with the code of this checkout. Run it again with `--with all,-<feature>`. Types, lint, unused code and tests all run there. Look at the pages with `pnpm e2e` when the feature has any. Then `pnpm teardown ../trial`.
+5. Make the two that matter and let them check themselves. Commit, then `pnpm exec node packages/init/generator/cli.ts trial --with <feature> --github none …` does what `@kyh/init` does with the code of this checkout. Run it again with `--with all,-<feature>`. Types, lint, unused code and tests all run there. Look at the pages with `pnpm e2e` when the feature has any. Then, in the trial, `pnpm -F db exec supabase stack destroy --yes` deletes its local database, and the folder can go.
 
 ## What stays the same
 

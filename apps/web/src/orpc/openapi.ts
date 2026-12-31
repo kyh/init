@@ -98,10 +98,10 @@ export const generateOpenAPIDocument = async () => {
       // if: docs
       externalDocs: {
         description: "API guide",
-        // if: init-docs
+        // if: init
         url: `${siteConfig.url}/docs/architecture/api`,
         // else: url: `${siteConfig.url}/docs`,
-        // end: init-docs
+        // end: init
       },
       // end: docs
       info: {

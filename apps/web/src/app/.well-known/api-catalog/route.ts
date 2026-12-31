@@ -22,10 +22,10 @@ export const GET = () => {
         // if: docs
         "service-doc": [
           {
-            // if: init-docs
+            // if: init
             href: `${siteConfig.url}/docs/architecture/api`,
             // else: href: `${siteConfig.url}/docs`,
-            // end: init-docs
+            // end: init
             title: "API documentation",
             type: "text/html",
           },

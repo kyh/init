@@ -39,6 +39,7 @@ describe("buildHomeGraph", () => {
   });
 });
 
+// if: init
 describe("buildVideoObject", () => {
   test("carries absolute URLs, an ISO 8601 duration and the clip's size", () => {
     const video = buildVideoObject();
@@ -49,6 +50,7 @@ describe("buildVideoObject", () => {
     assert.deepEqual([video.width.value, video.height.value], [1200, 630]);
   });
 });
+// end: init
 // end: marketing
 
 // if: docs

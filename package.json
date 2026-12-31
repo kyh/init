@@ -28,7 +28,6 @@
     "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
     "smoke": "dotenv -e .env.database -e .env -- node --test scripts/smoke.test.ts",
     "bootstrap": "node scripts/bootstrap.ts",
-    "teardown": "node packages/init/generator/teardown.ts",
     "cli": "pnpm --silent -F @repo/cli build >/dev/null && node apps/cli/dist/init-cli.js",
     "e2e": "dotenv -e .env.database -e .env -- node scripts/e2e/run.ts",
     "e2e:android": "node scripts/e2e/android-emulator.ts"
