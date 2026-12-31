@@ -19,6 +19,7 @@ const config: NextConfig = {
   agentRules: false,
   cacheComponents: true,
   experimental: {
+    agentUpgrade: false,
     staleTimes: { dynamic: Infinity, static: Infinity },
   },
   headers: () => {

@@ -1,3 +1,4 @@
+import { isFeature } from "./features.ts";
 import type { FeatureName } from "./features.ts";
 
 /** The coding agents this can open, by their command. */
@@ -5,6 +6,7 @@ export type AgentCommand = "claude" | "codex";
 
 interface Made {
   readonly about: string;
+  readonly cloud?: "none" | "yes" | undefined;
   readonly features: readonly FeatureName[];
   readonly folder: string;
   readonly github?: string | undefined;
@@ -24,20 +26,39 @@ const bullets = (...parts: readonly Part[]) =>
     parts.map((part) => part !== false && `- ${part}`),
   );
 
-const CLAUDE_CLOUD = `Two things, in this order: a cloud environment, the machine that sessions run on, and a Claude project, where the user hands Claude work. Both read the repository on GitHub, so the Claude GitHub App (https://github.com/apps/claude) must be allowed to read it: a new repository is covered only if the app was given all of them. Current docs, to trust over this text: https://code.claude.com/docs/en/cloud-environments and https://code.claude.com/docs/en/claude-projects
+const indented = (text: string) => text.replaceAll(/^(?=.)/gmu, "    ");
 
-**The environment.** \`AGENTS.md\`, under Cloud sessions, describes the one init's owner uses for every repository. If this user has that one, or another that sets up the same, reuse it. Ask, unless you have a tool that lists them. Otherwise make one, named after the project:
+const POSTGRES_USER = "supabase-postgres";
 
-- Setup script: add the system user that Postgres runs as, write \`.env\`, and install the packages in the repository's folder. It starts in the folder that holds the repository.
-- Environment variable: the one that names that user.
-- Network: package registries, \`nodejs.org\`, and GitHub with its release downloads. A new environment allows them through its package manager setting. Add only the hosts the product calls.
+const setupScript = (folder: string) => `#!/bin/bash
+set -e
+id ${POSTGRES_USER} > /dev/null 2>&1 || useradd --system --user-group ${POSTGRES_USER}
+cd ${folder} 2> /dev/null || exit 0
+npm install --global "$(grep -m1 -oE 'pnpm@[0-9.]+' package.json)"
+[ -f .env ] || sed "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=\\"$(openssl rand -base64 32)\\"|" .env.example > .env
+pnpm install --frozen-lockfile || true`;
+
+const claudeCloud = (
+  repository: string,
+) => `Two things, in this order: a cloud environment, the machine that sessions run on, and a Claude project, where the user hands Claude work. Both read the repository on GitHub, so the Claude GitHub App (https://github.com/apps/claude) must be allowed to read it: a new repository is covered only if the app was given all of them. Current docs, to trust over this text: https://code.claude.com/docs/en/cloud-environments and https://code.claude.com/docs/en/claude-projects
+
+**The environment.** \`AGENTS.md\`, under Cloud sessions, describes the one init's owner uses for every repository. If this user has that one, or another that sets up the same, reuse it. Ask, unless you have a tool that lists them. Otherwise make one, named after the project. Tell the user before they approve it that an environment can be archived, but not deleted.
+
+- Setup script, which starts in the folder that holds the repository. It stops early when a session starts without the repository, because a setup script that fails stops the session. Keep the line that installs the pinned pnpm: an older one, as the image has, hands over to it in a way that breaks every \`turbo\` command:
+
+${indented(setupScript(repository))}
+
+- Environment variable: \`SUPABASE_NATIVE_POSTGRES_USER=${POSTGRES_USER}\`.
+- Network: allow the package managers, plus \`nodejs.org\`, \`github.com\`, \`release-assets.githubusercontent.com\` and \`objects.githubusercontent.com\`. Add only the hosts the product calls.
 - Secrets: none. Local development needs no keys, and everyone who uses the environment can read its variables.
 
 Make it in the first of these ways that works here:
 
-1. You have a tool that creates an environment: run the setup lines here first, then propose it. The user approves it on a card.
-2. You are on the user's computer, with \`claude\` signed in: run \`claude --cloud "<task>"\` in the project's folder. The task: run those setup lines, propose an environment with them under the name you chose, and stop. It prints a link, where the user approves the card. If you may not start it, give the user the command. They can delete that session afterwards.
+1. You have a tool that creates an environment: run the setup script here first, then propose it. The user approves it on a card.
+2. \`claude\` is signed in on the user's computer: give the user \`claude --cloud "<task>"\`, to run in the project's folder in a terminal of their own. It refuses to start without one, so you can't run it. The task: run that setup script, propose an environment with these settings under the name you chose, and stop. The user answers up to three times: whether to trust the folder, then, at the link it prints, whether it may read environments, and the card itself. They can delete that session afterwards.
 3. Neither: give the user the four settings, ready to paste, and https://claude.ai/code, where the environment menu under the message box has **New environment**.
+
+Prove it once it exists: in a new session on it, run \`pnpm bootstrap --yes\` and \`pnpm verify\`. If you can't start one, give the user that line to paste into it.
 
 Then put its name in \`AGENTS.md\`, where init names its owner's, and rewrite the rest of that section to match.
 
@@ -65,40 +86,78 @@ const failedPart = (left: readonly string[]) =>
 
 A step failed after the files were written. Run these in order, and fix and commit whatever stops one:
 
-${left.map((command) => `    ${command}`).join("\n")}`;
+${indented(left.join("\n"))}`;
 
-const theirsPart = ({ features, github, name }: Made) => {
+const LEGAL_TOPICS: Partial<Record<FeatureName, string>> = {
+  billing: "subscriptions and Stripe",
+  marketing: "the waitlist",
+  mcp: "connected apps",
+  organizations: "organizations and invitations",
+};
+
+const legalText = (has: (feature: FeatureName) => boolean) => {
+  const absent = Object.entries(LEGAL_TOPICS).flatMap(([feature, topic]) =>
+    isFeature(feature) && !has(feature) ? [topic] : [],
+  );
+
+  return joined(" ", [
+    "`privacy.mdx` and `terms.mdx` are init's owner's own.",
+    `Take out of the policy what this app doesn't do: ${[...absent, "sign-in with GitHub", "the live demo"].join(", ")}.`,
+    has("billing") &&
+      "The terms say nothing about paying, renewing, cancelling or refunds: tell the user.",
+    "Leave the rest to the user, and tell them that both need a lawyer's eye and their own name before launch. `legal-pages.test.ts` pins their headings, links and dates, so change it along with them.",
+  ]);
+};
+
+const icons = (has: (feature: FeatureName) => boolean) =>
+  joined(", ", [
+    "`packages/ui/src/components/logo.tsx`, which sign-in and the sidebar show",
+    "`apps/web/public`",
+    has("mobile") && "`apps/mobile/src/components/logo.tsx`, `apps/mobile/assets`",
+    has("extension") && "`apps/extension/public`",
+    has("desktop") && "`apps/desktop/resources`",
+  ]);
+
+const theirsPart = ({ cloud, features, github, name }: Made) => {
   const has = (feature: FeatureName) => features.includes(feature);
-  const isPublic = has("marketing") || has("legal");
+  const linksToRepository = has("docs") || has("legal") || has("marketing");
 
   return joined("\n\n", [
     `## 1. Make it theirs
 
 The name, repository, bundle IDs, seeded email address and README are in place. What is left speaks for init's owner:
 
-    git grep -niE "kyh|kaiyu|lorem|rocket|example\\.com|OWNER/" -- ':!pnpm-lock.yaml' ':!*.test.ts'`,
+    git grep -niE "kyh|kaiyu|lorem|rocket|starter kit|discord|example\\.com|OWNER/" -- ':!pnpm-lock.yaml' ':!*.test.ts'`,
 
     bullets(
-      `\`apps/web/src/lib/site-config.ts\` names init's owner: author, contact address and social links.${isPublic ? " Use the same contact address in `apps/web/content/pages`: tests keep some of them equal." : ""}`,
+      "`apps/web/src/lib/site-config.ts` names init's owner as the author. Put in the user, by the name in `git config user.name`.",
+      `\`${name}.example.com\` stands in for the production address, and \`hello@${name}.example.com\` for the contact address. Put in the real ones if they told you. Otherwise leave both, and list them at the end: don't make one up.`,
       has("marketing") &&
-        "The marketing pages sell init, and their footer links to its owner. Rewrite them for this product. `site-pages.test.ts` pins some of the wording, so change it along with a page.",
-      has("legal") &&
-        "`privacy.mdx` and `terms.mdx` speak for init's owner. Put in the contact address, leave the rest to the user, and tell them that both must be replaced before launch. `legal-pages.test.ts` pins their headings, links and dates, and needs the same change then.",
+        "The marketing pages sell init, and their footer links to its owner. Rewrite them for this product, and promise only what it does today. Then run `pnpm -F @repo/web og:video`, which draws the share image and video, and needs ffmpeg. `site-pages.test.ts` pins some of the wording, so change it along with a page.",
+      has("legal") && legalText(has),
+      has("billing") &&
+        "No page says what the Pro plan costs or includes, and nothing in the app is kept for it. Settle both with the user before you add their Stripe keys.",
       has("init-docs") &&
         "Every page in `apps/web/content/docs` describes init, features this project lacks included. Rewrite or delete each one.",
-      (["cli", "desktop", "legal", "mobile"] as const).some(has) &&
-        `\`${name}.example.com\` stands in for the production address. Put in the real one once they have it.`,
-      github === undefined &&
-        `\`OWNER/${name}\` stands in for a repository. Leave it until there is one, or remove the links.`,
-      github !== undefined &&
-        "If the repository is private, links to it are dead for everyone else: remove them.",
-      "Icons and share images show init's rocket: `apps/web/public`, `apps/*/assets`, and the text in `site-config.ts` that describes them.",
+      linksToRepository &&
+        github === undefined &&
+        `\`OWNER/${name}\` stands in for a repository. Leave it until there is one. To remove the links instead, change the tests that pin them.`,
+      linksToRepository &&
+        github !== undefined &&
+        "If the repository is private, links to it are dead for everyone else. Remove them, on the legal pages too, along with `repository` and what uses it in `apps/web/src/lib`. Change the tests that pin them.",
+      "init's rocket is the logo. " +
+        `It is drawn in ${icons(has)}, and described in \`site-config.ts\`. ` +
+        "If the user has a logo, use it in all of these. Otherwise draw a plain mark from the product's initial, and list it at the end as a stand-in.",
       "The quote beside the sign-in form, in `apps/web/src/app/(auth)/layout.tsx`, is Lorem Ipsum. Write a line about the product, or remove the panel.",
+      (github === undefined || cloud === "none") &&
+        "Cloud sessions in `AGENTS.md` describes the environment of init's owner. Keep it only if this user has that one.",
       "Keep `LICENSE`: MIT requires init's notice to stay. `@kyh/tsconfig` is a published package, so it stays too.",
     ),
 
     !has("organizations") &&
-      "Each person has their own rows. If everyone should see the same ones, as in an internal tool, leave `ownerId` out of the `where` clauses, and keep it only to say who made a row. Then ask who may sign up, because today anyone can.",
+      "Each person has their own rows. If everyone should see the same ones, as in an internal tool, leave `ownerId` out of the `where` clauses, and keep it only to say who made a row.",
+
+    "Ask who may sign up. Today, anyone with an email address can.",
 
     !has("legal") &&
       "There are no terms and no privacy policy. Tell the user that they need both before anyone outside their own team signs up.",
@@ -107,21 +166,23 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
   ]);
 };
 
-const PROVE = `## 2. Prove it runs
+const proof = (has: (feature: FeatureName) => boolean) => `## 2. Prove it runs
 
-Run each gate \`AGENTS.md\` describes: \`pnpm verify\`, a production build, then \`pnpm smoke\` and every \`pnpm e2e\` flow this machine can drive against the dev server. Run them one after the other: a build and \`verify\` at once overwrite each other's types. \`e2e\` drives the Chromium that this version of \`playwright-core\` expects. If it isn't installed, set \`E2E_CHROMIUM\` to another, or ask before you run \`pnpm exec playwright-core install chromium\`.
+Run each gate \`AGENTS.md\` describes: \`pnpm format:fix\` and \`pnpm verify\`, a production build, then \`pnpm smoke\` and every \`pnpm e2e\` flow this machine can drive against the dev server. Run them one after the other: a build and \`verify\` at once overwrite each other's types. \`e2e\` drives the Chromium that this version of \`playwright-core\` expects. If it isn't installed, set \`E2E_CHROMIUM\` to another, or ask before you run \`pnpm exec playwright-core install chromium\`.${has("mobile") ? " The mobile flows need `pnpm e2e:android` first. Without a device or an emulator, that downloads about 5 GB and accepts Google's licences, so ask before you run it." : ""}
 
 Done when all of them pass. Show the user a screenshot of their app from \`.evidence/\`.`;
 
 const localPart = (name: string) => `## 3. Commit
 
-Commit. The project is complete on this machine: they chose to have no repository, so don't make one. If they want one later, replace \`OWNER/${name}\` in the project, commit, and run \`gh repo create <owner/name> --private --source=. --remote=origin --push\`.`;
+Commit. The project is complete on this machine. It has no repository because they didn't want one, or because \`gh\` isn't signed in here: don't make one unless they ask. Then replace any \`OWNER/${name}\` in the project, commit, and run \`gh repo create <owner/name> --private --source=. --remote=origin --push\`. After that, \`pnpm dlx @kyh/init next --project .\` prints how to set up the cloud.`;
 
-const cloudPart = (agent: AgentCommand | undefined) =>
+const PUSH =
+  "## 3. Commit and push\n\nDone when your changes are on GitHub's default branch.\n\n`.github/workflows/claude.yml` answers `@claude` on GitHub, and fails until the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`. The user makes it with `claude setup-token`. If they don't want that, delete the file.";
+
+const cloudPart = (repository: string, agent: AgentCommand | undefined) =>
   joined("\n\n", [
-    "## 3. Commit and push\n\nDone when your changes are on GitHub's default branch.",
     "## 4. Set up the cloud",
-    agent !== "codex" && `### For Claude\n\n${CLAUDE_CLOUD}`,
+    agent !== "codex" && `### For Claude\n\n${claudeCloud(repository)}`,
     agent !== "claude" && `### For Codex\n\n${CODEX_CLOUD}`,
     agent === undefined && "Set it up for the agent you are, unless they asked for the other.",
   ]);
@@ -131,17 +192,21 @@ const cloudPart = (agent: AgentCommand | undefined) =>
  * says nothing about a feature the project lacks, except what the user has to know because of it.
  */
 export const promptFor = (made: Made, agent?: AgentCommand) => {
-  const { about, features, folder, github, left = [], name } = made;
+  const { about, cloud, features, folder, github, left = [], name } = made;
+  const isInCloud = github !== undefined && cloud !== "none";
 
   return joined("\n\n", [
-    `init's script just made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: "${about}". The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
+    `init's script made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: ${about} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
     left.length > 0 && failedPart(left),
     theirsPart(made),
-    PROVE,
-    github === undefined ? localPart(name) : cloudPart(agent),
+    proof((feature) => features.includes(feature)),
+    github === undefined ? localPart(name) : PUSH,
+    isInCloud && cloudPart(github.split("/").at(-1) ?? name, agent),
     `## Finish
 
-Give the user one list, with links, of everything that now exists${github === undefined ? "" : ": the folder, the repository, and what you set up in the cloud"}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
+Tell the user first that ${name} is still init's sample, a todo list, under its new name: nothing they asked for is built yet. Then ask what to build first, and suggest it from what the project is for. If they told you already, build that next. The todos show how a feature goes through the contract, the service, the database and the pages; take them out once something replaces them. After you replace a table, run \`pnpm db:reset\`: \`pnpm db:push\` stops to ask whether it was renamed.
+
+Give the user one list, with links, of everything that now exists${github === undefined ? "" : `: the folder${isInCloud ? ", the repository and what you set up in the cloud" : " and the repository"}`}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
   ]);
 };
 
@@ -155,14 +220,16 @@ Ask the user once for all of this, and skip what they told you already:
   - Its features. "features" lists them. Say what each adds, and which you suggest for this
     product and why. Name one in --with only when they want it: "add" brings in the others later.
     Settle organizations now, because it decides who owns every row.
-  - Whether to create a GitHub repository now. The default is no. If yes: under which account,
-    and private or public.
+  - Whether these are fine, because they happen unless the user says no: a private GitHub repository
+    with the project's name, under the account gh is signed in to, and a cloud environment, which you
+    set up with them after. --github <owner/name> and --visibility public change the first,
+    --cloud none leaves out the second, and --github none leaves out both.
 
-Then run the line with --dry-run, and show them what it prints. Run it again without. That can
-take ten minutes when it has to download Postgres, so run it in the background if your tool has a
-limit. It writes outside of the folder you are in and installs packages: if you run in a sandbox,
-ask to run it outside. It ends by printing the steps that are left for you, and "next" prints
-them again.
+Then run the line with --dry-run, and show them what it prints, the repository above all. Run it
+again without. That can take ten minutes when it has to download Postgres, so run it in the
+background if your tool has a limit. It writes outside of the folder you are in and installs packages: if you run in a sandbox,
+ask to run it outside. It ends by printing the steps that are left for you, and
+"next --project <its folder>" prints them again.
 
 This is the only way to make a project: don't clone init, or copy files out of it.`;
 

@@ -8,6 +8,7 @@ import postcss from "postcss";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { chromiumPath } from "../../../../scripts/env.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 import { Scene } from "./scene.ts";
 import { DURATION, FPS, POSTER_TIME, applyFrame } from "./timeline.ts";
@@ -52,7 +53,8 @@ const main = async () => {
   const scenePath = path.join(workDir, "scene.html");
   await writeFile(scenePath, html);
 
-  const browser = await chromium.launch();
+  const executablePath = chromiumPath();
+  const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath });
 
   try {
     const page = await browser.newPage({

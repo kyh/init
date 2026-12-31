@@ -37,10 +37,21 @@ export const BillingPlanSkeleton = () => (
   </div>
 );
 
-const PlanActions = ({ hasPlan }: { hasPlan: boolean }) => {
+interface PlanActionsProps {
+  readonly hasPlan: boolean;
+  readonly takesPayments: boolean;
+}
+
+const PlanActions = ({ hasPlan, takesPayments }: PlanActionsProps) => {
   const scope = useScope();
   const portal = usePortal();
   const upgrade = useUpgrade();
+
+  if (!hasPlan && !takesPayments) {
+    return (
+      <p className="text-muted-foreground text-sm">Paid plans aren&apos;t available here yet.</p>
+    );
+  }
 
   return (
     <div className="flex gap-2">
@@ -80,7 +91,7 @@ export const BillingPlan = () => {
     return <p className="text-muted-foreground text-sm">Couldn&apos;t load the subscription.</p>;
   }
 
-  const { subscription } = data;
+  const { subscription, takesPayments } = data;
 
   return (
     <div className="space-y-4">
@@ -105,14 +116,14 @@ export const BillingPlan = () => {
         // if: organizations
       }
       {canManage ? (
-        <PlanActions hasPlan={subscription !== null} />
+        <PlanActions hasPlan={subscription !== null} takesPayments={takesPayments} />
       ) : (
         <p className="text-muted-foreground text-sm">
           Only organization owners and admins can manage billing.
         </p>
       )}
       {
-        // else: <PlanActions hasPlan={subscription !== null} />
+        // else: <PlanActions hasPlan={subscription !== null} takesPayments={takesPayments} />
       }
       {
         // end: organizations
@@ -125,12 +136,21 @@ export const BillingHistory = () => {
   const canManage = useCanManage(); // if: organizations
   const scope = useScope();
   const portal = usePortal();
+  const { data } = useQuery(orpc.billing.get.queryOptions({ input: scope }));
 
   // if: organizations
   if (!canManage) {
-    return null;
+    return (
+      <p className="text-muted-foreground text-sm">
+        Only organization owners and admins can see invoices.
+      </p>
+    );
   }
   // end: organizations
+
+  if (data?.hasInvoices !== true) {
+    return <p className="text-muted-foreground text-sm">There are no invoices yet.</p>;
+  }
 
   return (
     <div>

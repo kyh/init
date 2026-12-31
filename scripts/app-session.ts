@@ -28,8 +28,11 @@ export const signIn = async (baseUrl: string, email = SEEDED_EMAIL) => {
 
   if (!response.ok) {
     throw new Error(
-      `sign-in as ${email} failed: ${await describeResponse(response)}. ` +
-        "Is the database seeded? (pnpm db:seed)",
+      `sign-in as ${email} failed: ${await describeResponse(response)}. ${
+        response.status === 429
+          ? "That is the sign-in rate limit: wait a minute."
+          : "Is the database seeded? (pnpm db:seed)"
+      }`,
     );
   }
 

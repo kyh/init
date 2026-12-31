@@ -49,6 +49,7 @@ describe("organizationRouter", { skip: dbSuiteSkip }, () => {
     const colleagueMembership = await addMember(colleague, acme.id, "member");
     const pending = await invite(membership, { email: "invited@example.com", status: "pending" });
     await invite(membership, { email: "canceled@example.com", status: "canceled" });
+    await invite(membership, { email: "joined@example.com", status: "accepted" });
     const globex = await createOwner("globex");
     await invite(globex.membership, { email: "theirs@example.com", status: "pending" });
     const caller = createRouterClient(organizationRouter, { context });

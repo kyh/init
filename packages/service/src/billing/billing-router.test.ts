@@ -15,7 +15,7 @@ import { createBillingRouter } from "./billing-router.ts";
 const createBilling = async () => {
   const acme = await createScope("acme");
   const { auth, customers } = createStripe();
-  const router = createBillingRouter(() => auth);
+  const router = createBillingRouter(() => auth, true);
 
   return { acme, customers, owner: createRouterClient(router, { context: acme.context }), router };
 };
@@ -28,16 +28,19 @@ describe("billingRouter", { skip: dbSuiteSkip }, () => {
     const ended = { plan: "pro", referenceId: acme.ownerId, status: "canceled" };
     await db.insert(subscription).values({ ...ended, id: randomUUID() });
 
-    assert.deepEqual(await owner.get(acme.scope), { subscription: null });
+    assert.deepEqual(await owner.get(acme.scope), {
+      hasInvoices: false,
+      subscription: null,
+      takesPayments: true,
+    });
 
     const periodEnd = new Date("2099-01-01");
     await db
       .insert(subscription)
       .values({ ...ended, id: randomUUID(), periodEnd, status: "active" });
 
-    assert.deepEqual(await owner.get(acme.scope), {
-      subscription: { cancelAtPeriodEnd: false, periodEnd, plan: "pro", status: "active" },
-    });
+    const { subscription: live } = await owner.get(acme.scope);
+    assert.deepEqual(live, { cancelAtPeriodEnd: false, periodEnd, plan: "pro", status: "active" });
   });
 
   test("whoever manages billing gets Stripe's own pages", async () => {
@@ -46,11 +49,25 @@ describe("billingRouter", { skip: dbSuiteSkip }, () => {
     const upgrade = await owner.upgrade(acme.scope);
     const later = createRouterClient(router, { context: await nextRequestOf(acme.context) });
     const portal = await later.portal(acme.scope);
+    const { hasInvoices } = await owner.get(acme.scope);
 
     const [customer] = customers;
     assert.ok(customer);
     assert.equal(upgrade.url, `https://stripe.example${CHECKOUT_PATH}/${customer.id}`);
     assert.equal(portal.url, `https://stripe.example${PORTAL_PATH}/${customer.id}`);
+    assert.equal(hasInvoices, true);
+  });
+
+  test("without Stripe keys it says so and sells nothing", async () => {
+    const { acme, customers } = await createBilling();
+    const { auth } = createStripe();
+    const router = createBillingRouter(() => auth, false);
+    const owner = createRouterClient(router, { context: acme.context });
+
+    const { takesPayments } = await owner.get(acme.scope);
+    assert.equal(takesPayments, false);
+    await assert.rejects(owner.upgrade(acme.scope), { code: "NOT_IMPLEMENTED" });
+    assert.deepEqual(customers, []);
   });
 
   test("there is no portal before the first checkout", async () => {
@@ -66,7 +83,8 @@ describe("billingRouter", { skip: dbSuiteSkip }, () => {
     await addMember(context, acme.ownerId, "member");
     const member = createRouterClient(router, { context });
 
-    assert.deepEqual(await member.get(acme.scope), { subscription: null });
+    const { subscription: plan } = await member.get(acme.scope);
+    assert.equal(plan, null);
     await assert.rejects(member.upgrade(acme.scope), { code: "FORBIDDEN" });
     await assert.rejects(member.portal(acme.scope), { code: "FORBIDDEN" });
     assert.deepEqual(customers, []);

@@ -32,6 +32,21 @@ const kindOf = (property: InputProperty) => typesOf(property).join(" or ") || "a
 
 const firstLine = (text: string | undefined) => (text ?? "").split("\n", 1)[0] ?? "";
 
+const dashed = (flag: string) => flag.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+
+/** Refuses a flag or a word that `takes` doesn't name, which citty itself lets through. */
+export const refuseStrays = ({ _: words, ...named }: ParsedArgs, takes: ArgsDef) => {
+  const flags = Object.keys(named)
+    .filter((flag) => !Object.hasOwn(takes, flag) && !Object.hasOwn(takes, dashed(flag)))
+    .map((flag) => `--${flag}`);
+
+  const [stray] = [...flags, ...words];
+
+  if (stray !== undefined) {
+    throw new UsageError(`It doesn't take ${stray}. Add --help for what it takes.`);
+  }
+};
+
 export const toolFlags = (tool: CommandTool) => {
   const flags: ArgsDef = {};
 

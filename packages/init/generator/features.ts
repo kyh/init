@@ -100,6 +100,8 @@ const DEFINED = {
       "apps/web/src/app/(marketing)",
       "apps/web/content/pages/about.mdx",
       "apps/web/content/pages/contact.mdx",
+      "apps/web/public/logo-dark.svg",
+      "apps/web/public/logo.svg",
       "apps/web/public/og/og.mp4",
       "apps/web/scripts/og-video",
       "apps/web/src/lib/site-pages.test.ts",

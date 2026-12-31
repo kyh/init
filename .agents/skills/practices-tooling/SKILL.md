@@ -11,7 +11,7 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 - One default catalog holds every version two or more workspaces share; knip fails on an entry no manifest uses. `pnpm-workspace.yaml` · [Catalogs](https://pnpm.io/catalogs)
 - Releases wait 24 hours. Setting the age explicitly makes it strict: pnpm fails rather than fall back to a too-new version. `pnpm-workspace.yaml` · [minimumReleaseAgeStrict](https://pnpm.io/settings/dependency-resolution#minimumreleaseagestrict)
-- An exception is an exact version under `minimumReleaseAgeExclude`; pnpm prunes it once the lockfile moves past it. `pnpm-workspace.yaml` · [minimumReleaseAgeExcludePrune](https://pnpm.io/settings/dependency-resolution#minimumreleaseageexcludeprune)
+- An exception is an exact version under `minimumReleaseAgeExclude`; pnpm prunes it once the lockfile moves past it. The one pattern there, `@kyh/init*`, is for a command run with `pnpm dlx`. `pnpm-workspace.yaml` · [minimumReleaseAgeExcludePrune](https://pnpm.io/settings/dependency-resolution#minimumreleaseageexcludeprune)
 
 ## Turborepo
 

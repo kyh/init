@@ -44,10 +44,8 @@ describe(answersFrom.name, () => {
     assert.match(problemsWith({ with: "init-docs,docs" }).join("\n"), /needs organizations too/u);
   });
 
-  it("keeps a project on this machine unless it names a repository", () => {
-    const { answers } = answersFrom({ ...GIVEN, github: undefined });
-
-    assert.equal(answers?.github, undefined);
+  it("takes a repository, or none", () => {
+    assert.equal(answersFrom({ ...GIVEN, github: "none" }).answers?.github, undefined);
     assert.equal(answersFrom({ ...GIVEN, github: "kai/acme" }).answers?.github, "kai/acme");
   });
 
@@ -84,6 +82,19 @@ describe(recordIn.name, () => {
     const message = `Start acme\n\n${recordLines(record)}\nCo-Authored-By: someone`;
 
     assert.deepEqual(recordIn(message), record);
+  });
+
+  it("keeps a no to the cloud, and says nothing about a yes", () => {
+    const { answers } = answersFrom({ ...GIVEN, cloud: "none", github: "kai/acme" });
+
+    assert.ok(answers);
+
+    const cloudIn = (cloud: "none" | "yes") =>
+      recordIn(recordLines({ answers: { ...answers, cloud }, commit: "a".repeat(40) }))?.answers
+        .cloud;
+
+    assert.equal(cloudIn("none"), "none");
+    assert.equal(cloudIn("yes"), undefined);
   });
 
   it("finds nothing in any other commit", () => {

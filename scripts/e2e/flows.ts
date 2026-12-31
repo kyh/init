@@ -195,11 +195,14 @@ export const FLOWS = {
     run: async ({ baseUrl, dashboard, page }) => {
       await openHydrated(page, `${baseUrl}${dashboard}/billing`);
 
-      return [await see(page, "Upgrade to Pro")];
+      const offer = page.getByText(/Upgrade to Pro|Paid plans aren't available/u);
+      await offer.waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [(await offer.textContent()) ?? "", await see(page, "There are no invoices yet")];
     },
     signsInItself: false,
     surface: "web",
-    summary: "See the plan and the owner's upgrade button (checkout itself needs Stripe keys)",
+    summary: "See the plan, and the upgrade button once there are Stripe keys",
   },
   // end: billing
   // if: cli

@@ -54,6 +54,11 @@ const claudeSignIn = claudeSignInOf(env);
 /** Whether the login page offers Claude: only once the app has a Claude client. */
 export const CLAUDE_SIGN_IN = claudeSignIn !== null;
 
+// if: billing
+/** Whether this site takes payments: only once it has a Stripe key and a price to sell. */
+export const TAKES_PAYMENTS = env.STRIPE_SECRET_KEY !== undefined && env.STRIPE_PRO_PRICE_ID !== "";
+// end: billing
+
 // if: mcp
 /** Who issues an MCP client's access tokens. */
 export const AUTH_ISSUER = `${APP_URL}/api/auth`;
@@ -338,7 +343,7 @@ export const getAuth = () => {
     // if: billing
     {
       proPriceId: env.STRIPE_PRO_PRICE_ID,
-      stripeClient: new Stripe(env.STRIPE_SECRET_KEY),
+      stripeClient: new Stripe(env.STRIPE_SECRET_KEY ?? "sk_test_placeholder"),
     },
     // end: billing
   );

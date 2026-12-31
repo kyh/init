@@ -3,7 +3,10 @@ import { chmod, chown, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+// if: desktop
 import { _electron, chromium } from "playwright-core";
+// else: import { chromium } from "playwright-core";
+// end: desktop
 import type { Browser, BrowserContext, Page } from "playwright-core";
 import { z } from "zod";
 

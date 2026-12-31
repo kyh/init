@@ -25,7 +25,13 @@ export const billingContract = {
       }),
     )
     .input(scopeInput)
-    .output(z.object({ subscription: subscriptionSchema.nullable() })),
+    .output(
+      z.object({
+        hasInvoices: z.boolean().describe("Whether Stripe has a portal page to open."),
+        subscription: subscriptionSchema.nullable(),
+        takesPayments: z.boolean().describe("Whether the site can sell the Pro plan yet."),
+      }),
+    ),
   portal: scopedBase
     .errors(limitedErrors)
     .meta(

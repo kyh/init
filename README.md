@@ -13,10 +13,9 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 
 You need:
 
-- Node 22 or later, [pnpm](https://pnpm.io/installation) and git
+- Node 22 or later, [pnpm](https://pnpm.io/installation) 10.34.5 or later, and git
 - macOS 14 or later on Apple silicon, or Linux, to run the [local database](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) without Docker
-
-It all runs on your machine. You don't need GitHub, an account or a push.
+- For the GitHub repository and cloud environment, which are optional: [`gh`](https://cli.github.com), signed in
 
 ### With Claude or Codex
 
@@ -24,7 +23,7 @@ Tell your agent:
 
 > Use https://github.com/kyh/init as the boilerplate for a new project.
 
-It asks what you're building, runs the command below for you, and then does the rest: it rewrites the copy and runs the app to check it. If you want a GitHub repository, it also pushes, creates the cloud environment, and walks you through making its Claude project.
+It asks what you're building, runs the command below for you, and then does the rest: it rewrites the copy and runs the app to check it. Unless you say no, it also pushes to a new private GitHub repository, sets up a cloud environment with you, and walks you through making its Claude project.
 
 ### From a terminal
 
@@ -56,9 +55,18 @@ pnpm sign-in-code  # in a second terminal: the code to sign in as dev@my-app.loc
 
 The project is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it.
 
-### On GitHub too
+### GitHub and the cloud
 
-Say yes when it asks, or add `--github you/my-app`. It creates a private repository and pushes to it, with [`gh`](https://cli.github.com) signed in. `--visibility public` makes it public.
+By default it creates a private repository with the project's name, under the account `gh` is signed in to, and pushes to it. Your agent then sets up a cloud environment, so that it can work on the project from anywhere. You approve the environment before it exists.
+
+| To                              | Add                   |
+| ------------------------------- | --------------------- |
+| Pick another account or name    | `--github you/other`  |
+| Make the repository public      | `--visibility public` |
+| Leave out the cloud environment | `--cloud none`        |
+| Keep it all on your machine     | `--github none`       |
+
+Without `gh`, or signed out of it, the project stays on your machine, and it says so.
 
 ## Features
 

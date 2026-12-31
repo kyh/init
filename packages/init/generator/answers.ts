@@ -49,7 +49,9 @@ export const ANSWERS = {
   about: z
     .string("Say what it does and for whom, in one sentence")
     .trim()
-    .min(1, "Say what it does"),
+    .min(1, "Say what it does")
+    .transform((about) => (/[.!?…]$/u.test(about) ? about : `${about}.`)),
+  cloud: z.enum(["yes", "none"], "Answer yes or none").default("yes"),
   github: z
     .string()
     .regex(/^(?:none|[a-z\d][\w-]*\/[\w.-]+)$/iu, "Write it as owner/name, or none")
@@ -96,6 +98,7 @@ export const answersFrom = (given: Given) => {
 /** The answers as a project keeps them. The init it came from knows its features, so they are only words here. */
 export const recordedSchema = z.object({
   about: z.string(),
+  cloud: z.enum(["yes", "none"]).optional(),
   features: z.array(z.string()),
   github: z.string().optional(),
   name: z.string(),
@@ -114,9 +117,10 @@ const ANSWERED = "Init-Answers";
 
 /** The lines of a commit message that `recordIn` reads back. */
 export const recordLines = ({ answers, commit }: ProjectRecord) => {
-  const { about, features, github, name } = answers;
+  const { about, cloud, features, github, name } = answers;
+  const choices = { about, cloud: cloud === "none" ? cloud : undefined, features, github, name };
 
-  return `${COMMIT}: ${commit}\n${ANSWERED}: ${JSON.stringify({ about, features, github, name })}`;
+  return `${COMMIT}: ${commit}\n${ANSWERED}: ${JSON.stringify(choices)}`;
 };
 
 const lineOf = (key: string, message: string) =>

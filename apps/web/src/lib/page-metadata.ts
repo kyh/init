@@ -83,7 +83,7 @@ export const pageMetadata = (input: PageMetadataInput) => {
     openGraph,
     twitter: {
       card: "summary_large_image",
-      creator: siteConfig.twitter,
+      creator: siteConfig.twitter, // if: init
       description: input.description,
       images,
       title,

@@ -5,8 +5,8 @@ const appConfig = ({ config }: ConfigContext) =>
     ...config,
     android: {
       adaptiveIcon: {
-        backgroundColor: "#1F104A",
-        foregroundImage: "./assets/icon-light.png",
+        backgroundColor: "#18181B",
+        foregroundImage: "./assets/icon-dark.png",
       },
       package: "your.bundle.identifier",
     },
