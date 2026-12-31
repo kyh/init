@@ -191,5 +191,5 @@ jobs:
         run: |
           git config --global user.name ci
           git config --global user.email ci@example.com
-          pnpm exec node .agents/skills/bootstrap/scripts/bootstrap.ts acme --about "A project made in CI" --with "$FEATURES" --github none
+          pnpm exec node .agents/skills/bootstrap/scripts/bootstrap.ts acme --about "A project made in CI" --with "$FEATURES"
   # end: init

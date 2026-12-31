@@ -60,33 +60,44 @@ const askFeatures = async () => {
   });
 };
 
+const askRepository = async (name: string | undefined) => {
+  const wanted = await consola.prompt("Create a GitHub repository for it too?", {
+    cancel: "reject",
+    initial: false,
+    type: "confirm",
+  });
+
+  if (!wanted) {
+    return {};
+  }
+
+  const login = githubLogin();
+
+  if (login === undefined) {
+    consola.warn("gh isn't installed, or isn't signed in, so the project stays on this machine.");
+
+    return {};
+  }
+
+  const github = await askText("github", "Which one, as owner/name?", `${login}/${name}`);
+
+  const visibility = await consola.prompt("Who can see it?", {
+    cancel: "reject",
+    options: ["private", "public"],
+    type: "select",
+  });
+
+  return { github, visibility };
+};
+
 /** Asks a person everything `create` needs. */
 export const interview = async () => {
   const name = await askText("name", "Name, as in my-app:");
   const about = await askText("about", "What does it do, and for whom?");
   const features = await askFeatures();
-  const login = githubLogin();
+  const repository = await askRepository(name);
 
-  if (login === undefined) {
-    consola.info("gh isn't installed, or isn't signed in, so this can't create a repository.");
-  }
-
-  const github = await askText(
-    "github",
-    "GitHub repository to create, or none:",
-    login === undefined ? "none" : `${login}/${name}`,
-  );
-
-  const visibility =
-    github === "none"
-      ? undefined
-      : await consola.prompt("Who can see it?", {
-          cancel: "reject",
-          options: ["private", "public"],
-          type: "select",
-        });
-
-  return { about, github, name, visibility, with: features } satisfies Given;
+  return { about, name, with: features, ...repository } satisfies Given;
 };
 
 export const isSure = async () =>

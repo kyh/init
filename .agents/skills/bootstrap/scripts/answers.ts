@@ -51,8 +51,9 @@ export const ANSWERS = {
     .trim()
     .min(1, "Say what it does"),
   github: z
-    .string("Give owner/name for a new repository, or none")
+    .string()
     .regex(/^(?:none|[a-z\d][\w-]*\/[\w.-]+)$/iu, "Write it as owner/name, or none")
+    .default("none")
     .transform((repo) => (repo === "none" ? undefined : repo)),
   name: z
     .string("Give it a name, as in my-app")
