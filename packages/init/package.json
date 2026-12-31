@@ -1,0 +1,39 @@
+{
+  "name": "@kyh/init",
+  "version": "0.1.0",
+  "description": "Make a project from kyh/init, with only the features you pick",
+  "homepage": "https://github.com/kyh/init#readme",
+  "license": "MIT",
+  "author": "kyh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyh/init.git",
+    "directory": "packages/init"
+  },
+  "bin": {
+    "init": "./dist/init.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vite build",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "prepack": "vite build",
+    "typecheck": "tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@kyh/tsconfig": "catalog:",
+    "@types/node": "catalog:",
+    "consola": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

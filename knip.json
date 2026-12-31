@@ -6,7 +6,7 @@
   "ignoreBinaries": ["ffmpeg"],
   "workspaces": {
     ".": {
-      "entry": [".agents/skills/bootstrap/scripts/teardown.ts", "scripts/bootstrap.ts"]
+      "entry": [".agents/skills/bootstrap/scripts/bootstrap.ts"]
     },
     "apps/extension": {
       "entry": ["src/entrypoints/*.ts", "src/entrypoints/*/main.tsx"],

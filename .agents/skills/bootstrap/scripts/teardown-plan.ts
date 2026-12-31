@@ -6,7 +6,7 @@ const stackListSchema = z.object({
   ),
 });
 
-/** What a trial of `pnpm bootstrap` left behind: `github` only when the script made it. */
+/** What a trial of `@kyh/init` left behind: `github` only when the script made it. */
 interface Trial {
   readonly folder: string;
   readonly github: string | undefined;

@@ -19,25 +19,24 @@ Tell your agent:
 
 > Use https://github.com/kyh/init as the boilerplate for a new project.
 
-It asks what you're building and which features you want, then writes a project with only those. Pick from:
+It asks what you're building, then writes a project with sign-in, an API, a dashboard and a database, in under half of init's code. Everything else is off until you ask for it:
 
 - **Organizations** with roles and invitations. Without them, each person has their own data
 - **Billing** (Stripe), a **marketing site** with a waitlist, a **docs site**, **legal pages**
 - An **MCP server**, so that Claude, ChatGPT and other AI apps can use your product
 - A **mobile app**, a **desktop app**, a **browser extension**, a **command** for the shell
 
-Pick none, and you get sign-in, an API, a dashboard and a database, in under half the code. Your name is on it, the database is set up, the checks have passed and the GitHub repository exists. Your agent then rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
+Your name is on it, the database is set up, the checks have passed and the GitHub repository exists. Your agent then rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
 
-What you end up with is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it. Want billing after all? `pnpm bootstrap add billing --project ../my-app` adds it to the code you have by then, as one commit.
+What you end up with is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it. Want billing after all? `pnpm dlx @kyh/init add billing --project my-app` adds it to the code you have by then, as one commit.
 
-Or start from a terminal. The script asks the same questions, then opens [Claude Code](https://code.claude.com/docs/en/setup) for the rest, or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have Claude Code:
+Your agent runs `@kyh/init` for that, and you can run it yourself. In a terminal it asks the same questions, then opens [Claude Code](https://code.claude.com/docs/en/setup) for the rest, or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have Claude Code:
 
 ```sh
-git clone https://github.com/kyh/init && cd init
-pnpm install && pnpm bootstrap
+pnpm dlx @kyh/init
 ```
 
-**Coding agents:** clone this repo, then read `.agents/skills/bootstrap/SKILL.md` in it and follow it. `pnpm bootstrap features --json` lists the choices, `plan` checks your answers without making anything, and `create` takes them all as flags.
+**Coding agents:** read [`.agents/skills/bootstrap/SKILL.md`](https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md) and follow it. `pnpm dlx @kyh/init features --json` lists the features, `--with` names the ones to add, and `--dry-run` checks your answers without making anything.
 
 ### Run init as it is
 

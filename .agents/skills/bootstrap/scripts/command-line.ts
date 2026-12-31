@@ -9,6 +9,8 @@ interface Typed {
   readonly _: string[];
 }
 
+const dashed = (flag: string) => flag.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`);
+
 /** What is wrong with a command line that citty itself lets through: a flag or a word nobody reads. */
 export const strays = (args: Typed, takes: ArgsDef) => {
   const { _: words, ...named } = args;
@@ -16,7 +18,7 @@ export const strays = (args: Typed, takes: ArgsDef) => {
 
   return [
     ...Object.keys(named)
-      .filter((flag) => !Object.hasOwn(takes, flag))
+      .filter((flag) => !Object.hasOwn(takes, dashed(flag)))
       .map((flag) => `--${flag}: there is no such flag`),
     ...Object.entries(named)
       .filter(([flag, value]) => takes[flag]?.type === "string" && /^(?:--|$)/u.test(String(value)))

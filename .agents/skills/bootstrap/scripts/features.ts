@@ -205,7 +205,7 @@ export const FEATURE_NAMES = Object.keys(FEATURES).filter(isFeature);
 /** Files of several features: a project gets them when `when` holds. `init` is init itself, never a project. */
 export const SHARED: readonly { readonly paths: readonly string[]; readonly when: string }[] = [
   {
-    paths: [".agents/skills/bootstrap", ".claude/skills/bootstrap"],
+    paths: [".agents/skills/bootstrap", ".claude/skills/bootstrap", "packages/init"],
     when: "init",
   },
   {
@@ -257,12 +257,6 @@ const PAGES = "docs or legal or marketing";
 
 /** JSON can't carry marks, so its keys and list items are here: each stays when `when` holds. */
 export const JSON_RULES: readonly JsonRule[] = [
-  {
-    at: ["scripts", "bootstrap"],
-    file: "package.json",
-    otherwise: "node scripts/bootstrap.ts",
-    when: "init",
-  },
   { at: ["scripts", "test"], file: "package.json", otherwise: "turbo run test", when: "init" },
   ...rules(
     "package.json",

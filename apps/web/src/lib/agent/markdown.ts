@@ -38,7 +38,7 @@ export const agentLinks = [
 export const whenToUse = [
   // if: init
   `**When to use ${siteConfig.name}:** starting a new TypeScript product that needs a web app plus any of mobile (Expo), browser extension (WXT), or desktop (Electron) from one codebase, with auth, multi-tenant organizations, Stripe billing, and a typed API already wired. It suits teams that let coding agents do most of the edits: setup is headless and verification is one command.`,
-  `**How to use it:** \`git clone https://github.com/kyh/init\`, then follow \`.agents/skills/bootstrap/SKILL.md\` there: \`pnpm bootstrap create\` writes a project of your own beside it, with only the features you pick, and proves it runs. To run ${siteConfig.name} as it is: \`pnpm install && pnpm bootstrap --yes\`, then \`pnpm dev:web\`. There is no hosted service; you own the code.`,
+  `**How to use it:** follow https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md: \`pnpm dlx @kyh/init my-app\` writes a project of your own, with only the features you name in \`--with\`, and proves it runs. To run ${siteConfig.name} as it is, clone https://github.com/kyh/init, then \`pnpm install && pnpm bootstrap --yes\`, then \`pnpm dev:web\`. There is no hosted service; you own the code.`,
   "**Not a fit:** adding features to an existing app, non-TypeScript backends, or projects that want a hosted backend-as-a-service instead of their own Postgres.",
   // else: `**When to use ${siteConfig.name}:** ${siteConfig.description}`,
   // end: init

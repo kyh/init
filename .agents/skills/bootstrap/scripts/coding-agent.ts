@@ -16,7 +16,8 @@ const AGENTS: readonly CodingAgent[] = [
   { command: "codex", install: "https://learn.chatgpt.com/docs/codex/cli", name: "Codex" },
 ];
 
-const SKILL = path.join(ROOT, ".agents/skills/bootstrap/SKILL.md");
+/** What an agent reads to finish a project. */
+export const SKILL = path.join(ROOT, ".agents/skills/bootstrap/SKILL.md");
 
 const isInstalled = ({ command }: CodingAgent) => output(command, ["--version"]) !== undefined;
 

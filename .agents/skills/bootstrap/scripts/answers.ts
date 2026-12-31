@@ -32,7 +32,8 @@ const featureProblems = (names: readonly string[]) =>
   });
 
 const featureList = z
-  .string("Say which: names with commas, all, or none")
+  .string()
+  .default("none")
   .transform((list, ctx) => {
     const names = featuresFrom(list);
 
