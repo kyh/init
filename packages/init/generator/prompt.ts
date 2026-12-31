@@ -42,7 +42,7 @@ const claudeCloud = (
   repository: string,
 ) => `Two things, in this order: a cloud environment, the machine that sessions run on, and a Claude project, where the user hands Claude work. Both read the repository on GitHub, so the Claude GitHub App (https://github.com/apps/claude) must be allowed to read it: a new repository is covered only if the app was given all of them. Current docs, to trust over this text: https://code.claude.com/docs/en/cloud-environments and https://code.claude.com/docs/en/claude-projects
 
-**The environment.** \`AGENTS.md\`, under Cloud sessions, describes the one init's owner uses for every repository. If this user has that one, or another that sets up the same, reuse it. Ask, unless you have a tool that lists them. Otherwise make one, named after the project. Tell the user before they approve it that an environment can be archived, but not deleted.
+**The environment.** If this user already has one that sets up what is below, reuse it. Ask, unless you have a tool that lists them. Otherwise make one, named after the project. Tell the user before they approve it that an environment can be archived, but not deleted.
 
 - Setup script, which starts in the folder that holds the repository. It stops early when a session starts without the repository, because a setup script that fails stops the session. Keep the line that installs the pinned pnpm: an older one, as the image has, hands over to it in a way that breaks every \`turbo\` command:
 
@@ -60,7 +60,7 @@ Make it in the first of these ways that works here:
 
 Prove it once it exists: in a new session on it, run \`pnpm bootstrap --yes\` and \`pnpm verify\`. If you can't start one, give the user that line to paste into it.
 
-Then put its name in \`AGENTS.md\`, where init names its owner's, and rewrite the rest of that section to match.
+Then name it in \`AGENTS.md\`, under Cloud sessions.
 
 **The project.** Only the user can create a Claude project. Say so, and hand them each field filled in:
 
@@ -79,7 +79,7 @@ Hand them, in one message:
 4. Secrets: none. Local development needs no keys.
 5. A reminder to publish: an environment that isn't published can't be picked for new tasks.
 
-Then rewrite the Cloud sessions section of \`AGENTS.md\`, which describes init's owner's Claude environment.`;
+Then say in \`AGENTS.md\`, under Cloud sessions, that Codex tasks start on it.`;
 
 const failedPart = (left: readonly string[]) =>
   `## First: what failed
@@ -118,7 +118,7 @@ const icons = (has: (feature: FeatureName) => boolean) =>
     has("desktop") && "`apps/desktop/resources`",
   ]);
 
-const theirsPart = ({ cloud, features, github, name }: Made) => {
+const theirsPart = ({ features, github, name }: Made) => {
   const has = (feature: FeatureName) => features.includes(feature);
   const linksToRepository = has("docs") || has("legal") || has("marketing");
 
@@ -133,24 +133,19 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
       "`apps/web/src/lib/site-config.ts` names init's owner as the author. Put in the user, by the name in `git config user.name`.",
       `\`${name}.example.com\` stands in for the production address, and \`hello@${name}.example.com\` for the contact address. Put in the real ones if they told you. Otherwise leave both, and list them at the end: don't make one up.`,
       has("marketing") &&
-        "The marketing pages sell init, and their footer links to its owner. Rewrite them for this product, and promise only what it does today. Then run `pnpm -F @repo/web og:video`, which draws the share image and video, and needs ffmpeg. `site-pages.test.ts` pins some of the wording, so change it along with a page.",
+        "The marketing pages sell init, and their footer links to its owner. Rewrite them for this product, and promise only what it does today. `site-pages.test.ts` pins some of the wording, so change it along with a page.",
       has("legal") && legalText(has),
       has("billing") &&
         "No page says what the Pro plan costs or includes, and nothing in the app is kept for it. Settle both with the user before you add their Stripe keys.",
-      has("init-docs") &&
-        "Every page in `apps/web/content/docs` describes init, features this project lacks included. Rewrite or delete each one.",
       linksToRepository &&
         github === undefined &&
         `\`OWNER/${name}\` stands in for a repository. Leave it until there is one. To remove the links instead, change the tests that pin them.`,
       linksToRepository &&
         github !== undefined &&
         "If the repository is private, links to it are dead for everyone else. Remove them, on the legal pages too, along with `repository` and what uses it in `apps/web/src/lib`. Change the tests that pin them.",
-      "init's rocket is the logo. " +
-        `It is drawn in ${icons(has)}, and described in \`site-config.ts\`. ` +
+      `init's rocket is the logo. It is drawn in ${icons(has)}. ` +
         "If the user has a logo, use it in all of these. Otherwise draw a plain mark from the product's initial, and list it at the end as a stand-in.",
       "The quote beside the sign-in form, in `apps/web/src/app/(auth)/layout.tsx`, is Lorem Ipsum. Write a line about the product, or remove the panel.",
-      (github === undefined || cloud === "none") &&
-        "Cloud sessions in `AGENTS.md` describes the environment of init's owner. Keep it only if this user has that one.",
       "Keep `LICENSE`: MIT requires init's notice to stay. `@kyh/tsconfig` is a published package, so it stays too.",
     ),
 
@@ -176,8 +171,7 @@ const localPart = (name: string) => `## 3. Commit
 
 Commit. The project is complete on this machine. It has no repository because they didn't want one, or because \`gh\` isn't signed in here: don't make one unless they ask. Then replace any \`OWNER/${name}\` in the project, commit, and run \`gh repo create <owner/name> --private --source=. --remote=origin --push\`. After that, \`pnpm dlx @kyh/init next --project .\` prints how to set up the cloud.`;
 
-const PUSH =
-  "## 3. Commit and push\n\nDone when your changes are on GitHub's default branch.\n\n`.github/workflows/claude.yml` answers `@claude` on GitHub, and fails until the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`. The user makes it with `claude setup-token`. If they don't want that, delete the file.";
+const PUSH = "## 3. Commit and push\n\nDone when your changes are on GitHub's default branch.";
 
 const cloudPart = (repository: string, agent: AgentCommand | undefined) =>
   joined("\n\n", [

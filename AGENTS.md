@@ -29,7 +29,7 @@ A stricter rule elsewhere in this repo wins.
 
 Asked to use init as the boilerplate for a new project? Run `pnpm dlx @kyh/init --help` and follow it: it says what to ask the user, and the command prints what is left to do once the project is made. It is the only way to make one, for you and for people. It writes the project to a folder of its own, with no optional feature that wasn't asked for.
 
-Working on init itself, keep every feature optional. A feature's code is in the paths `features.ts` lists for it, and in lines marked `if: <name>` elsewhere: `packages/init/AGENTS.md` has the rules, and CI builds projects without each one. `pnpm teardown ../<name>`, run here, lists what a trial made (its GitHub repository, databases and folder) and deletes it once given the name, typed or as `--confirm <name>`. **Pass `--confirm` only when the user has seen that list and said to delete it.**
+Working on init itself, keep every feature optional. A feature's code is in the paths `features.ts` lists for it, and in lines marked `if: <name>` elsewhere: `packages/init/AGENTS.md` has the rules, and CI builds projects without each one.
 
 The rest of this file is for working in a project that is already set up. Projects get it too, without the marked parts.
 
@@ -67,8 +67,6 @@ From your own Node `fetch`, send an `Origin` header matching the app: without on
 
 The same text in every kyh repo: change it in `kyh/init` first, then copy it out.
 
-<!-- end: init -->
-
 Start cloud sessions, on this repo alone or in a project thread, on the "kyh" cloud environment; any
 other sets nothing up. Its setup script installs dependencies, writes `.env` from each `.env.example`
 with fresh secrets, adds the user Postgres runs as (sessions are root) and links the Vercel Blob
@@ -79,6 +77,9 @@ An app with a Vercel Blob store names it in its `.env.example`: `BLOB_STORE_ID` 
 `VERCEL_PROJECT_ID`, `VERCEL_ORG_ID` and `VERCEL_GIT_REPO_SLUG` (this repo's name). They are ids, not
 secrets. The setup script links every app that has all four, so a new store needs those lines and no
 change to the environment. Cloud sessions then read and write the live store. Never add them where this guide's own rules forbid it.
+
+<!-- else: A cloud session needs an environment whose setup script installs the pnpm that `package.json` pins and then the packages, writes `.env` from `.env.example` with a fresh `BETTER_AUTH_SECRET`, and adds the user Postgres runs as (sessions are root), whose name is in `SUPABASE_NATIVE_POSTGRES_USER`. It starts no process: carry on from the quickstart. -->
+<!-- end: init -->
 
 ## Verify a change end-to-end
 

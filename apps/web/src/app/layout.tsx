@@ -15,7 +15,7 @@ import "./styles/globals.css";
 const { openGraph, twitter } = pageMetadata({
   description: siteConfig.description,
   path: "/",
-  video: true, // if: marketing
+  video: true, // if: init
 });
 
 export const metadata: Metadata = {

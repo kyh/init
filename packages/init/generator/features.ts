@@ -1,8 +1,6 @@
 export interface Feature {
   /** Its own folders and files. A project without the feature doesn't get them. */
   readonly owns: readonly string[];
-  /** The features it can't do without. */
-  readonly needs?: readonly string[];
   /** What it adds, as the question to the user. */
   readonly adds: string;
   /** When to suggest it. */
@@ -74,15 +72,6 @@ const DEFINED = {
     words:
       "apps/extension|dev:extension|chrome extension|browser extension|extension-popup|\\bwxt\\b",
   },
-  "init-docs": {
-    adds: "init's own docs pages as a base for the docs site, in place of the empty page",
-    needs: ["docs", "organizations"],
-    owns: ["overview", "architecture", "build", "launch", "scale"].map(
-      (section) => `apps/web/content/docs/${section}`,
-    ),
-    suggest: "rarely: every page then needs a rewrite",
-    words: "docs/(overview|architecture|build|launch|scale)\\b",
-  },
   legal: {
     adds: "terms and a privacy policy, linked from sign-in, to rewrite before launch",
     owns: [
@@ -100,16 +89,13 @@ const DEFINED = {
       "apps/web/src/app/(marketing)",
       "apps/web/content/pages/about.mdx",
       "apps/web/content/pages/contact.mdx",
-      "apps/web/public/logo-dark.svg",
       "apps/web/public/logo.svg",
-      "apps/web/public/og/og.mp4",
-      "apps/web/scripts/og-video",
       "apps/web/src/lib/site-pages.test.ts",
       "packages/contract/src/waitlist",
       "packages/service/src/waitlist",
     ],
     suggest: "if strangers should find it, not for an internal tool",
-    words: "marketing|waitlist|landing page|about\\.mdx|og[-:]?video",
+    words: "marketing|waitlist|landing page|about\\.mdx",
   },
   mcp: {
     adds: "an MCP server at /mcp: Claude, ChatGPT and other AI apps sign a person in and act for them",
@@ -137,7 +123,6 @@ const DEFINED = {
       "apps/web/src/test-support/mcp.test-utils.ts",
       "packages/contract/src/connection",
       "packages/service/src/connection",
-      "scripts/mcp-conformance.ts",
       "scripts/mcp-sign-in.ts",
     ],
     suggest: "if people would use it from an AI app",
@@ -207,7 +192,21 @@ export const FEATURE_NAMES = Object.keys(FEATURES).filter(isFeature);
 /** Files of several features: a project gets them when `when` holds. `init` is init itself, never a project. */
 export const SHARED: readonly { readonly paths: readonly string[]; readonly when: string }[] = [
   {
-    paths: [".agents/skills/bootstrap", ".github/workflows/publish.yml", "packages/init"],
+    paths: [
+      ".agents/skills/bootstrap",
+      ".github/ISSUE_TEMPLATE",
+      ".github/workflows/claude.yml",
+      ".github/workflows/publish.yml",
+      ...["overview", "architecture", "build", "launch", "scale"].map(
+        (section) => `apps/web/content/docs/${section}`,
+      ),
+      "apps/web/public/logo-dark.svg",
+      "apps/web/public/og",
+      "apps/web/public/og.jpg",
+      "apps/web/scripts",
+      "packages/init",
+      "scripts/mcp-conformance.ts",
+    ],
     when: "init",
   },
   {
@@ -233,7 +232,6 @@ export const SHARED: readonly { readonly paths: readonly string[]; readonly when
       `${AGENT}/markdown.ts`,
       "apps/web/src/app/api/markdown",
       "apps/web/src/app/llms.txt",
-      "apps/web/src/app/og",
       "apps/web/src/app/sitemap.ts",
       "apps/web/src/lib/source.ts",
     ],
@@ -257,9 +255,13 @@ const PAGES = "docs or legal or marketing";
 
 /** JSON can't carry marks, so its keys and list items are here: each stays when `when` holds. */
 export const JSON_RULES: readonly JsonRule[] = [
-  ...rules("package.json", "init", ["scripts", "teardown"]),
-  ...rules("knip.json", "init", ["workspaces", "packages/init"], ["ignoreFiles"]),
-  ...rules(".claude/settings.json", "init", ["permissions", "ask"]),
+  ...rules(
+    "knip.json",
+    "init",
+    ["workspaces", "packages/init"],
+    ["ignoreFiles"],
+    ["ignoreBinaries"],
+  ),
   ...rules("package.json", "cli", ["scripts", "cli"]),
   ...rules(CONTRACT, "cli", ["exports", "./command/command-sign-in"]),
   ...rules("package.json", "desktop", ["scripts", "dev:desktop"]),
@@ -282,12 +284,11 @@ export const JSON_RULES: readonly JsonRule[] = [
   ...rules(SERVICE, "billing", ["dependencies", "@better-auth/stripe"], ["dependencies", "stripe"]),
   ...rules(
     WEB,
-    "marketing",
+    "init",
     ["scripts", "og:video"],
     ["devDependencies", "playwright-core"],
     ["devDependencies", "postcss"],
   ),
-  ...rules("knip.json", "marketing", ["ignoreBinaries"]),
   ...rules(CONTRACT, "marketing", ["exports", "./waitlist/waitlist-schema"]),
   ...rules(
     WEB,
@@ -316,7 +317,7 @@ export const JSON_RULES: readonly JsonRule[] = [
   ),
   ...rules(
     "apps/web/content/docs/meta.json",
-    "init-docs",
+    "init",
     ["pages", "overview"],
     ["pages", "architecture"],
     ["pages", "build"],

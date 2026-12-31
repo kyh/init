@@ -9,7 +9,7 @@ import { z } from "zod";
 import { describeResponse, signIn } from "./app-session.ts";
 import { appUrl } from "./env.ts";
 import { scopeOf } from "./scope.ts";
-import { mcpConformance } from "./mcp-conformance.ts";
+import { mcpConformance } from "./mcp-conformance.ts"; // if: init
 import { connectApp, discoverSignIn, toolCaller } from "./mcp-sign-in.ts";
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
@@ -135,12 +135,12 @@ describe(`smoke → ${BASE_URL}`, () => {
 
   // if: mcp
   describe("/mcp", () => {
-    let failed: readonly string[] = [];
+    let failed: readonly string[] = []; // if: init
 
     before(async () => {
       await compileRoute("/mcp");
       await compileRoute("/.well-known/oauth-protected-resource/mcp");
-      failed = await mcpConformance(url("/mcp"));
+      failed = await mcpConformance(url("/mcp")); // if: init
     });
 
     test("an app signs a person in, acts for them, and stops once disconnected", async () => {
@@ -161,9 +161,11 @@ describe(`smoke → ${BASE_URL}`, () => {
       assert.equal(await call("todo_list", scope.input), 401);
     });
 
+    // if: init
     test("passes MCPJam conformance on both protocol eras", () => {
       assert.deepEqual(failed, [], `MCPJam failed on ${failed.join(", ")}`);
     });
+    // end: init
   });
   // end: mcp
 

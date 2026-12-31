@@ -8,8 +8,10 @@ import { absoluteUrl } from "./markdown.ts";
 const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
 const WEBSITE_ID = `${siteConfig.url}/#website`;
 
+// if: init
 const pixels = (value: number) =>
   ({ "@type": "QuantitativeValue", unitCode: "E37", value }) satisfies QuantitativeValue;
+// end: init
 
 /**
  * No `address` or `telephone`: this is a personal open-source project with no
@@ -35,6 +37,7 @@ export const buildOrganization = () =>
     url: siteConfig.url,
   }) satisfies Organization;
 
+// if: init
 /** The og:video clip, as the home page's VideoObject. */
 export const buildVideoObject = () =>
   ({
@@ -50,6 +53,7 @@ export const buildVideoObject = () =>
     uploadDate: siteConfig.ogVideo.uploadDate,
     width: pixels(siteConfig.ogVideo.width),
   }) satisfies VideoObject;
+// end: init
 
 export const buildHomeGraph = () =>
   ({
@@ -65,8 +69,8 @@ export const buildHomeGraph = () =>
         publisher: { "@id": ORGANIZATION_ID },
         url: siteConfig.url,
       },
-      buildVideoObject(),
       // if: init
+      buildVideoObject(),
       {
         "@type": "SoftwareSourceCode",
         codeRepository: siteConfig.repository,

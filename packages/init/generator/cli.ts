@@ -48,20 +48,18 @@ const features = defineCommand({
       }
 
       const listed = FEATURE_NAMES.map((name) => {
-        const { adds, needs = [], suggest } = FEATURES[name];
+        const { adds, suggest } = FEATURES[name];
 
-        return { adds, name, needs, suggest };
+        return { adds, name, suggest };
       });
 
       console.log(
         args.json === true
           ? JSON.stringify(listed, null, 2)
           : listed
-              .map(({ adds, name, needs, suggest }) => {
-                const need = needs.length === 0 ? "" : ` Needs ${needs.join(" and ")}.`;
-
-                return `${name}\n  Adds ${adds}.${need}\n  Suggest it ${suggest}.`;
-              })
+              .map(
+                ({ adds, name, suggest }) => `${name}\n  Adds ${adds}.\n  Suggest it ${suggest}.`,
+              )
               .join("\n"),
       );
     });

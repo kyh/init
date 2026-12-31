@@ -72,11 +72,11 @@ type Polled =
   | { readonly kind: "pending" | "slow-down" | "denied" | "expired" }
   | { readonly kind: "refused"; readonly code: string };
 
-// if: init-docs
+// if: init
 /** Each error code the device-token endpoint answers with, and what the command does next. */
 export const BY_CODE = {
   // else: const BY_CODE = {
-  // end: init-docs
+  // end: init
   access_denied: { kind: "denied" },
   authorization_pending: { kind: "pending" },
   expired_token: { kind: "expired" },

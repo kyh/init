@@ -11,9 +11,12 @@ import { ask, ROOT } from "./shell.ts";
 const INIT =
   /(?<!@)kyh\/init|init\.kyh|\bInit\b|INIT_|\binit-(?:cli|command|e2e)|@init\.|"init"|com\.init\b|your\.bundle/u;
 
+const INITS_OWN =
+  /teardown|og[-:]?video|og\.jpg|"kyh"|kyh repo|conformance|claude-code-action|ISSUE_TEMPLATE/iu;
+
 const IMPORT = /^import\b[^;]*;$/gmu;
 
-const NOT_READ = /(?:^|\/)(?:pnpm-lock\.yaml|LICENSE|actions\.lock)$/u;
+const NOT_READ = /(?:^|\/)(?:pnpm-lock\.yaml|LICENSE)$/u;
 
 const REWRITTEN = /^apps\/web\/(?:content\/(?:docs|pages)\/|src\/app\/\(marketing\)\/page\.tsx)/u;
 
@@ -62,20 +65,15 @@ const absent = (lines: ReturnType<typeof linesOf>) => {
   );
 };
 
-const needed = (name: FeatureName) =>
-  FEATURE_NAMES.filter((other) => FEATURES[name].needs?.includes(other) === true);
-
 const EVERYTHING = linesOf(FEATURE_NAMES);
 
 const NOTHING = linesOf([]);
 
 const PROJECTS = FEATURE_NAMES.map((name) => ({
-  alone: linesOf([name, ...needed(name)]),
+  alone: linesOf([name]),
   name,
-  others: FEATURE_NAMES.filter((other) => other !== name && !needed(name).includes(other)),
-  without: linesOf(
-    FEATURE_NAMES.filter((other) => other !== name && !needed(other).includes(name)),
-  ),
+  others: FEATURE_NAMES.filter((other) => other !== name),
+  without: linesOf(FEATURE_NAMES.filter((other) => other !== name)),
 }));
 
 describe("features.ts", () => {
@@ -93,12 +91,29 @@ describe("features.ts", () => {
 });
 
 describe(render.name, () => {
-  it("leaves no mark, init's name nowhere, and no pointer to a file that isn't there", () => {
+  it("leaves no mark, init's name nowhere, nothing only init uses, and no pointer to a file that isn't there", () => {
     for (const lines of [EVERYTHING, NOTHING]) {
       assert.deepEqual(matching(lines, /(?:\/\/|#|<!--|\*) (?:if|else|end): [a-z]/u), []);
       assert.deepEqual(matching(lines, INIT), []);
+      assert.deepEqual(matching(lines, INITS_OWN), []);
       assert.deepEqual(absent(lines), []);
     }
+  });
+
+  it("locks the actions of the workflows a project has, and no others", () => {
+    const inLock = NOTHING.filter(({ file }) => file === ".github/workflows/actions.lock");
+    const named = inLock.map(({ line }) => /'(?<name>[^']+)':$/u.exec(line)?.groups?.name);
+
+    assert.deepEqual(
+      named.filter((name) => name !== undefined),
+      [
+        ".github/workflows/ci.yml",
+        "actions/cache@v6.1.0",
+        "actions/checkout@v7.0.1",
+        "github/gh-actions-lock@verify/v0.5.1",
+        "pnpm/setup@v3.2.0",
+      ],
+    );
   });
 
   for (const { alone, name, others, without } of PROJECTS) {

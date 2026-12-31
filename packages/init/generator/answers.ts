@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { FEATURE_NAMES, FEATURES, isFeature } from "./features.ts";
+import { FEATURE_NAMES, isFeature } from "./features.ts";
 
 const featuresFrom = (list: string) => {
   const names = new Set<string>();
@@ -21,15 +21,11 @@ const featuresFrom = (list: string) => {
 };
 
 const featureProblems = (names: readonly string[]) =>
-  names.flatMap((name) => {
-    if (!isFeature(name)) {
-      return [`there is no ${name}: pick from ${FEATURE_NAMES.join(", ")}, or all, or none`];
-    }
-
-    const missing = (FEATURES[name].needs ?? []).filter((need) => !names.includes(need));
-
-    return missing.length === 0 ? [] : [`${name} needs ${missing.join(" and ")} too`];
-  });
+  names.flatMap((name) =>
+    isFeature(name)
+      ? []
+      : [`there is no ${name}: pick from ${FEATURE_NAMES.join(", ")}, or all, or none`],
+  );
 
 const featureList = z
   .string()

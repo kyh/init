@@ -172,8 +172,8 @@ jobs:
       matrix:
         with: >-
           ${{ fromJSON(github.event_name == 'pull_request'
-            && '["none", "all", "billing", "organizations", "docs,legal,marketing,mcp", "all,-organizations,-init-docs"]'
-            || '["none", "all", "billing", "cli", "desktop", "docs", "extension", "legal", "marketing", "mcp", "mobile", "organizations", "docs,organizations,init-docs", "all,-billing", "all,-cli", "all,-desktop", "all,-docs,-init-docs", "all,-extension", "all,-init-docs", "all,-legal", "all,-marketing", "all,-mcp", "all,-mobile", "all,-organizations,-init-docs"]') }}
+            && '["none", "all", "billing", "organizations", "docs,legal,marketing,mcp", "all,-organizations"]'
+            || '["none", "all", "billing", "cli", "desktop", "docs", "extension", "legal", "marketing", "mcp", "mobile", "organizations", "all,-billing", "all,-cli", "all,-desktop", "all,-docs", "all,-extension", "all,-legal", "all,-marketing", "all,-mcp", "all,-mobile", "all,-organizations"]') }}
     env:
       TURBO_TELEMETRY_DISABLED: 1
     steps:
