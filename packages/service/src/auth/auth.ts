@@ -30,6 +30,7 @@ import { env } from "../env.ts";
 import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
 import { callerSession } from "./as-caller.ts";
 import { closeOtherCheckouts, keepOneCheckout } from "./checkout.ts";
+import { chatgptSignInOf, requireChatGPTIssuer } from "./chatgpt-sign-in.ts";
 import { claudeSignInOf, requireClaudeIssuer } from "./claude-sign-in.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { isSlugCollision } from "./utils.ts";
@@ -53,6 +54,13 @@ const claudeSignIn = claudeSignInOf(env);
 
 /** Whether the login page offers Claude: only once the app has a Claude client. */
 export const CLAUDE_SIGN_IN = claudeSignIn !== null;
+
+const chatgptSignIn = chatgptSignInOf(env);
+
+/** Whether the login page offers ChatGPT: only once the app has an OpenAI client. */
+export const CHATGPT_SIGN_IN = chatgptSignIn !== null;
+
+const openIdProviders = [claudeSignIn, chatgptSignIn].filter((provider) => provider !== null);
 
 // if: mcp
 /** Who issues an MCP client's access tokens. */
@@ -127,6 +135,7 @@ const activeOrganizationIdOf = async (userId: string) => {
 // WARNING: better-auth checks no origin on a code's sign-in and answers success when its sender throws.
 const guardSignInCodes = createAuthMiddleware(async (ctx) => {
   await requireClaudeIssuer(ctx);
+  await requireChatGPTIssuer(ctx);
 
   if (ctx.path === "/sign-in/email-otp") {
     await formCsrfMiddleware(ctx);
@@ -307,7 +316,7 @@ export const createAuth = ({ proPriceId, stripeClient }: Billing) =>
       }),
       cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
       // end: mcp
-      ...(claudeSignIn === null ? [] : [genericOAuth({ config: [claudeSignIn] })]),
+      ...(openIdProviders.length === 0 ? [] : [genericOAuth({ config: openIdProviders })]),
       nextCookies(),
     ],
     rateLimit: {

@@ -13,6 +13,7 @@ import { cn } from "cn";
 import { z } from "zod";
 
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
+import { ChatGPTButton } from "#/app/(auth)/_components/chatgpt-button.tsx";
 import { ClaudeButton } from "#/app/(auth)/_components/claude-button.tsx";
 import { useAppForm } from "#/lib/form.ts";
 
@@ -202,17 +203,26 @@ const CodeStep = ({
 };
 
 type AuthFormProps = {
+  chatgpt: boolean;
   claude: boolean;
   /** A promise, awaited only once signed in, so the form renders without waiting for the URL. */
   nextPath: Promise<string>;
 } & React.HTMLAttributes<HTMLDivElement>;
 
-const ClaudeSignIn = ({ callbackURL }: { callbackURL: Promise<string> }) => {
+const ProviderSignIn = ({
+  callbackURL,
+  chatgpt,
+  claude,
+}: {
+  callbackURL: Promise<string>;
+  chatgpt: boolean;
+  claude: boolean;
+}) => {
   const signIn = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (provider: "chatgpt" | "claude") =>
       await authClient.signIn.social({
         callbackURL: await callbackURL,
-        provider: "claude",
+        provider,
       }),
     networkMode: "always",
     onError: (error) => {
@@ -220,15 +230,36 @@ const ClaudeSignIn = ({ callbackURL }: { callbackURL: Promise<string> }) => {
     },
   });
 
+  const pending = signIn.isPending || signIn.isSuccess ? signIn.variables : null;
+
+  const start = (provider: "chatgpt" | "claude") => {
+    if (pending === null) {
+      signIn.mutate(provider);
+    }
+  };
+
   return (
     <>
-      <ClaudeButton
-        className="w-full"
-        redirecting={signIn.isPending || signIn.isSuccess}
-        onClick={() => {
-          signIn.mutate();
-        }}
-      />
+      <div className="grid gap-2">
+        {claude ? (
+          <ClaudeButton
+            className="w-full"
+            redirecting={pending === "claude"}
+            onClick={() => {
+              start("claude");
+            }}
+          />
+        ) : null}
+        {chatgpt ? (
+          <ChatGPTButton
+            className="w-full"
+            redirecting={pending === "chatgpt"}
+            onClick={() => {
+              start("chatgpt");
+            }}
+          />
+        ) : null}
+      </div>
       <div className="relative">
         <div className="absolute inset-0 flex items-center">
           <span className="w-full border-t" />
@@ -241,7 +272,7 @@ const ClaudeSignIn = ({ callbackURL }: { callbackURL: Promise<string> }) => {
   );
 };
 
-export const AuthForm = ({ claude, className, nextPath, ...props }: AuthFormProps) => {
+export const AuthForm = ({ chatgpt, claude, className, nextPath, ...props }: AuthFormProps) => {
   const [step, dispatch] = useReducer(authStepReducer, { step: "email" });
 
   if (step.step === "code") {
@@ -260,7 +291,9 @@ export const AuthForm = ({ claude, className, nextPath, ...props }: AuthFormProp
 
   return (
     <div className={cn("grid gap-6", className)} {...props}>
-      {claude ? <ClaudeSignIn callbackURL={nextPath} /> : null}
+      {chatgpt || claude ? (
+        <ProviderSignIn callbackURL={nextPath} chatgpt={chatgpt} claude={claude} />
+      ) : null}
       <EmailStep
         onSent={(email) => {
           dispatch({ email, type: "codeSent" });
