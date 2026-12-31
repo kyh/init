@@ -10,7 +10,7 @@ const CALLS_PER_WINDOW = 10;
 
 /**
  * Lets each person call the procedure 10 times a minute, counted under `name`. For one that sends
- * mail, calls Stripe or claims a name: better-auth limits only what comes through its own route.
+ * mail, calls a paid service or claims a name: better-auth limits only what comes through its own route.
  * Needs `requireSession` first, and `limitedErrors` in the contract.
  */
 export const limitCalls = (name: string) =>

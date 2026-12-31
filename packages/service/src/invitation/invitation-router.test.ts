@@ -5,11 +5,8 @@ import { db } from "@repo/db/drizzle-client";
 import { invitation } from "@repo/db/drizzle-schema-auth";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import {
-  addMember,
-  createOwner,
-  createSignedInContext,
-} from "../test-support/organization.test-utils.ts";
+import { addMember, createOwner } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import { invitationRouter } from "./invitation-router.ts";
 
 const GUEST = "guest@example.com";

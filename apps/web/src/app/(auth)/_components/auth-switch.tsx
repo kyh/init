@@ -17,7 +17,7 @@ const LinkWithSearch = ({ children, to }: AuthSwitchProps) => (
   </Link>
 );
 
-/** A link between login and register that keeps the query: where to go once signed in, or the app that asked. */
+/** A link between login and register that keeps the query, which says where to go once signed in. */
 export const AuthSwitch = ({ children, to }: AuthSwitchProps) => (
   <Suspense
     fallback={

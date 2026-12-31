@@ -8,7 +8,7 @@ test("preserves internal destinations, query parameters and fragments", () => {
     safeNextPath("/dashboard/acme?tab=members#invite"),
     "/dashboard/acme?tab=members#invite",
   );
-  assert.equal(safeNextPath("/auth/invitation/123"), "/auth/invitation/123");
+  assert.equal(safeNextPath("/auth/anything/123"), "/auth/anything/123");
 });
 
 test("rejects external redirects after browser URL normalization", () => {

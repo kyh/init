@@ -6,13 +6,15 @@ import { db } from "@repo/db/drizzle-client";
 import type { member } from "@repo/db/drizzle-schema-auth";
 import { invitation } from "@repo/db/drizzle-schema-auth";
 
+import { organizationSchema } from "@repo/contract/organization/organization-schema";
+
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
 import {
   addMember,
   createOrganization,
   createOwner,
-  createSignedInContext,
 } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import { organizationRouter } from "./organization-router.ts";
 
 const invite = async (
@@ -53,7 +55,7 @@ describe("organizationRouter", { skip: dbSuiteSkip }, () => {
 
     const result = await caller.get({ slug: "acme" });
 
-    const { stripeCustomerId: _private, ...visible } = acme;
+    const visible = organizationSchema.parse(acme);
     assert.deepEqual(result.organization, visible);
     assert.deepEqual(result.organizationMetadata, { personal: false });
     assert.deepEqual(result.currentUserMember, membership);
@@ -110,8 +112,8 @@ describe("organizationRouter", { skip: dbSuiteSkip }, () => {
     await createOwner("globex");
     const caller = createRouterClient(organizationRouter, { context });
 
-    const { stripeCustomerId: _acmeCustomer, ...visibleAcme } = acme;
-    const { stripeCustomerId: _initechCustomer, ...visibleInitech } = initech;
+    const visibleAcme = organizationSchema.parse(acme);
+    const visibleInitech = organizationSchema.parse(initech);
     assert.deepEqual(await caller.list(), { organizations: [visibleAcme, visibleInitech] });
   });
 

@@ -15,19 +15,26 @@ const markdownResponse = (text: string, status = 200) =>
   });
 
 const renderPage = async (slug: string[]) => {
+  // if: marketing
   if (slug.length === 0) {
     return renderHomeMarkdown(sitePageLinks());
   }
+  // end: marketing
 
+  // if: docs
   if (slug[0] === "docs") {
     const page = source.getPage(slug.slice(1));
 
-    return page ? await getLLMText(page) : undefined;
+    return page ? await getLLMText(page) : null;
   }
+  // end: docs
 
+  // if: legal or marketing
   const sitePage = findSitePage(`/${slug.join("/")}`);
 
-  return sitePage ? await getSitePageText(sitePage) : undefined;
+  return sitePage ? await getSitePageText(sitePage) : null;
+  // else: return null;
+  // end: legal or marketing
 };
 
 /**
@@ -42,7 +49,7 @@ export const GET = async (
   const { slug = [] } = await params;
   const markdown = await renderPage(slug);
 
-  return markdown === undefined
+  return markdown === null
     ? markdownResponse(renderNotFoundMarkdown(`/${slug.join("/")}`), 404)
     : markdownResponse(markdown);
 };

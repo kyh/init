@@ -32,7 +32,7 @@ const documentSchema = z.object({
     securitySchemes: z.record(z.string(), z.unknown()),
   }),
   info: z.object({
-    termsOfService: z.string(),
+    termsOfService: z.string(), // if: legal
     "x-api-lifecycle": z.object({ deprecationPolicy: z.string().min(1) }),
   }),
   paths: z.record(z.string(), z.record(z.string(), operationSchema)),
@@ -45,9 +45,11 @@ const operations = Object.entries(document.paths).flatMap(([path, item]) =>
 );
 
 describe("openapi document", () => {
+  // if: legal
   test("links the terms of use", () => {
     assert.ok(document.info.termsOfService.endsWith("/terms"));
   });
+  // end: legal
 
   test("gives every operation a typed success schema", () => {
     for (const { id, operation } of operations) {
@@ -72,14 +74,20 @@ describe("openapi document", () => {
     }
   });
 
+  // if: marketing
   test("requires a declared scheme on every operation except waitlist.join", () => {
+    // else: test("requires a declared scheme on every operation", () => {
+    // end: marketing
     const schemes = Object.keys(document.components.securitySchemes);
 
     const unsecured = operations
       .filter(({ operation }) => operation.security === undefined)
       .map(({ id }) => id);
 
+    // if: marketing
     assert.deepEqual(unsecured, ["post /waitlist/join"]);
+    // else: assert.deepEqual(unsecured, []);
+    // end: marketing
 
     for (const { operation } of operations) {
       for (const requirement of operation.security ?? []) {

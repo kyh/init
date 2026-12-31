@@ -11,14 +11,16 @@ interface PageFlowContext {
   readonly page: Page;
   readonly baseUrl: string;
   readonly origin: string;
-  readonly slug: string;
+  readonly dashboard: string;
   readonly stamp: string;
 }
 
+// if: mobile
 /** What a mobile flow gets: the app on its first launch. */
 interface MobileFlowContext {
   readonly app: AndroidApp;
 }
+// end: mobile
 
 interface FlowBase {
   readonly summary: string;
@@ -32,13 +34,17 @@ interface PageFlow extends FlowBase {
   readonly run: (context: PageFlowContext) => Promise<readonly string[]>;
 }
 
+// if: mobile
 interface MobileFlow extends FlowBase {
   readonly surface: "mobile";
   readonly run: (context: MobileFlowContext) => Promise<readonly string[]>;
 }
+// end: mobile
 
 /** One feature an agent can reach directly, and the words on screen that show it worked. */
-export type Flow = PageFlow | MobileFlow;
+export type Flow =
+  | MobileFlow // if: mobile
+  | PageFlow;
 
 const SEEN_WITHIN_MS = 15_000;
 
@@ -64,8 +70,9 @@ const openHydrated = async (page: Page, url: string) => {
 
 const DASHBOARD = "apps/web/src/app/(dashboard)/dashboard/[slug]";
 
-const updateStateSchema = z.object({ status: z.string() });
+const updateStateSchema = z.object({ status: z.string() }); // if: desktop
 
+// if: extension
 const sameServerElsewhere = (baseUrl: string) => {
   const url = new URL(baseUrl);
 
@@ -75,6 +82,7 @@ const sameServerElsewhere = (baseUrl: string) => {
 
   return url.origin;
 };
+// end: extension
 
 const SEEDED_TODO = "Read AGENTS.md";
 
@@ -94,6 +102,7 @@ const signInThroughForm = async (page: Page, email: string) => {
   return await enterCode(page, email);
 };
 
+// if: organizations
 type AuthInput = Readonly<Record<string, string | undefined>>;
 
 const postAuth = async (page: Page, baseUrl: string, path: string, data: AuthInput) => {
@@ -108,11 +117,13 @@ const postAuth = async (page: Page, baseUrl: string, path: string, data: AuthInp
 
   return z.looseObject({ id: z.string().optional() }).parse(await response.json());
 };
+// end: organizations
 
-const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx";
+const MOBILE_SIGN_IN = "apps/mobile/src/components/sign-in-form.tsx"; // if: mobile
 
-const MOBILE_AUTH = "apps/mobile/src/utils/auth.ts";
+const MOBILE_AUTH = "apps/mobile/src/utils/auth.ts"; // if: mobile
 
+// if: mobile
 const signInOnMobile = async ({ app }: MobileFlowContext) => {
   await app.tap("name@example.com");
   await app.type(SEEDED_EMAIL);
@@ -123,6 +134,7 @@ const signInOnMobile = async ({ app }: MobileFlowContext) => {
 
   return [sent, await app.see("Todos")];
 };
+// end: mobile
 
 /** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
@@ -140,6 +152,7 @@ export const FLOWS = {
     surface: "web",
     summary: "Change your display name from the account page",
   },
+  // if: mcp
   "app-connect": {
     files: [
       AUTH_FORM,
@@ -174,11 +187,13 @@ export const FLOWS = {
     surface: "web",
     summary: "Connect an MCP app: sign in, allow it, then disconnect it on the account page",
   },
+  // end: mcp
+  // if: billing
   billing: {
     files: [`${DASHBOARD}/billing/page.tsx`, `${DASHBOARD}/billing/_components/billing-plan.tsx`],
-    route: "/dashboard/<slug>/billing",
-    run: async ({ baseUrl, page, slug }) => {
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/billing`);
+    route: "<dashboard>/billing",
+    run: async ({ baseUrl, dashboard, page }) => {
+      await openHydrated(page, `${baseUrl}${dashboard}/billing`);
 
       return [await see(page, "Upgrade to Pro")];
     },
@@ -186,6 +201,8 @@ export const FLOWS = {
     surface: "web",
     summary: "See the plan and the owner's upgrade button (checkout itself needs Stripe keys)",
   },
+  // end: billing
+  // if: cli
   "device-approve": {
     files: [
       "apps/web/src/app/(auth)/auth/device/_components/device-form.tsx",
@@ -211,6 +228,8 @@ export const FLOWS = {
     surface: "web",
     summary: "Approve a command's sign-in code on the site",
   },
+  // end: cli
+  // if: desktop
   "desktop-shell": {
     files: [
       "apps/desktop/src/main/window.ts",
@@ -218,8 +237,8 @@ export const FLOWS = {
       "apps/web/src/lib/desktop-bridge.ts",
     ],
     route: "/",
-    run: async ({ baseUrl, page, slug }) => {
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+    run: async ({ baseUrl, dashboard, page }) => {
+      await openHydrated(page, `${baseUrl}${dashboard}`);
 
       const listed = await see(page, SEEDED_TODO);
 
@@ -233,6 +252,8 @@ export const FLOWS = {
     surface: "desktop",
     summary: "Open the signed-in dashboard in the desktop window and get an answer over its bridge",
   },
+  // end: desktop
+  // if: extension
   "extension-popup": {
     files: [
       "apps/extension/src/entrypoints/options/app.tsx",
@@ -269,6 +290,8 @@ export const FLOWS = {
     surface: "extension",
     summary: "Point the extension at the app from its options, then open the app from its popup",
   },
+  // end: extension
+  // if: organizations
   "invitation-accept": {
     files: [
       "apps/web/src/app/(auth)/auth/invitation/[id]/page.tsx",
@@ -296,13 +319,14 @@ export const FLOWS = {
     surface: "web",
     summary: "Open an invitation signed out, sign in as the invitee and accept it",
   },
+
   "members-invite": {
     files: [
       `${DASHBOARD}/members/_components/invite-members-form.tsx`,
       `${DASHBOARD}/members/_components/invitations-table.tsx`,
     ],
-    route: "/dashboard/<slug>/members",
-    run: async ({ baseUrl, page, slug, stamp }) => {
+    route: "<dashboard>/members",
+    run: async ({ baseUrl, dashboard, page, stamp }) => {
       const invite = async (email: string) => {
         await page.getByRole("button", { name: "Invite Members" }).click();
         await page.getByRole("textbox", { name: "Email" }).first().fill(email);
@@ -311,7 +335,7 @@ export const FLOWS = {
 
       const email = `invitee-${stamp}@example.com`;
 
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}/members`);
+      await openHydrated(page, `${baseUrl}${dashboard}/members`);
       await invite(email);
       const sent = await see(page, "Invitations sent successfully");
       const listed = await see(page, email);
@@ -324,9 +348,10 @@ export const FLOWS = {
     surface: "web",
     summary: "Invite a member, then see the server's own words when inviting them twice",
   },
+
   "members-manage": {
     files: [`${DASHBOARD}/members/_components/members-table.tsx`],
-    route: "/dashboard/<slug>/members",
+    route: "<dashboard>/members",
     run: async ({ baseUrl, page, stamp }) => {
       const post = async (path: string, data: AuthInput) =>
         await postAuth(page, baseUrl, path, data);
@@ -385,6 +410,8 @@ export const FLOWS = {
     surface: "web",
     summary: "Change a member's role and remove them, while another organization is the active one",
   },
+  // end: organizations
+  // if: mobile
   "mobile-sign-in": {
     files: [MOBILE_SIGN_IN, MOBILE_AUTH],
     route: "/sign-in",
@@ -397,6 +424,7 @@ export const FLOWS = {
     surface: "mobile",
     summary: "Sign in to the Android app with an emailed code, and still be in after a restart",
   },
+
   "mobile-todos": {
     files: [
       "apps/mobile/src/app/index.tsx",
@@ -425,18 +453,20 @@ export const FLOWS = {
     surface: "mobile",
     summary: "Add, complete and delete a todo in the Android app, then log out",
   },
+  // end: mobile
+  // if: organizations
   "org-rename": {
     files: [
       `${DASHBOARD}/settings/_components/update-organization-form.tsx`,
       `${DASHBOARD}/_components/organization-provider.tsx`,
     ],
-    route: "/dashboard/<slug>",
-    run: async ({ baseUrl, page, slug, stamp }) => {
+    route: "<dashboard>",
+    run: async ({ baseUrl, dashboard, page, stamp }) => {
       const openSettings = async () => {
         await page.getByRole("link", { exact: true, name: "Settings" }).click();
       };
 
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+      await openHydrated(page, `${baseUrl}${dashboard}`);
       await openSettings();
       await page.getByRole("textbox", { name: "Organization Name" }).fill(`E2E org ${stamp}`);
       await page.getByRole("button", { name: "Update Organization" }).click();
@@ -454,7 +484,7 @@ export const FLOWS = {
       await page.waitForURL(`${baseUrl}/dashboard/e2e-${stamp}`, { timeout: SEEN_WITHIN_MS });
       const todo = await see(page, SEEDED_TODO);
       await openSettings();
-      await changeUrl(slug);
+      await changeUrl(dashboard.slice("/dashboard/".length));
 
       return [
         updated,
@@ -467,17 +497,20 @@ export const FLOWS = {
     summary:
       "Rename the organization, change its URL, go back to its todos, then change the URL back",
   },
+  // end: organizations
   "page-revisit": {
     files: [
       "apps/web/next.config.ts",
       "apps/web/src/app/(dashboard)/_components/sidebar.tsx",
       `${DASHBOARD}/(home)/page.tsx`,
+      // if: organizations
       `${DASHBOARD}/members/page.tsx`,
+      // else: "apps/web/src/app/(dashboard)/dashboard/account/page.tsx",
+      // end: organizations
     ],
     route: "/dashboard/account",
     run: async ({ baseUrl, page }) => {
-      const open = async (link: string, text: string) => {
-        await page.getByRole("link", { exact: true, name: link }).click();
+      const seeInPage = async (text: string) => {
         await page
           .locator("main")
           .getByText(text)
@@ -486,15 +519,30 @@ export const FLOWS = {
           .waitFor({ timeout: SEEN_WITHIN_MS });
       };
 
+      const open = async (link: string, text: string) => {
+        await page.getByRole("link", { exact: true, name: link }).click();
+        await seeInPage(text);
+      };
+
       await openHydrated(page, `${baseUrl}/dashboard/account`);
-      await open("Members", SEEDED_EMAIL);
+      await open("Members", SEEDED_EMAIL); // if: organizations
       await open("Todos", SEEDED_TODO);
       await page.context().setOffline(true);
+      // if: organizations
       await open("Members", SEEDED_EMAIL);
+      // else: await page.goBack();
+      // else: await seeInPage("Appearance");
+      // end: organizations
       await open("Todos", SEEDED_TODO);
       await page.context().setOffline(false);
 
-      return [`offline, Members still listed ${SEEDED_EMAIL} and Todos ${SEEDED_TODO}`];
+      return [
+        // if: organizations
+        `offline, Members still listed ${SEEDED_EMAIL}`,
+        // else: "offline, the account page opened",
+        // end: organizations
+        `offline, Todos still listed ${SEEDED_TODO}`,
+      ];
     },
     signsInItself: false,
     surface: "web",
@@ -506,13 +554,13 @@ export const FLOWS = {
     run: async ({ baseUrl, page, stamp }) => {
       await openHydrated(page, `${baseUrl}/auth/register`);
       const sent = await signInThroughForm(page, `newcomer-${stamp}@example.com`);
-      await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
+      await page.waitForURL(/\/dashboard(?:\/[^/]+)?$/u, { timeout: SEEN_WITHIN_MS });
 
       return [sent, await see(page, "You haven't created any todos yet")];
     },
     signsInItself: true,
     surface: "web",
-    summary: "Sign up a new address with a code and land in its own empty organization",
+    summary: "Sign up a new address with a code and land in its own empty dashboard",
   },
   "sign-in": {
     files: [
@@ -531,14 +579,14 @@ export const FLOWS = {
       await email.fill(SEEDED_EMAIL);
       await email.press("Enter");
       const sent = await enterCode(page, SEEDED_EMAIL);
-      await page.waitForURL(/\/dashboard\//u, { timeout: SEEN_WITHIN_MS });
+      await page.waitForURL(/\/dashboard(?:\/[^/]+)?$/u, { timeout: SEEN_WITHIN_MS });
       const landed = await see(page, SEEDED_TODO);
 
       await page
         .getByRole("button", { exact: true, name: SEEDED_EMAIL.slice(0, 1) })
         .press("Enter");
       await page.getByRole("menuitem", { name: "Log out" }).click();
-      await page.locator("a[href='/auth/login']").first().click();
+      await page.locator("a[href='/auth/login']").first().click(); // if: marketing
       await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
       await page.getByRole("textbox", { name: "Email" }).waitFor({ timeout: SEEN_WITHIN_MS });
 
@@ -554,11 +602,11 @@ export const FLOWS = {
       `${DASHBOARD}/(home)/_components/todo-list.tsx`,
       `${DASHBOARD}/(home)/_components/use-todos.ts`,
     ],
-    route: "/dashboard/<slug>",
-    run: async ({ baseUrl, page, slug, stamp }) => {
+    route: "<dashboard>",
+    run: async ({ baseUrl, dashboard, page, stamp }) => {
       const title = `Finish ${stamp}`;
 
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+      await openHydrated(page, `${baseUrl}${dashboard}`);
       await page.getByRole("textbox", { name: "Todo title" }).fill(title);
       await page.getByRole("button", { exact: true, name: "Add" }).click();
       await see(page, title);
@@ -581,11 +629,11 @@ export const FLOWS = {
       `${DASHBOARD}/(home)/_components/todo-list.tsx`,
       `${DASHBOARD}/(home)/_components/use-todos.ts`,
     ],
-    route: "/dashboard/<slug>",
-    run: async ({ baseUrl, page, slug, stamp }) => {
+    route: "<dashboard>",
+    run: async ({ baseUrl, dashboard, page, stamp }) => {
       const title = `E2E ${stamp}`;
 
-      await openHydrated(page, `${baseUrl}/dashboard/${slug}`);
+      await openHydrated(page, `${baseUrl}${dashboard}`);
       await page.getByRole("textbox", { name: "Todo title" }).fill(title);
       await page.getByRole("button", { exact: true, name: "Add" }).click();
 
@@ -595,6 +643,7 @@ export const FLOWS = {
     surface: "web",
     summary: "Add a todo and see it in the list",
   },
+  // if: marketing
   "waitlist-join": {
     files: ["apps/web/src/app/(marketing)/_components/waitlist-form.tsx"],
     route: "/",
@@ -614,6 +663,7 @@ export const FLOWS = {
     surface: "web",
     summary: "Join the waitlist from the home page with Enter, after correcting a bad address",
   },
+  // end: marketing
 } satisfies Record<string, Flow>;
 
 export type FlowName = keyof typeof FLOWS;

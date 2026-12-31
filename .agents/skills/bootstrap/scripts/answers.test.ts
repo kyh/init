@@ -1,88 +1,92 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { answersFrom, openQuestions, problemWith, unwanted } from "./answers.ts";
+import { answersFrom, namesIn, recordIn, recordLines } from "./answers.ts";
+import { FEATURE_NAMES } from "./features.ts";
 
 const GIVEN = {
   about: "Tracks sourdough starters for home bakers",
-  apps: "none",
-  billing: "no",
-  docs: "no",
   github: "none",
-  legal: "no",
-  marketing: "no",
-  mcp: "no",
   name: "acme",
-  tenancy: "multi",
+  with: "none",
 };
 
-describe(problemWith.name, () => {
+const featuresOf = (list: string) => answersFrom({ ...GIVEN, with: list }).answers?.features;
+
+const problemsWith = (given: Parameters<typeof answersFrom>[0]) =>
+  answersFrom({ ...GIVEN, ...given }).problems;
+
+describe(answersFrom.name, () => {
   it("takes names that work as a folder, a package and a repository", () => {
     for (const name of ["acme", "my-app", "app2"]) {
-      assert.equal(problemWith("name", name), undefined, name);
+      assert.deepEqual(problemsWith({ name }), [], name);
     }
 
     for (const name of ["init", "My App", "-x", "a--b", "../up", "a/b", ""]) {
-      assert.notEqual(problemWith("name", name), undefined, name);
+      assert.equal(problemsWith({ name }).length, 1, name);
     }
   });
 
-  it("refuses an app that doesn't exist, and a repository that isn't owner/name", () => {
-    assert.notEqual(problemWith("apps", "mobile,web"), undefined);
-    assert.notEqual(problemWith("github", "acme"), undefined);
-    assert.notEqual(problemWith("github", "--public/acme"), undefined);
-  });
-});
-
-describe(openQuestions.name, () => {
-  it("leaves nothing open once every flag without a fallback is given", () => {
-    assert.deepEqual(openQuestions(GIVEN), []);
-  });
-
-  it("names each answer that is missing", () => {
-    const { billing: _billing, tenancy: _tenancy, ...rest } = GIVEN;
-
+  it("takes features in any order, all of them, or none", () => {
+    assert.deepEqual(featuresOf("mcp, billing"), ["billing", "mcp"]);
+    assert.deepEqual(featuresOf("all"), FEATURE_NAMES);
     assert.deepEqual(
-      openQuestions(rest).map(({ flag }) => flag),
-      ["tenancy", "billing"],
+      featuresOf("all,-mobile"),
+      FEATURE_NAMES.filter((name) => name !== "mobile"),
     );
+    assert.deepEqual(featuresOf("none"), []);
+  });
+
+  it("names a feature that doesn't exist, and what one is missing", () => {
+    assert.match(problemsWith({ with: "payments" }).join("\n"), /there is no payments/u);
+    assert.match(problemsWith({ with: "all,-mobil" }).join("\n"), /there is no -mobil/u);
+    assert.match(problemsWith({ with: "init-docs,docs" }).join("\n"), /needs organizations too/u);
+  });
+
+  it("refuses a repository that isn't owner/name", () => {
+    for (const github of ["acme", "--public/acme"]) {
+      assert.equal(problemsWith({ github }).length, 1, github);
+    }
+  });
+
+  it("lists everything that is missing at once", () => {
+    const { problems } = answersFrom({});
+
+    assert.equal(problems.length, 4);
+
+    for (const flag of ["<name>", "--about", "--github", "--with"]) {
+      assert.ok(
+        problems.some((problem) => problem.startsWith(`${flag}: `)),
+        flag,
+      );
+    }
   });
 });
 
-describe(unwanted.name, () => {
-  it("removes everything that was turned down", () => {
-    assert.deepEqual(unwanted(answersFrom(GIVEN)), [
-      "mobile",
-      "desktop",
-      "extension",
-      "cli",
-      "billing",
-      "marketing",
-      "mcp",
-      "legal",
-      "docs",
-      "docs-site",
-    ]);
-  });
-
-  it("keeps the docs site without init's pages", () => {
-    const { docs: _docs, ...rest } = GIVEN;
-    const removed = unwanted(answersFrom({ ...rest, docs: "yes" }));
-
-    assert.ok(removed.includes("docs"));
-    assert.ok(!removed.includes("docs-site"));
-  });
-
-  it("removes nothing that was kept", () => {
-    const all = {
-      apps: "mobile, desktop,extension,cli",
-      billing: "y",
-      docs: "init",
-      legal: "yes",
-      marketing: "yes",
-      mcp: "yes",
+describe(recordIn.name, () => {
+  it("reads back what recordLines wrote, between a commit message's other lines", () => {
+    const answers = {
+      about: `Bakers' "daily" log: #1`,
+      features: ["billing"],
+      github: "kai/acme",
+      name: "acme",
     };
 
-    assert.deepEqual(unwanted(answersFrom({ ...GIVEN, ...all })), []);
+    const record = { answers, commit: "a".repeat(40) };
+    const message = `Start acme\n\n${recordLines(record)}\nCo-Authored-By: someone`;
+
+    assert.deepEqual(recordIn(message), record);
+  });
+
+  it("finds nothing in any other commit", () => {
+    assert.equal(recordIn("Fix the build"), undefined);
+  });
+});
+
+describe(namesIn.name, () => {
+  it("leaves out what the project may have already, like the features one needs", () => {
+    assert.deepEqual(namesIn("init-docs"), ["init-docs"]);
+    assert.throws(() => namesIn("payments"), /there is no payments/u);
+    assert.match(problemsWith({ with: "all,-mobil" }).join("\n"), /there is no -mobil/u);
   });
 });

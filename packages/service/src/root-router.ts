@@ -11,11 +11,11 @@ import { waitlistRouter } from "./waitlist/waitlist-router.ts";
 /** `os.router` fails to compile if any contract procedure is missing or mistyped. */
 export const appRouter = os.router({
   account: accountRouter,
-  billing: billingRouter,
-  connection: connectionRouter,
-  invitation: invitationRouter,
-  member: memberRouter,
-  organization: organizationRouter,
+  billing: billingRouter, // if: billing
+  connection: connectionRouter, // if: mcp
+  invitation: invitationRouter, // if: organizations
+  member: memberRouter, // if: organizations
+  organization: organizationRouter, // if: organizations
   todo: todoRouter,
-  waitlist: waitlistRouter,
+  waitlist: waitlistRouter, // if: marketing
 });

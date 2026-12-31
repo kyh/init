@@ -16,7 +16,7 @@ const robots = () =>
       other: { "Content-Signal": "search=yes, ai-input=yes, ai-train=yes" },
       userAgent: "*",
     },
-    sitemap: `${siteConfig.url}/sitemap.xml`,
+    sitemap: `${siteConfig.url}/sitemap.xml`, // if: docs or legal or marketing
   }) satisfies MetadataRoute.Robots;
 
 export default robots;

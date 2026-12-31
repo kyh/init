@@ -41,31 +41,34 @@ describe("the contract's tools", () => {
     const tools = await listTools();
     const open = tools.flatMap(({ _meta, name }) => (_meta === undefined ? [name] : []));
 
+    // if: marketing
     assert.deepEqual(open, ["waitlist_join"]);
+    // else: assert.deepEqual(open, []);
+    // end: marketing
   });
 
   test("one that acts for a person refuses a call from nobody", async () => {
-    const { error } = await callTool("todo_list", { slug: "acme" });
+    const { error } = await callTool("account_get", {});
 
     assert.equal(error?.code, "UNAUTHORIZED");
   });
 
   test("an argument the procedure doesn't take is refused", async () => {
-    const { error } = await callTool("todo_list", { organisation: "acme" });
+    const { error } = await callTool("todo_list", { ownr: "acme" });
 
     assert.equal(error?.code, "BAD_REQUEST");
-    assert.match(error.message, /organisation/u);
+    assert.match(error.message, /ownr/u);
   });
 });
 
 describe("callsAccountTool", () => {
   test("a call to a tool that acts for a person, alone or in a batch", async () => {
     assert.equal(await callsAccountTool(post(call("todo_list"))), true);
-    assert.equal(await callsAccountTool(post([call("docs_search"), call("account_get")])), true);
+    assert.equal(await callsAccountTool(post([call("tools_help"), call("account_get")])), true);
   });
 
   test("nothing else", async () => {
-    assert.equal(await callsAccountTool(post(call("docs_search"))), false);
+    assert.equal(await callsAccountTool(post(call("tools_help"))), false);
     assert.equal(await callsAccountTool(post({ id: 1, method: "tools/list" })), false);
     assert.equal(await callsAccountTool(new Request("https://init.test/mcp")), false);
     assert.equal(

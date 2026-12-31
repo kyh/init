@@ -4,7 +4,7 @@ import { getSessionCookie } from "better-auth/cookies";
 
 import { negotiateMediaType, notAcceptableBody } from "#/lib/agent/accept.ts";
 
-const MARKDOWN_ROUTE_PREFIX = "/api/markdown";
+const MARKDOWN_ROUTE_PREFIX = "/api/markdown"; // if: docs or legal or marketing
 
 const redirectSignedOut = (request: NextRequest) => {
   const sessionCookie = getSessionCookie(request);
@@ -20,6 +20,7 @@ const redirectSignedOut = (request: NextRequest) => {
   return NextResponse.redirect(login);
 };
 
+// if: docs or legal or marketing
 const isDashboard = (pathname: string) =>
   pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 
@@ -74,7 +75,10 @@ export const proxy = (request: NextRequest) => {
     mediaType === "text/markdown" ? markdownRewrite(request) : NextResponse.next(),
   );
 };
+// else: export { redirectSignedOut as proxy };
+// end: docs or legal or marketing
 
+// if: docs or legal or marketing
 /**
  * Dashboard routes always reach the proxy, for the sign-in gate. Otherwise only
  * requests whose Accept mentions markdown reach it, so HTML views pay nothing;
@@ -84,13 +88,20 @@ export const proxy = (request: NextRequest) => {
  * single-representation files are excluded.
  */
 export const config = {
+  // else: export const config = {
+  // end: docs or legal or marketing
   matcher: [
     "/dashboard",
     "/dashboard/:path*",
+    // if: docs or legal or marketing
     {
       has: [{ key: "accept", type: "header", value: ".*[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" }],
       source:
+        // if: mcp
         "/((?!api/|_next/|_vercel/|auth/|dashboard|favicon/|assets/|\\.well-known/|llms\\.txt$|robots\\.txt$|sitemap\\.xml$|openapi\\.json$|mcp$|og\\.jpg$|og/|logo).*)",
+      // else: "/((?!api/|_next/|_vercel/|auth/|dashboard|favicon/|assets/|\\.well-known/|llms\\.txt$|robots\\.txt$|sitemap\\.xml$|openapi\\.json$|og\\.jpg$|og/|logo).*)",
+      // end: mcp
     },
+    // end: docs or legal or marketing
   ],
 };

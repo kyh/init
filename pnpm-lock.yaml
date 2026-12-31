@@ -352,6 +352,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      citty:
+        specifier: 'catalog:'
+        version: 0.2.2
+      consola:
+        specifier: 'catalog:'
+        version: 3.4.2
       dotenv-cli:
         specifier: ^11.1.0
         version: 11.1.0
@@ -933,9 +939,6 @@ importers:
       '@kyh/tsconfig':
         specifier: 'catalog:'
         version: 1.4.1(typescript@7.1.2)
-      '@tailwindcss/postcss':
-        specifier: 'catalog:'
-        version: 4.3.5
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

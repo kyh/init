@@ -1,16 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
 import { KeyboardAvoidingView, ScrollView, Text, View } from "react-native";
 
 import { AccountMenu } from "#/components/account-menu.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { TodoList, TodoListSkeleton } from "#/components/todo-list.tsx";
-import { orpc } from "#/utils/api.ts";
+import { useScope } from "#/components/use-scope.ts";
 import { authClient } from "#/utils/auth.ts";
 
 const Index = () => {
   const { data: session } = authClient.useSession();
-  const { data } = useQuery(orpc.organization.list.queryOptions());
-  const slug = data?.organizations[0]?.slug;
+  const scope = useScope();
 
   return (
     <View className="bg-background p-safe flex-1">
@@ -23,7 +21,7 @@ const Index = () => {
       </View>
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <ScrollView contentContainerClassName="px-5 pb-5" keyboardShouldPersistTaps="handled">
-          {slug === undefined ? <TodoListSkeleton /> : <TodoList slug={slug} />}
+          {scope === undefined ? <TodoListSkeleton /> : <TodoList scope={scope} />}
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

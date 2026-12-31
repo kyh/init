@@ -38,6 +38,7 @@ import {
   invalidateOrganization,
   useOrganization,
 } from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
+import { useCan } from "#/app/(dashboard)/dashboard/[slug]/_components/use-scope.ts";
 
 type MemberWithUser = RouterOutputs["organization"]["get"]["members"][number];
 
@@ -245,9 +246,7 @@ export const MembersTable = () => {
   const organizationId = organizationData.organization.id;
   const { userId } = organizationData.currentUserMember;
 
-  const canManageMembers = hasPermission(organizationData.currentUserMember.role, {
-    member: ["update", "delete"],
-  });
+  const canManageMembers = useCan({ member: ["update", "delete"] });
 
   const columns = useMemo(
     () => createColumns(organizationId, userId, canManageMembers),

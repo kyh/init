@@ -3,13 +3,18 @@ import { describe, test } from "node:test";
 
 import { renderLlmsTxt } from "./llms-txt.ts";
 
-const pages = ["/about", "/contact", "/privacy", "/terms"].map((url) => ({
+// if: legal or marketing
+const pages = ["/about", "/contact", "/press"].map((url) => ({
   description: `What ${url} covers.`,
   title: url.slice(1),
   url,
 }));
+// end: legal or marketing
 
-const body = renderLlmsTxt([{ title: "Introduction", url: "/docs/overview/introduction" }], pages);
+const body = renderLlmsTxt(
+  [{ title: "Introduction", url: "/docs/introduction" }], // if: docs
+  pages, // if: legal or marketing
+);
 
 describe("renderLlmsTxt — llmstxt.org format", () => {
   test("opens with one H1 and a blockquote summary", () => {
@@ -22,7 +27,7 @@ describe("renderLlmsTxt — llmstxt.org format", () => {
   test("puts when-to-use guidance before the first H2", () => {
     const prose = body.slice(0, body.indexOf("\n## "));
     assert.match(prose, /\*\*When to use Init:\*\*/u);
-    assert.match(prose, /\*\*Not a fit:\*\*/u);
+    assert.match(prose, /\*\*Not a fit:\*\*/u); // if: init
   });
 
   test("keeps every H2 section a link list", () => {
@@ -40,13 +45,17 @@ describe("renderLlmsTxt — llmstxt.org format", () => {
     }
   });
 
+  // if: docs
   test("lists docs as absolute links", () => {
-    assert.ok(body.includes("- [Introduction](http://localhost:3000/docs/overview/introduction)"));
+    assert.ok(body.includes("- [Introduction](http://localhost:3000/docs/introduction)"));
   });
+  // end: docs
 
+  // if: legal or marketing
   test("lists every site page it is given", () => {
     for (const { url } of pages) {
       assert.ok(body.includes(`](http://localhost:3000${url})`), url);
     }
   });
+  // end: legal or marketing
 });

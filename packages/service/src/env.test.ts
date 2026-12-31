@@ -5,7 +5,11 @@ import { z } from "zod";
 
 import { ENV_KEYS, PLATFORM_ENV_KEYS, parseEnv } from "./env.ts";
 
-const READ_BY_APPS = ["BLOB_READ_WRITE_TOKEN", "EXPO_PUBLIC_API_URL", "SITE_URL"];
+const READ_BY_APPS = [
+  "BLOB_READ_WRITE_TOKEN",
+  "EXPO_PUBLIC_API_URL", // if: mobile
+  "SITE_URL",
+];
 
 const OPTIONAL_CLOUD_SETUP_KEYS = new Set([
   "BLOB_STORE_ID",
@@ -39,7 +43,7 @@ describe("env", () => {
       BETTER_AUTH_SECRET: "",
       EMAIL_FROM: " ",
       RESEND_API_KEY: "  ",
-      STRIPE_SECRET_KEY: "",
+      STRIPE_SECRET_KEY: "", // if: billing
       VERCEL_URL: "",
     });
 
@@ -47,12 +51,14 @@ describe("env", () => {
     assert.equal(blank.RESEND_API_KEY, undefined);
     assert.equal(blank.VERCEL_URL, undefined);
     assert.equal(blank.EMAIL_FROM, "onboarding@resend.dev");
-    assert.equal(blank.STRIPE_SECRET_KEY, "sk_test_placeholder");
+    assert.equal(blank.STRIPE_SECRET_KEY, "sk_test_placeholder"); // if: billing
+
     assert.deepEqual({ ...blank }, { ...blank, ...parseEnv({}) });
   });
 
   test("a set value is kept, trimmed", () => {
     const set = parseEnv({ EMAIL_FROM: " init <hello@init.example> ", RESEND_API_KEY: "re_test" });
+
     assert.equal(set.EMAIL_FROM, "init <hello@init.example>");
     assert.equal(set.RESEND_API_KEY, "re_test");
   });

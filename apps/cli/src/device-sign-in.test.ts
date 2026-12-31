@@ -217,6 +217,7 @@ describe("awaitBearer, over any sequence of the site's answers", () => {
   });
 });
 
+// if: init-docs
 describe("the sign-in statechart in the docs", () => {
   it("names every answer the command handles", async () => {
     const chart = await readFile(
@@ -232,3 +233,4 @@ describe("the sign-in statechart in the docs", () => {
     }
   });
 });
+// end: init-docs

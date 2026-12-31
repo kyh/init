@@ -24,19 +24,19 @@ export const user = pgTable.withRLS(
     image: text("image"),
     name: text("name").notNull(),
     role: text("role"),
-    stripeCustomerId: text("stripe_customer_id"),
+    stripeCustomerId: text("stripe_customer_id"), // if: billing
     updatedAt: timestamp("updated_at")
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index("user_stripeCustomerId_idx").on(table.stripeCustomerId)],
+  (table) => [index("user_stripeCustomerId_idx").on(table.stripeCustomerId)], // if: billing
 );
 
 export const session = pgTable.withRLS(
   "session",
   {
-    activeOrganizationId: text("active_organization_id"),
+    activeOrganizationId: text("active_organization_id"), // if: organizations
     createdAt: timestamp("created_at").defaultNow().notNull(),
     expiresAt: timestamp("expires_at").notNull(),
     id: text("id").primaryKey(),
@@ -94,6 +94,7 @@ export const verification = pgTable.withRLS(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+// if: organizations
 export const organization = pgTable.withRLS(
   "organization",
   {
@@ -103,11 +104,11 @@ export const organization = pgTable.withRLS(
     metadata: text("metadata"),
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
-    stripeCustomerId: text("stripe_customer_id"),
+    stripeCustomerId: text("stripe_customer_id"), // if: billing
   },
   (table) => [
     uniqueIndex("organization_slug_uidx").on(table.slug),
-    index("organization_stripeCustomerId_idx").on(table.stripeCustomerId),
+    index("organization_stripeCustomerId_idx").on(table.stripeCustomerId), // if: billing
   ],
 );
 
@@ -151,7 +152,9 @@ export const invitation = pgTable.withRLS(
     index("invitation_email_idx").on(table.email),
   ],
 );
+// end: organizations
 
+// if: billing
 export const subscription = pgTable.withRLS(
   "subscription",
   {
@@ -179,7 +182,9 @@ export const subscription = pgTable.withRLS(
     index("subscription_stripeCustomerId_idx").on(table.stripeCustomerId),
   ],
 );
+// end: billing
 
+// if: cli
 export const deviceCode = pgTable.withRLS(
   "device_code",
   {
@@ -196,7 +201,9 @@ export const deviceCode = pgTable.withRLS(
   },
   (table) => [index("device_code_userId_idx").on(table.userId)],
 );
+// end: cli
 
+// if: mcp
 export const jwks = pgTable.withRLS("jwks", {
   alg: text("alg"),
   createdAt: timestamp("created_at").notNull(),
@@ -376,6 +383,7 @@ export const oauthClientAssertion = pgTable.withRLS("oauth_client_assertion", {
   expiresAt: timestamp("expires_at").notNull(),
   id: text("id").primaryKey(),
 });
+// end: mcp
 
 export const rateLimit = pgTable.withRLS("rate_limit", {
   count: integer("count").notNull(),

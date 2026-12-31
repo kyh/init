@@ -1,7 +1,7 @@
 ---
 title: "Local Development"
 description: "Daily workflows, debugging and conventions for building with Init locally"
-modified: 2026-12-26
+modified: 2026-12-30
 ---
 
 Daily workflows, debugging, and conventions for building with Init.
@@ -91,10 +91,10 @@ No migration files - `drizzle-kit push` diffs the schema straight against the da
 // packages/db/src/drizzle-schema.ts
 export const post = pgTable.withRLS("post", (t) => ({
   id: t.uuid().notNull().primaryKey().defaultRandom(),
-  organizationId: t
+  ownerId: t
     .text()
     .notNull()
-    .references(() => organization.id, { onDelete: "cascade" }),
+    .references(() => owner.id, { onDelete: "cascade" }),
   title: t.text().notNull(),
   createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
 }));
@@ -111,9 +111,9 @@ Declare the procedure in `packages/contract/src/<feature>/` (Zod schema + contra
 ```typescript
 // packages/contract/src/post/post-contract.ts
 export const postContract = {
-  list: organizationBase
+  list: scopedBase
     .meta(openapi({ summary: "List posts", description: "...", tags: ["Post"] }))
-    .input(organizationInput)
+    .input(scopeInput)
     .output(z.object({ posts: z.array(postSchema) })),
 };
 
@@ -121,16 +121,16 @@ export const postContract = {
 const authed = os.post.use(requireSession);
 
 export const postRouter = {
-  list: authed.list.use(requireOrganization).handler(async ({ context }) => {
+  list: authed.list.use(requireScope).handler(async ({ context }) => {
     const posts = await context.db.query.post.findMany({
-      where: { organizationId: context.organization.id },
+      where: { ownerId: context.scope.id },
     });
     return { posts };
   }),
 };
 ```
 
-`requireSession` and `requireOrganization` (from `../orpc`) prove the session and membership before the handler runs. Register the contract in `packages/contract/src/index.ts` and the router in `packages/service/src/root-router.ts`. See the [API guide](/docs/architecture/api) for the full pattern.
+`requireSession` (from `../orpc.ts`) and `requireScope` (from `../scope.ts`) prove the session and membership before the handler runs. Register the contract in `packages/contract/src/index.ts` and the router in `packages/service/src/root-router.ts`. See the [API guide](/docs/architecture/api) for the full pattern.
 
 ### Using Routes in Components
 
@@ -138,7 +138,7 @@ export const postRouter = {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { orpc } from "#/orpc/browser.ts";
 
-const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { organizationId } }));
+const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: scope }));
 ```
 
 ### Testing Routes

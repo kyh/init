@@ -12,13 +12,14 @@ const request = (path: string, init: { accept?: string; method?: string } = {}) 
     method: init.method ?? "GET",
   });
 
+// if: docs or legal or marketing
 describe("markdown negotiation", () => {
   test("rewrites a request that prefers markdown to the markdown route", () => {
-    const response = proxy(request("/docs/build/crud?tab=a", { accept: "text/markdown" }));
+    const response = proxy(request("/guides/crud?tab=a", { accept: "text/markdown" }));
 
     assert.equal(
       response.headers.get("x-middleware-rewrite"),
-      `${APP_ORIGIN}/api/markdown/docs/build/crud?tab=a`,
+      `${APP_ORIGIN}/api/markdown/guides/crud?tab=a`,
     );
     assert.equal(response.headers.get("vary"), "Accept");
   });
@@ -58,6 +59,7 @@ describe("markdown negotiation", () => {
     assert.equal(response.headers.get("vary"), null);
   });
 });
+// end: docs or legal or marketing
 
 describe("dashboard gate", () => {
   test("sends a signed-out dashboard request to login, keeping its destination", () => {
@@ -71,6 +73,7 @@ describe("dashboard gate", () => {
   });
 });
 
+// if: docs or legal or marketing
 describe("matcher", () => {
   const negotiated = config.matcher.flatMap((entry) =>
     entry instanceof Object && "source" in entry ? [entry.source] : [],
@@ -79,13 +82,19 @@ describe("matcher", () => {
   const source = new RegExp(`^${negotiated.join("|")}$`, "u");
 
   test("negotiates pages", () => {
-    assert.match("/docs/build/crud", source);
+    assert.match("/guides/crud", source);
     assert.match("/", source);
   });
 
   test("leaves single-representation endpoints alone", () => {
-    for (const path of ["/mcp", "/llms.txt", "/openapi.json", "/api/rpc"]) {
+    for (const path of [
+      "/mcp", // if: mcp
+      "/llms.txt",
+      "/openapi.json",
+      "/api/rpc",
+    ]) {
       assert.doesNotMatch(path, source);
     }
   });
 });
+// end: docs or legal or marketing

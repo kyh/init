@@ -1,7 +1,7 @@
 ---
 title: "API"
 description: "How Init's contract-first oRPC API is structured, shared by every client, and extended"
-modified: 2026-12-26
+modified: 2026-12-30
 ---
 
 Init uses oRPC for end-to-end typesafe APIs shared by the web app, the mobile app, the command and MCP clients. This guide says how the API is structured, where each piece lives and how to extend it. The files it names are the source for exactly what they do; [oRPC's docs](https://orpc.dev/docs/getting-started) are the source for how oRPC works.
@@ -30,7 +30,7 @@ Each contract feature folder holds a `*-contract.ts` (procedure declarations) an
 
 oRPC has no `.query` / `.mutation` split - every procedure is declared once and implemented with `.handler()`, and handlers receive `context` rather than `ctx`.
 
-Contracts are built with `oc` from `@orpc/contract`. `packages/contract/src/base.ts` declares three bases, each adding the error codes its procedures can raise: `publicBase` (input validation), `protectedBase` (a signed-in session, and the security schemes in `/openapi.json`) and `organizationBase` (membership of the organization the input names). A feature contract picks a base and declares input, output and OpenAPI metadata; `packages/contract/src/waitlist/waitlist-contract.ts` is the smallest example.
+Contracts are built with `oc` from `@orpc/contract`. `packages/contract/src/base.ts` declares three bases, each adding the error codes its procedures can raise: `publicBase` (input validation), `protectedBase` (a signed-in session, and the security schemes in `/openapi.json`) and, in `packages/contract/src/scope.ts`, `scopedBase` (membership of the organization the input names). A feature contract picks a base and declares input, output and OpenAPI metadata; `packages/contract/src/waitlist/waitlist-contract.ts` is the smallest example.
 
 Outputs are hand-written Zod in the feature's `*-schema.ts`, never derived from a Drizzle table: the contract package has no dependency on `@repo/db`, so a client bundle never pulls the schema. The handler's return type is checked against the output, so a row that stops matching fails `pnpm typecheck`.
 
@@ -46,13 +46,13 @@ The contract only declares `UNAUTHORIZED`; the implementation enforces it. `requ
 
 #### Organization Access
 
-`requireOrganization` (same file) pairs with `organizationBase` and expects `requireSession` to have run. It resolves the organization named by `input.organizationId` or `input.slug` (`organizationInput`, in `packages/contract/src/organization/organization-schema.ts`), answers `NOT_FOUND` or `FORBIDDEN`, and proves the caller is a member before the handler runs.
+`requireScope` (`packages/service/src/scope.ts`) pairs with `scopedBase` and expects `requireSession` to have run. It resolves the organization named by `input.organizationId` or `input.slug` (`scopeInput`, in `packages/contract/src/scope.ts`), answers `NOT_FOUND` or `FORBIDDEN`, and proves the caller is a member before the handler runs.
 
-Handlers get `context.organization` and `context.membership`, and should still scope their queries by `context.organization.id`.
+Handlers read and write rows by `context.scope.id`, which goes in the `ownerId` column, and still have to put it in every query. `context.organization` and `context.membership` are there for procedures about the organization itself. The two `scope.ts` files are the only place that knows what an owner is.
 
-Middleware `.use()`d on a procedure runs after input validation, so the input is known to name one organization. Each contract declares its whole input, so org-scoped input schemas extend `organizationInput`, and `requireOrganization` only type-checks on procedures whose input carries them.
+Middleware `.use()`d on a procedure runs after input validation, so the input is known to name one organization. Each contract declares its whole input, so the input schemas for owned rows extend `scopeInput`, and `requireScope` only type-checks on procedures whose input carries them.
 
-`packages/service/src/todo/todo-router.ts` shows the shape: `const authed = os.todo.use(requireSession)`, then `authed.<proc>.use(requireOrganization).handler(...)` per procedure.
+`packages/service/src/todo/todo-router.ts` shows the shape: `const authed = os.todo.use(requireSession)`, then `authed.<proc>.use(requireScope).handler(...)` per procedure.
 
 Feature routers are plain objects, not `os.todo.router({...})`: oRPC's `.router()` re-applies the implementer's middleware, so `requireSession` would run twice. The root `os.router` still checks every procedure against the contract.
 
@@ -81,7 +81,7 @@ import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { orpc } from "#/orpc/browser.ts";
 
 // Query - the procedure input goes under an `input` key
-const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: { organizationId } }));
+const { data } = useSuspenseQuery(orpc.todo.list.queryOptions({ input: scope }));
 
 // Mutation
 const createTodo = useMutation(orpc.todo.create.mutationOptions());
@@ -95,10 +95,10 @@ const createTodo = useMutation(orpc.todo.create.mutationOptions());
 import { caller, HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 
 // Direct call in a server component or route handler
-const { todos } = await caller.todo.list({ organizationId });
+const { todos } = await caller.todo.list(scope);
 
 // Prefetch for client components
-prefetch(orpc.todo.list.queryOptions({ input: { organizationId } }));
+prefetch(orpc.todo.list.queryOptions({ input: scope }));
 ```
 
 ### Cache Keys
@@ -106,8 +106,8 @@ prefetch(orpc.todo.list.queryOptions({ input: { organizationId } }));
 `.key()` builds a partial-matching key for invalidation; `.queryKey()` builds a full-matching one for reading and writing cache entries directly:
 
 ```typescript
-queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: { organizationId } }) });
-queryClient.setQueryData(orpc.todo.list.queryKey({ input: { organizationId } }), next);
+queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: scope }) });
+queryClient.setQueryData(orpc.todo.list.queryKey({ input: scope }), next);
 ```
 
 ### Type Helpers
@@ -129,7 +129,7 @@ Each of them has a `*parity.test.ts`, which fails on a procedure it leaves out w
 
 All procedures validate inputs with Zod, in the contract package's `*-schema.ts` files (`packages/contract/src/todo/todo-schema.ts` is the example).
 
-Org-scoped schemas extend `organizationInput`, which takes either `organizationId` or `slug`. The app's own pages send the id, because it never changes and [the cache is keyed by it](/docs/build/queries#organization-data-is-keyed-by-id). A procedure input is named `<verb><Noun>Input`; any other shape is `<noun>Schema`. Forms import the same schemas for client-side validation (`@repo/contract/waitlist/waitlist-schema`).
+Schemas for owned rows extend `scopeInput`, which takes either `organizationId` or `slug`. The app's own pages send the id, because it never changes and [the cache is keyed by it](/docs/build/queries#organization-data-is-keyed-by-id). A procedure input is named `<verb><Noun>Input`; any other shape is `<noun>Schema`. Forms import the same schemas for client-side validation (`@repo/contract/waitlist/waitlist-schema`).
 
 Rejected input reaches the client as a `BAD_REQUEST` error carrying the schema's issues.
 
@@ -216,16 +216,16 @@ The policy is stated once, in `apps/web/src/orpc/openapi.ts`, and served in the 
 // packages/contract/src/post/post-schema.ts
 import { z } from "zod";
 
-import { organizationInput } from "../organization/organization-schema.ts";
+import { scopeInput } from "../scope.ts";
 
 export const postSchema = z.object({
   createdAt: z.date(),
   id: z.uuid(),
-  organizationId: z.string(),
+  ownerId: z.string(),
   title: z.string(),
 });
 
-export const createPostInput = organizationInput.extend({
+export const createPostInput = scopeInput.extend({
   title: z.string().min(1).max(255),
 });
 ```
@@ -237,11 +237,11 @@ export const createPostInput = organizationInput.extend({
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
-import { organizationBase } from "../base.ts";
+import { scopedBase } from "../scope.ts";
 import { createPostInput, postSchema } from "./post-schema.ts";
 
 export const postContract = {
-  create: organizationBase
+  create: scopedBase
     .meta(openapi({ summary: "Create a post", description: "...", tags: ["Post"] }))
     .input(createPostInput)
     .output(z.object({ post: postSchema })),
@@ -269,15 +269,16 @@ If clients need the schema at runtime (form validation), add `"./post/post-schem
 import { post } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
-import { os, requireOrganization, requireSession } from "../orpc.ts";
+import { os, requireSession } from "../orpc.ts";
+import { requireScope } from "../scope.ts";
 
 const authed = os.post.use(requireSession);
 
 export const postRouter = {
-  create: authed.create.use(requireOrganization).handler(async ({ context, input }) => {
+  create: authed.create.use(requireScope).handler(async ({ context, input }) => {
     const [created] = await context.db
       .insert(post)
-      .values({ organizationId: context.organization.id, title: input.title })
+      .values({ ownerId: context.scope.id, title: input.title })
       .returning();
     if (!created) {
       throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "Post was not created" });
@@ -314,7 +315,7 @@ const createPost = useMutation(orpc.post.create.mutationOptions());
 
 ## Testing
 
-Router tests call the real router against a real Postgres: the middleware, the queries and the constraints all run. A suite that touches the database is gated by `dbSuiteSkip` and calls `resetDatabaseBeforeEach()`, which empties every table before each test. Rows come from `test-support/organization.test-utils.ts`, inserted through Drizzle, and a test asserts on what the procedure returns, throws and stores, never on SQL text.
+Router tests call the real router against a real Postgres: the middleware, the queries and the constraints all run. A suite that touches the database is gated by `dbSuiteSkip` and calls `resetDatabaseBeforeEach()`, which empties every table before each test. Rows come from `test-support/scope.test-utils.ts`, inserted through Drizzle, and a test asserts on what the procedure returns, throws and stores, never on SQL text.
 
 `packages/service/src/todo/todo-router.test.ts` is the pattern to copy.
 
@@ -328,7 +329,7 @@ The database is the one `TEST_POSTGRES_URL` names. Locally `pnpm db:start` write
 
 - **Organize by feature** - One folder per domain in each package: contract + schema in `@repo/contract`, router + test in `@repo/service`
 - **Validate everything** - Zod at every boundary
-- **Check org access** - Every multi-tenant contract extends `organizationBase`, and its implementation `.use(requireOrganization)`, so membership is proven before the handler runs
+- **Check org access** - Every multi-tenant contract extends `scopedBase`, and its implementation `.use(requireScope)`, so membership is proven before the handler runs
 - **Allow-list columns** - Don't return full user rows; see `organization-router.ts`
 
 ## Next Steps

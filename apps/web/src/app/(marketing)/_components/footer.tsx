@@ -37,6 +37,9 @@ export const Footer = () => (
             </li>
           </ul>
           <ul>
+            {
+              // if: docs
+            }
             <li>
               <Link
                 className="text-sm text-muted-foreground transition hover:text-secondary-foreground"
@@ -45,6 +48,9 @@ export const Footer = () => (
                 Documentation
               </Link>
             </li>
+            {
+              // end: docs
+            }
             <li className="sr-only">
               <Link href="/about" prefetch={false} tabIndex={-1}>
                 About
@@ -55,6 +61,9 @@ export const Footer = () => (
                 Contact
               </Link>
             </li>
+            {
+              // if: legal
+            }
             <li className="sr-only">
               <Link href="/privacy" prefetch={false} tabIndex={-1}>
                 Privacy
@@ -65,6 +74,9 @@ export const Footer = () => (
                 Terms
               </Link>
             </li>
+            {
+              // end: legal
+            }
             <li>
               <Link
                 className="text-sm text-muted-foreground transition hover:text-secondary-foreground"

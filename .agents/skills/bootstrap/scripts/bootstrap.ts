@@ -1,317 +1,256 @@
-import { spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { createInterface } from "node:readline/promises";
-import { parseArgs } from "node:util";
 
-import {
-  answersFrom,
-  givenSchema,
-  openQuestions,
-  problemWith,
-  QUESTIONS,
-  unwanted,
-} from "./answers.ts";
-import type { Answers, Given, Question } from "./answers.ts";
+import { defineCommand, runMain } from "citty";
+import type { ArgsDef } from "citty";
+
+import { addFeatures } from "./add.ts";
+import { answersFrom, namesIn, recordedSchema } from "./answers.ts";
+import type { Answers, Given } from "./answers.ts";
 import { openAgent } from "./coding-agent.ts";
+import { attempt, refusal, showUsage, strays } from "./command-line.ts";
 import { startedByAgent } from "./env.ts";
-import { leftOf, readProgress, stepsOf, writeProgress } from "./progress.ts";
-import type { Progress, StepName } from "./progress.ts";
-import { ROOT } from "./shell.ts";
-import {
-  checkoutProblems,
-  conflictWith,
-  existingRepo,
-  folderOf,
-  githubLogin,
-  start,
-} from "./start.ts";
-import { detach, doStep, trimCommand } from "./steps.ts";
-
-const USAGE = `pnpm bootstrap          Make a project from init: asks what you want, then opens your coding agent
-pnpm bootstrap --yes    Set up this checkout as it is: .env, database, schema, seed
-pnpm bootstrap --status What a project made from init is made of, what is done and what is next
-pnpm bootstrap --finish Once all is done: remove this script and its skill, which ends the tie to init
-pnpm bootstrap <flags>  Make a project without questions. Needs every flag without a default:
-
-${QUESTIONS.map(({ ask, flag, otherwise }) => `  --${flag.padEnd(11)} ${ask}${otherwise === undefined ? "" : ` [${otherwise}]`}`).join("\n")}
-
-Stopped halfway? Run pnpm bootstrap again, without flags, in the project's folder.`;
-
-const STEP_LABELS: Record<StepName, string> = {
-  check: "Run pnpm verify",
-  github: "Push to GitHub",
-  provision: "Set up the local database, .env and a seeded login",
-  remove: "Remove what it doesn't need, and rename the rest",
-  version: "Take the version of init with the right tenancy",
-};
-
-const DOCS_LABELS: Record<Answers["docs"], string> = {
-  init: "with init's pages",
-  no: "off",
-  yes: "on",
-};
-
-const CAN_WAIT: ReadonlySet<StepName> = new Set(["check", "github"]);
+import { FEATURE_NAMES, FEATURES } from "./features.ts";
+import { interview, isSure } from "./interview.ts";
+import { create, planOf, planText, problemsHere } from "./project.ts";
+import { render, writeProject } from "./render.ts";
+import { ROOT, run } from "./shell.ts";
 
 const isPerson = process.stdin.isTTY && process.stdout.isTTY && !startedByAgent();
 
-const fail = (...lines: readonly string[]) => {
-  console.error(lines.join("\n"));
+const NOTHING_MADE = "Nothing was made. Fix these:";
 
-  return 1;
-};
+const JSON_FLAG = { description: "Print JSON", type: "boolean" } as const;
 
-const quitOnCtrlC = () => process.exit(130);
+const FEATURES_FLAGS = { json: JSON_FLAG } satisfies ArgsDef;
 
-const ask = async (question: string) => {
-  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+const features = defineCommand({
+  args: FEATURES_FLAGS,
+  meta: { description: "List the features a project can have", name: "features" },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const problems = strays(args, FEATURES_FLAGS);
 
-  terminal.once("close", quitOnCtrlC);
-
-  const answer = await terminal.question(question);
-
-  terminal.off("close", quitOnCtrlC);
-  terminal.close();
-
-  return answer.trim();
-};
-
-const isYes = async (question: string) => !/^n/iu.test(await ask(`${question} [Y/n] `));
-
-const problemIn = (flag: Question["flag"], text: string) =>
-  problemWith(flag, text) ?? conflictWith(flag, text);
-
-const askUntilValid = async ({ ask: text, flag }: Question, suggest?: string) => {
-  for (;;) {
-    // oxlint-disable-next-line no-await-in-loop -- each try waits for the person
-    const typed = await ask(`${text}${suggest === undefined ? "" : ` [${suggest}]`}: `);
-    const answer = typed === "" ? (suggest ?? "") : typed;
-    const problem = problemIn(flag, answer);
-
-    if (problem === undefined) {
-      return answer;
-    }
-
-    console.log(`  ${problem}`);
-  }
-};
-
-const suggestRepo = (name = "") => {
-  const login = githubLogin();
-
-  if (login === undefined) {
-    console.log("  gh isn't installed, or isn't signed in, so this can't create a repository.");
-
-    return "none";
-  }
-
-  return `${login}/${name}`;
-};
-
-const interview = async (given: Given): Promise<Given> => {
-  const [question] = openQuestions(given);
-
-  if (question === undefined) {
-    return given;
-  }
-
-  const { flag, suggest } = question;
-
-  const answer = await askUntilValid(
-    question,
-    flag === "github" ? suggestRepo(given.name) : suggest,
-  );
-
-  return await interview({ ...given, [flag]: answer });
-};
-
-const listOr = (items: readonly string[], none: string) =>
-  items.length === 0 ? none : items.join(", ");
-
-const repoLine = ({ github, visibility }: Answers) => {
-  if (github === undefined) {
-    return "none: push it yourself later";
-  }
-
-  return github === existingRepo() ? `push to ${github}` : `create ${github}, ${visibility}`;
-};
-
-const planOf = (answers: Answers) =>
-  [
-    `\n${answers.name}: ${answers.about}\n`,
-    `  Folder     ${folderOf(answers.name)}`,
-    `  From       init's ${answers.tenancy}-tenant version`,
-    `  Apps       ${["web", ...answers.apps].join(", ")}`,
-    `  Removed    ${listOr(unwanted(answers), "nothing")}`,
-    `  GitHub     ${repoLine(answers)}`,
-    "  Database   a local Postgres, with a seeded login",
-    "  Then       your coding agent rewrites init's copy, and sets up the cloud",
-    "",
-  ].join("\n");
-
-const statusOf = (progress: Progress) => {
-  const answers = answersFrom(progress.given);
-  const left = leftOf(progress);
-  const { about, apps, billing, docs, github, legal, marketing, mcp, name, tenancy } = answers;
-
-  return [
-    `\n${name}: ${about}`,
-    `  ${tenancy}-tenant · apps: ${["web", ...apps].join(", ")} · billing: ${billing ? "on" : "off"} · marketing site: ${marketing ? "on" : "off"} · MCP server: ${mcp ? "on" : "off"} · legal pages: ${legal ? "on" : "off"} · docs site: ${DOCS_LABELS[docs]} · GitHub: ${github ?? "none"}\n`,
-    ...stepsOf(progress).map((step) => `  ${left.includes(step) ? "○" : "✓"} ${STEP_LABELS[step]}`),
-    left.length === 0
-      ? "\nThe script's part is done. The rest is for your coding agent: .agents/skills/bootstrap/SKILL.md"
-      : "\nNot done yet: ○. Fix what stops it, commit the fix, and run pnpm bootstrap again, without flags.",
-    ...(left.includes("remove")
-      ? []
-      : [`Prose that still mentions init, or what was removed: ${trimCommand(answers)}`]),
-    "",
-  ].join("\n");
-};
-
-const runScriptOf = (folder: string) => {
-  const script = path.join(folder, path.relative(ROOT, import.meta.filename));
-
-  return spawnSync(process.execPath, [script], { cwd: folder, stdio: "inherit" }).status ?? 1;
-};
-
-const carryOn = async (progress: Progress) => {
-  for (const step of leftOf(progress)) {
-    console.log(`\n▸ ${STEP_LABELS[step]}`);
-
-    try {
-      const outcome = doStep(step, progress);
-
-      progress.done.push(step);
-      writeProgress(progress);
-
-      if (outcome === "relaunch") {
-        return runScriptOf(ROOT);
+      if (problems.length > 0) {
+        throw refusal("Fix these:", problems);
       }
-    } catch (error) {
-      console.error(
-        `\n✗ ${STEP_LABELS[step]}: ${error instanceof Error ? error.message : String(error)}`,
+
+      const listed = FEATURE_NAMES.map((name) => {
+        const { adds, needs = [], suggest } = FEATURES[name];
+
+        return { adds, name, needs, suggest };
+      });
+
+      console.log(
+        args.json === true
+          ? JSON.stringify(listed, null, 2)
+          : listed
+              .map(({ adds, name, needs, suggest }) => {
+                const need = needs.length === 0 ? "" : ` Needs ${needs.join(" and ")}.`;
+
+                return `${name}\n  Adds ${adds}.${need}\n  Suggest it ${suggest}.`;
+              })
+              .join("\n"),
       );
+    });
+  },
+});
 
-      if (!CAN_WAIT.has(step)) {
-        console.log(statusOf(progress));
+const PROJECT_FLAGS = {
+  name: {
+    description: "What it's called, as in my-app. Needed",
+    required: false,
+    type: "positional",
+  },
+  about: {
+    description: "What it does, and for whom. Needed",
+    type: "string",
+    valueHint: "sentence",
+  },
+  with: {
+    description: `Its features: ${FEATURE_NAMES.join(",")}, or all, or all,-mobile,-desktop, or none. Needed`,
+    type: "string",
+    valueHint: "features",
+  },
+  github: {
+    description: "The repository to create, or none. Needed",
+    type: "string",
+    valueHint: "owner/name",
+  },
+  visibility: {
+    description: "public, or private, which it is otherwise",
+    type: "string",
+    valueHint: "public",
+  },
+  folder: {
+    description: "Where it goes, ../<name> otherwise",
+    type: "string",
+    valueHint: "path",
+  },
+} satisfies ArgsDef;
 
-        // oxlint-disable-next-line no-await-in-loop -- the loop ends here
-        return isPerson && (await isYes("Open your coding agent to fix it?")) ? openAgent() : 1;
+const readAnswers = (given: Given, alsoWrong: readonly string[] = []) => {
+  const { answers, problems } = answersFrom(given);
+
+  if (answers === undefined || alsoWrong.length > 0) {
+    throw refusal(NOTHING_MADE, [...alsoWrong, ...problems]);
+  }
+
+  return answers;
+};
+
+const folderFor = ({ name }: Answers, folder?: string) =>
+  folder === undefined ? path.resolve(ROOT, "..", name) : path.resolve(folder);
+
+const PLAN_FLAGS = { ...PROJECT_FLAGS, json: JSON_FLAG } satisfies ArgsDef;
+
+const plan = defineCommand({
+  args: PLAN_FLAGS,
+  meta: {
+    description: "Say what create would make, and make nothing. --json lists every file",
+    name: "plan",
+  },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const answers = readAnswers(args, strays(args, PLAN_FLAGS));
+      const folder = folderFor(answers, args.folder);
+      const here = problemsHere(answers, folder);
+      const planned = { ...planOf(answers, folder), problems: here };
+
+      console.log(args.json === true ? JSON.stringify(planned, null, 2) : planText(planned));
+
+      if (here.length > 0) {
+        throw refusal("Fix these before create:", here);
       }
-    }
+    });
+  },
+});
+
+const make = (answers: Answers, folder: string) => {
+  const here = problemsHere(answers, folder);
+
+  if (here.length > 0) {
+    throw refusal(NOTHING_MADE, here);
   }
 
-  console.log(statusOf(progress));
-
-  if (isPerson) {
-    return openAgent();
-  }
-
-  return leftOf(progress).length === 0 ? 0 : 1;
+  return create(answers, folder);
 };
 
-const newProject = async (flags: Given) => {
-  const existing = existingRepo();
-  const given = existing === undefined ? flags : { github: existing, ...flags };
+const createProject = defineCommand({
+  args: PROJECT_FLAGS,
+  meta: {
+    description: "Make it: files, first commit, packages, database, checks, repository",
+    name: "create",
+  },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const answers = readAnswers(args, strays(args, PROJECT_FLAGS));
 
-  const problems = [
-    ...checkoutProblems(),
-    ...QUESTIONS.flatMap(({ flag }) => {
-      const text = given[flag];
-      const problem = text === undefined ? undefined : problemIn(flag, text);
+      if (!make(answers, folderFor(answers, args.folder))) {
+        process.exitCode = 1;
+      }
+    });
+  },
+});
 
-      return problem === undefined ? [] : [`--${flag}: ${problem}`];
-    }),
-  ];
+const ADD_FLAGS = {
+  features: { description: "Which, as in billing,mcp", required: true, type: "positional" },
+  project: {
+    description: "The folder that create made",
+    required: true,
+    type: "string",
+    valueHint: "folder",
+  },
+} satisfies ArgsDef;
 
-  const open = openQuestions(given);
+const add = defineCommand({
+  args: ADD_FLAGS,
+  meta: { description: "Add features to a project that create made", name: "add" },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const problems = strays(args, ADD_FLAGS);
 
-  if (!isPerson) {
-    problems.push(...open.map(({ ask: text, flag }) => `--${flag} is missing. ${text}`));
-  }
+      if (problems.length > 0) {
+        throw refusal("Nothing was changed. Fix these:", problems);
+      }
 
-  if (problems.length > 0) {
-    return fail("Nothing was made yet:", ...problems.map((problem) => `  ${problem}`));
-  }
+      if (!addFeatures(path.resolve(args.project), namesIn(args.features))) {
+        process.exitCode = 1;
+      }
+    });
+  },
+});
 
-  const complete = await interview(given);
-  const answers = answersFrom(complete);
+const renderOnly = defineCommand({
+  args: {
+    answers: { required: true, type: "string" },
+    out: { required: true, type: "string" },
+  },
+  meta: { description: "Write a project's files, for add", hidden: true, name: "render" },
+  run: async ({ args }) => {
+    await attempt(() => {
+      const recorded = recordedSchema.parse(JSON.parse(args.answers));
+      const { features: names, github = "none", ...rest } = recorded;
+      const answers = readAnswers({ ...rest, github, with: names.join(",") });
 
-  console.log(planOf(answers));
+      mkdirSync(args.out, { recursive: true });
+      writeProject(args.out, render(answers));
+    });
+  },
+});
 
-  if (open.length > 0 && !(await isYes("Make it?"))) {
-    return 1;
-  }
-
-  return runScriptOf(start(complete, answers));
-};
-
-const provision = () =>
-  spawnSync(process.execPath, [path.join(ROOT, "scripts/bootstrap.ts"), "--yes"], {
-    stdio: "inherit",
-  }).status ?? 1;
-
-const finishProject = (progress: Progress | undefined) => {
-  if (progress === undefined || leftOf(progress).length > 0) {
-    return fail(progress === undefined ? "No project started here yet." : statusOf(progress));
-  }
-
-  try {
-    detach();
-  } catch (error) {
-    return fail(error instanceof Error ? error.message : String(error));
-  }
-
-  return 0;
-};
-
-const parseFlags = () => {
-  const { finish, help, status, yes, ...given } = parseArgs({
-    options: {
-      ...Object.fromEntries(QUESTIONS.map(({ flag }) => [flag, { type: "string" }] as const)),
-      finish: { type: "boolean" },
-      help: { type: "boolean" },
-      status: { type: "boolean" },
-      yes: { type: "boolean" },
+const main = defineCommand({
+  args: {
+    yes: {
+      description: "Work on init itself: set up this checkout's .env, database, schema and seed",
+      type: "boolean",
     },
-  }).values;
+  },
+  meta: {
+    description:
+      "Make a project from init, with the features you pick. Without a command, in a terminal, it asks, creates, then opens your coding agent",
+    name: "pnpm bootstrap",
+  },
+  subCommands: { features, plan, create: createProject, add, render: renderOnly },
+});
 
-  return { finish, given: givenSchema.parse(given), help, status, yes };
+const interviewAndCreate = async () => {
+  const answers = readAnswers(await interview());
+  const folder = folderFor(answers);
+
+  console.log(planText(planOf(answers, folder)));
+
+  if (!(await isSure())) {
+    process.exitCode = 1;
+
+    return;
+  }
+
+  make(answers, folder);
+  process.exitCode = openAgent(folder);
 };
 
-const main = async () => {
-  const { finish = false, given, help = false, status = false, yes = false } = parseFlags();
-  const hasAnswers = Object.keys(given).length > 0;
+const provision = () => {
+  const script = path.join(ROOT, "scripts/bootstrap.ts");
 
-  if (help || (yes && hasAnswers)) {
-    console.log(USAGE);
-
-    return help ? 0 : 2;
-  }
-
-  if (yes) {
-    return provision();
-  }
-
-  const progress = readProgress();
-
-  if (status) {
-    console.log(progress === undefined ? "No project started here yet." : statusOf(progress));
-
-    return 0;
-  }
-
-  if (finish) {
-    return finishProject(progress);
-  }
-
-  if (progress !== undefined) {
-    return hasAnswers
-      ? fail("A project was already started here. Run pnpm bootstrap without flags to carry on.")
-      : await carryOn(progress);
-  }
-
-  return hasAnswers || isPerson ? await newProject(given) : provision();
+  run(process.execPath, [script, "--yes"]);
 };
 
-process.exitCode = await main();
+const stopAfterCleanup = () => {
+  process.exitCode = 130;
+};
+
+process.once("SIGINT", stopAfterCleanup);
+
+const [first] = process.argv.slice(2);
+
+if (first === "--yes") {
+  await attempt(provision);
+} else if (first !== undefined) {
+  await runMain(main, { showUsage });
+} else if (isPerson) {
+  await attempt(interviewAndCreate);
+} else {
+  await showUsage(main);
+  process.exitCode = 2;
+}

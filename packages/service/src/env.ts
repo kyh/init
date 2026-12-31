@@ -47,9 +47,11 @@ const configSchema = z.object({
 
   RESEND_API_KEY: optionalText,
 
+  // if: billing
   STRIPE_PRO_PRICE_ID: textOr(""),
   STRIPE_SECRET_KEY: textOr("sk_test_placeholder"),
   STRIPE_WEBHOOK_SECRET: textOr(""),
+  // end: billing
 });
 
 const platformSchema = z.object({

@@ -47,6 +47,7 @@ catalog:
   vite: ^8.4.6
   zod: ^4.6.7
 
+# if: mobile
 catalogs:
   # Expo must hold an SDK-blessed React, which may diverge from web's. Pinning it in a
   # NAMED catalog keeps that constraint explicit and separately bumpable, instead of an
@@ -57,6 +58,7 @@ catalogs:
     react: 19.3.0
     react-dom: 19.3.0
     typescript: ~6.0.3
+# end: mobile
 
 linkWorkspacePackages: true
 
@@ -66,6 +68,7 @@ runtimeOnFail: download
 # A script installs first when node_modules is missing or behind the lockfile.
 verifyDepsBeforeRun: install
 
+# if: mobile
 # The Expo SDK pins these; `pnpm up --latest` would move them past it. Bump them
 # with `npx expo install --fix` during an SDK upgrade. Matching is by name only,
 # so the `expo` catalog's names shared with web cannot be listed here.
@@ -78,18 +81,21 @@ update:
     - react-native-*
     - "@react-native/*"
     - nativewind
+# end: mobile
 
 allowBuilds:
   "@tailwindcss/oxide": true
-  electron-winstaller: false
+  electron-winstaller: false # if: desktop
   esbuild: true
   sharp: true
   spawn-sync: true
 
 overrides:
+  # if: mcp
   # The plugins take any 1.7.x core as a peer, and would bring a second one beside better-auth's own.
   # Bump it, and the pinned plugins in the catalog, with better-auth.
   "@better-auth/core": 1.7.32
+  # end: mcp
   lightningcss: "1.30.1"
 
 # Stated although 1440 is pnpm's default: only an explicit value is strict. The

@@ -16,12 +16,15 @@ interface PageMetadataInput {
   type?: "website" | "article";
   /** Defaults to the site's OpenGraph image. */
   image?: PageImage;
+  // if: marketing
   /** Attaches the site's og:video clip. */
   video?: boolean;
+  // end: marketing
 }
 
+// if: legal or marketing
 /**
- * A marketing page's share card, drawn by `app/og/pages/[...slug]/route.tsx`
+ * A site page's share card, drawn by `app/og/pages/[...slug]/route.tsx`
  * from the shared card (`app/og/_components/og-card.tsx`).
  */
 export const sitePageImage = (path: string) => {
@@ -29,11 +32,13 @@ export const sitePageImage = (path: string) => {
 
   return { segments, url: `/og/pages/${segments.join("/")}` };
 };
+// end: legal or marketing
 
 const OG_SIZE = { height: 630, width: 1200 };
 
 const siteImage: PageImage = { alt: siteConfig.ogImageAlt, url: siteConfig.ogImage };
 
+// if: marketing
 const videoUrl = `${siteConfig.url}${siteConfig.ogVideo.url}`;
 
 const siteVideo = {
@@ -43,6 +48,7 @@ const siteVideo = {
   url: videoUrl,
   width: siteConfig.ogVideo.width,
 };
+// end: marketing
 
 /**
  * A page's canonical, OpenGraph and Twitter fields. Next does not field-merge
@@ -65,9 +71,11 @@ export const pageMetadata = (input: PageMetadataInput) => {
     url: input.path,
   };
 
+  // if: marketing
   if (input.video === true) {
     openGraph.videos = [siteVideo];
   }
+  // end: marketing
 
   const metadata: Metadata = {
     alternates: { canonical: input.path },

@@ -5,7 +5,8 @@ import { asCaller } from "../auth/as-caller.ts";
 import { authMetadataSchema } from "../auth/auth-schema.ts";
 import { getAuth } from "../auth/auth.ts";
 import { limitCalls } from "../limit-calls.ts";
-import { os, requireOrganization, requireSession } from "../orpc.ts";
+import { os, requireSession } from "../orpc.ts";
+import { requireScope } from "../scope.ts";
 
 const authed = os.organization.use(requireSession);
 
@@ -39,7 +40,7 @@ export const organizationRouter = {
         },
       };
     }),
-  delete: authed.delete.use(requireOrganization).handler(async ({ context, input }) => {
+  delete: authed.delete.use(requireScope).handler(async ({ context, input }) => {
     const { organization } = context;
 
     if (metadataOf(organization).personal === true) {
@@ -65,7 +66,7 @@ export const organizationRouter = {
 
     return { organization };
   }),
-  get: authed.get.use(requireOrganization).handler(async ({ context }) => {
+  get: authed.get.use(requireScope).handler(async ({ context }) => {
     const { organization, membership: currentUserMember } = context;
 
     const [members, invitations] = await Promise.all([
@@ -88,7 +89,7 @@ export const organizationRouter = {
       organizationMetadata: metadataOf(organization),
     };
   }),
-  leave: authed.leave.use(requireOrganization).handler(async ({ context }) => {
+  leave: authed.leave.use(requireScope).handler(async ({ context }) => {
     const { organization } = context;
 
     await asCaller(
@@ -108,7 +109,7 @@ export const organizationRouter = {
       where: { members: { userId: context.session.user.id } },
     }),
   })),
-  update: authed.update.use(requireOrganization).handler(async ({ context, input }) => {
+  update: authed.update.use(requireScope).handler(async ({ context, input }) => {
     const { organization } = context;
 
     const updated = await asCaller(

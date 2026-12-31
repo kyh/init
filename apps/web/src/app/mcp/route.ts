@@ -18,6 +18,7 @@ import { toolInterceptors } from "#/lib/agent/tool-interceptors.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 import { getLLMText, source } from "#/lib/source.ts";
 
+// if: docs
 const docs = new McpRegistrar(
   docsTools({
     entries: () =>
@@ -36,6 +37,7 @@ const docs = new McpRegistrar(
   }),
   { clientInterceptors: toolInterceptors },
 );
+// end: docs
 
 const answer = async (request: Request, session: ORPCContext["session"]) => {
   const handler = createMcpHandler(async () => {
@@ -44,7 +46,7 @@ const answer = async (request: Request, session: ORPCContext["session"]) => {
       { instructions: mcpInstructions },
     );
 
-    await docs.register(server);
+    await docs.register(server); // if: docs
     await registerContractTools(
       server,
       await createORPCContext({ headers: request.headers, session }),

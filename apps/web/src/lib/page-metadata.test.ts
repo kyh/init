@@ -19,21 +19,22 @@ describe("pageMetadata", () => {
 
   test("every image carries its size and alt text", () => {
     const metadata = pageMetadata({
-      description: "Queries.",
-      image: { alt: "Queries card", url: "/og/docs/build/queries/image.png" },
-      path: "/docs/build/queries",
-      title: "Queries",
+      description: "Pricing.",
+      image: { alt: "Pricing card", url: "/og/pricing/image.png" },
+      path: "/pricing",
+      title: "Pricing",
       type: "article",
     });
 
     assert.deepEqual(metadata.openGraph?.images, [
-      { alt: "Queries card", height: 630, url: "/og/docs/build/queries/image.png", width: 1200 },
+      { alt: "Pricing card", height: 630, url: "/og/pricing/image.png", width: 1200 },
     ]);
   });
 
+  // if: marketing
   test("attaches the og:video only when asked", () => {
     const withVideo = pageMetadata({ description: "Home.", path: "/", video: true });
-    const withoutVideo = pageMetadata({ description: "Docs.", path: "/docs", title: "Docs" });
+    const withoutVideo = pageMetadata({ description: "About.", path: "/about", title: "About" });
 
     assert.ok(withVideo.openGraph && "videos" in withVideo.openGraph);
     assert.deepEqual(withVideo.openGraph.videos, [
@@ -48,15 +49,18 @@ describe("pageMetadata", () => {
     assert.ok(withoutVideo.openGraph);
     assert.equal("videos" in withoutVideo.openGraph, false);
   });
+  // end: marketing
 
   test("the home page keeps the layout's default title", () => {
     assert.equal("title" in pageMetadata({ description: "Home.", path: "/" }), false);
   });
 
-  test("a marketing page's card lives under /og/pages", () => {
+  // if: legal or marketing
+  test("a site page's card lives under /og/pages", () => {
     assert.deepEqual(sitePageImage("/about"), {
       segments: ["about", "image.png"],
       url: "/og/pages/about/image.png",
     });
   });
+  // end: legal or marketing
 });

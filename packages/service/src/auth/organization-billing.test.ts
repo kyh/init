@@ -6,11 +6,8 @@ import { makeSignature } from "better-auth/crypto";
 import { Stripe } from "stripe";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import {
-  addMember,
-  createOrganization,
-  createSignedInContext,
-} from "../test-support/organization.test-utils.ts";
+import { addMember, createOrganization } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import {
   CHECKOUT_PATH,
   createStripe,

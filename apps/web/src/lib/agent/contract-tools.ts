@@ -24,11 +24,14 @@ const overwrites = { destructiveHint: true, openWorldHint: false, readOnlyHint: 
 const HINTS = {
   account_get: reads,
   account_update: overwrites,
+  // if: billing
   billing_get: reads,
   billing_portal: { ...adds, openWorldHint: true },
   billing_upgrade: { ...adds, openWorldHint: true },
+  // end: billing
   connection_list: reads,
   connection_revoke: overwrites,
+  // if: organizations
   invitation_accept: adds,
   invitation_cancel: overwrites,
   invitation_create: { ...adds, openWorldHint: true },
@@ -42,11 +45,12 @@ const HINTS = {
   organization_leave: overwrites,
   organization_list: reads,
   organization_update: overwrites,
+  // end: organizations
   todo_create: adds,
   todo_delete: overwrites,
   todo_list: reads,
   todo_update: overwrites,
-  waitlist_join: adds,
+  waitlist_join: adds, // if: marketing
 } satisfies Record<ToolName, ToolAnnotations>;
 
 const actsForPerson = (procedure: AnyProcedure) => "UNAUTHORIZED" in procedure["~orpc"].errorMap;

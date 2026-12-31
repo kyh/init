@@ -3,9 +3,12 @@ import { sitePageLinks, source } from "#/lib/source.ts";
 
 /** Canonical documentation index. Request text/markdown for page content. */
 export const GET = () => {
-  const docs = source.getPages().map((page) => ({ title: page.data.title, url: page.url }));
+  const docs = source.getPages().map((page) => ({ title: page.data.title, url: page.url })); // if: docs
 
-  return new Response(renderLlmsTxt(docs, sitePageLinks()), {
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
-  });
+  const body = renderLlmsTxt(
+    docs, // if: docs
+    sitePageLinks(), // if: legal or marketing
+  );
+
+  return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 };

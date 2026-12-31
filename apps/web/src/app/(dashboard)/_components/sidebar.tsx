@@ -2,15 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@repo/ui/components/dialog";
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,66 +11,28 @@ import {
   DropdownMenuLabel,
   DropdownMenuLinkItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu";
-import { Button } from "@repo/ui/components/button";
-import { FieldGroup } from "@repo/ui/components/field";
 import { Logo } from "@repo/ui/components/logo";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { toast } from "@repo/ui/components/sonner";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { cn } from "cn";
+import { useMutation } from "@tanstack/react-query";
 import {
-  CheckIcon,
   CheckSquareIcon,
   CreditCardIcon,
   LogOutIcon,
-  PlusIcon,
   SettingsIcon,
   Users2Icon,
 } from "lucide-react";
-import { useAppForm } from "#/lib/form.ts";
-import { z } from "zod";
 
-import type { RouterOutputs } from "@repo/contract";
+import { useAccount } from "#/app/(dashboard)/_components/use-account.ts";
 import {
-  invalidateAccount,
-  invalidateOrganizations,
-  useAccount,
-  useOrganizations,
-} from "#/app/(dashboard)/_components/use-account.ts";
+  CreateOrganizationDialog,
+  OrganizationMenu,
+} from "#/app/(dashboard)/_components/organization-menu.tsx";
+import { useDashboardUrl } from "#/app/(dashboard)/dashboard/[slug]/_components/use-scope.ts";
 import { NavLink } from "#/components/nav.tsx";
 import { authClient, authFailureOf } from "#/lib/auth-client.ts";
-import { orpc } from "#/orpc/browser.ts";
-
-interface UserDropdownProps {
-  slug?: string;
-  email: string;
-  organizations: RouterOutputs["organization"]["list"]["organizations"];
-}
-
-const useCreateOrganization = (onCreated: () => void) => {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-
-  return useMutation(
-    orpc.organization.create.mutationOptions({
-      networkMode: "always",
-      onError: (error) => {
-        toast.error(error.message);
-      },
-      onSuccess: async ({ organization }) => {
-        await invalidateOrganizations(queryClient);
-        onCreated();
-        router.push(`/dashboard/${organization.slug}`);
-        toast.success("Organization created successfully");
-      },
-    }),
-  );
-};
 
 const useSignOut = () =>
   useMutation({
@@ -92,58 +46,16 @@ const useSignOut = () =>
     },
   });
 
-const useSetActiveOrganization = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (organizationId: string) =>
-      await authClient.organization.setActive({ organizationId }),
-    networkMode: "always",
-    onError: (error) => {
-      toast.error(authFailureOf(error).message);
-    },
-    onSuccess: async () => {
-      await invalidateAccount(queryClient);
-    },
-  });
-};
-
-const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
-  const [isOrganizationsDialogOpen, setIsOrganizationsDialogOpen] = useState(false);
-
-  const createOrganization = useCreateOrganization(() => {
-    setIsOrganizationsDialogOpen(false);
-  });
-
+const UserDropdown = ({ email }: { email: string }) => {
+  const [isCreating, setIsCreating] = useState(false); // if: organizations
   const signOut = useSignOut();
-  const setActiveOrganization = useSetActiveOrganization();
-
-  const form = useAppForm({
-    defaultValues: {
-      name: "",
-    },
-    onSubmit: ({ value, formApi }) => {
-      createOrganization.mutate(
-        { name: value.name },
-        {
-          onSuccess: () => {
-            formApi.reset({ name: "" });
-          },
-        },
-      );
-    },
-    validators: {
-      onSubmit: z.object({
-        name: z
-          .string()
-          .min(2, "Organization name must be at least 2 characters")
-          .max(50, "Organization name must be at most 50 characters"),
-      }),
-    },
-  });
 
   return (
-    <Dialog open={isOrganizationsDialogOpen} onOpenChange={setIsOrganizationsDialogOpen}>
+    // if: organizations
+    <>
+      {
+        // end: organizations
+      }
       <DropdownMenu>
         <DropdownMenuTrigger className="mt-auto cursor-pointer">
           <Avatar className="size-9">
@@ -165,50 +77,20 @@ const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
             </DropdownMenuLinkItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
+          {
+            // if: organizations
+          }
           <DropdownMenuGroup>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>Switch Organizations</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="max-h-75 max-w-56 overflow-y-auto">
-                {organizations.map((org) => (
-                  <DropdownMenuLinkItem
-                    key={org.id}
-                    render={
-                      <Link
-                        href={`/dashboard/${org.slug}`}
-                        className="inline-flex w-full items-center font-normal"
-                        onClick={() => {
-                          setActiveOrganization.mutate(org.id);
-                        }}
-                      />
-                    }
-                  >
-                    <Avatar className="size-4">
-                      <AvatarImage src={org.logo ?? undefined} />
-                      <AvatarFallback>{org.name.slice(0, 1)}</AvatarFallback>
-                    </Avatar>
-                    <span className="ml-2">{org.name}</span>
-                    <CheckIcon
-                      className={cn(
-                        "ml-auto size-4",
-                        slug === org.slug ? "opacity-100" : "opacity-0",
-                      )}
-                    />
-                  </DropdownMenuLinkItem>
-                ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="flex w-full gap-2"
-                  onClick={() => {
-                    setIsOrganizationsDialogOpen(true);
-                  }}
-                >
-                  <PlusIcon className="size-4" />
-                  Create an Organization
-                </DropdownMenuItem>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+            <OrganizationMenu
+              onCreate={() => {
+                setIsCreating(true);
+              }}
+            />
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
+          {
+            // end: organizations
+          }
           <DropdownMenuItem
             className="flex w-full gap-2"
             onClick={() => {
@@ -220,50 +102,20 @@ const UserDropdown = ({ slug, email, organizations }: UserDropdownProps) => {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Create Organization</DialogTitle>
-          <DialogDescription>
-            Create a new Organization to manage your projects and members.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <form.AppForm>
-            <FieldGroup className="flex flex-col gap-4">
-              <form.AppField
-                name="name"
-                validators={{
-                  onBlur: z
-                    .string()
-                    .min(2, "Organization name must be at least 2 characters")
-                    .max(50, "Organization name must be at most 50 characters"),
-                }}
-              >
-                {(field) => <field.TextField label="Organization Name" />}
-              </form.AppField>
-              <div className="flex justify-end gap-2">
-                <Button type="submit" loading={createOrganization.isPending}>
-                  Create Organization
-                </Button>
-              </div>
-            </FieldGroup>
-          </form.AppForm>
-        </form>
-      </DialogContent>
-    </Dialog>
+      {
+        // if: organizations
+      }
+      <CreateOrganizationDialog open={isCreating} onOpenChange={setIsCreating} />
+    </>
+    // end: organizations
   );
 };
 
 const PAGES = [
   { exact: true, icon: CheckSquareIcon, label: "Todos", path: "" },
-  { exact: false, icon: Users2Icon, label: "Members", path: "/members" },
-  { exact: false, icon: CreditCardIcon, label: "Billing", path: "/billing" },
-  { exact: false, icon: SettingsIcon, label: "Settings", path: "/settings" },
+  { exact: false, icon: Users2Icon, label: "Members", path: "/members" }, // if: organizations
+  { exact: false, icon: CreditCardIcon, label: "Billing", path: "/billing" }, // if: billing
+  { exact: false, icon: SettingsIcon, label: "Settings", path: "/settings" }, // if: organizations
 ];
 
 const PAGE_LINK_CLASS_NAME =
@@ -275,8 +127,7 @@ const SidebarFrame = (props: { children: React.ReactNode }) => (
   </nav>
 );
 
-const SidebarPages = ({ slug }: { slug?: string }) => {
-  const rootUrl = slug === undefined ? undefined : `/dashboard/${slug}`;
+const SidebarPages = ({ rootUrl }: { rootUrl?: string }) => {
   const logo = <Logo className="bg-muted text-primary size-10 rounded-lg" />;
 
   return (
@@ -328,23 +179,14 @@ export const SidebarSkeleton = () => (
 );
 
 export const Sidebar = () => {
-  const params = useParams<{ slug: string | undefined }>();
-
   const {
-    data: { activeOrganizationId, user },
+    data: { user },
   } = useAccount();
-
-  const { data } = useOrganizations();
-  const organizations = data?.organizations ?? [];
-
-  const fallback =
-    organizations.find((organization) => organization.id === activeOrganizationId) ??
-    organizations[0];
 
   return (
     <SidebarFrame>
-      <SidebarPages slug={params.slug ?? fallback?.slug} />
-      <UserDropdown slug={params.slug} email={user.email} organizations={organizations} />
+      <SidebarPages rootUrl={useDashboardUrl()} />
+      <UserDropdown email={user.email} />
     </SidebarFrame>
   );
 };

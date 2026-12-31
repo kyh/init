@@ -9,12 +9,17 @@ const PAGES_DIR = new URL("../../content/pages/", import.meta.url);
 const readPage = (name: string) => readFileSync(new URL(`${name}.mdx`, PAGES_DIR), "utf-8");
 
 describe("site pages", () => {
+  // if: legal
   test("are the four files in content/pages", () => {
+    // else: test("are the two files in content/pages", () => {
+    // end: legal
     assert.deepEqual(readdirSync(PAGES_DIR).toSorted(), [
       "about.mdx",
       "contact.mdx",
+      // if: legal
       "privacy.mdx",
       "terms.mdx",
+      // end: legal
     ]);
   });
 

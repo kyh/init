@@ -16,13 +16,13 @@ import { waitlistContract } from "./waitlist/waitlist-contract.ts";
 /** The API's single source of truth: @repo/service implements it, clients type against it. */
 export const contract = {
   account: accountContract,
-  billing: billingContract,
-  connection: connectionContract,
-  invitation: invitationContract,
-  member: memberContract,
-  organization: organizationContract,
+  billing: billingContract, // if: billing
+  connection: connectionContract, // if: mcp
+  invitation: invitationContract, // if: organizations
+  member: memberContract, // if: organizations
+  organization: organizationContract, // if: organizations
   todo: todoContract,
-  waitlist: waitlistContract,
+  waitlist: waitlistContract, // if: marketing
 };
 
 type Contract = typeof contract;

@@ -32,7 +32,14 @@ export default defineConfig({
     },
   },
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
-  ignorePatterns: [...core.ignorePatterns, ".wxt", ".source", ".claude", ".codex"],
+  ignorePatterns: [
+    ...core.ignorePatterns,
+    ".agents/skills/bootstrap/without", // if: init
+    ".wxt", // if: extension
+    ".source",
+    ".claude",
+    ".codex",
+  ],
   overrides: [
     {
       files: ["apps/**", "packages/**"],
@@ -60,17 +67,28 @@ export default defineConfig({
     },
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
     {
-      files: ["apps/web/**", "apps/cli/**", "packages/permissions/**"],
+      files: [
+        "apps/web/**",
+        "apps/cli/**", // if: cli
+        "packages/permissions/**",
+      ],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase] }] },
     },
     {
-      files: ["apps/mobile/**", "apps/extension/**", "apps/desktop/**", "packages/ui/**"],
+      files: [
+        "apps/mobile/**", // if: mobile
+        "apps/extension/**", // if: extension
+        "apps/desktop/**", // if: desktop
+        "packages/ui/**",
+      ],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
     },
+    // if: mobile
     {
       files: ["apps/mobile/**"],
       rules: { "import/extensions": "off", "outtrue/no-template-classname": "off" },
     },
+    // end: mobile
     {
       files: ["packages/ui/**"],
       rules: {
@@ -92,6 +110,7 @@ export default defineConfig({
       excludeFiles: ["**/*.test.ts"],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService, noNode] }] },
     },
+    // if: mobile
     {
       files: ["apps/mobile/metro.config.cjs"],
       rules: {
@@ -101,8 +120,13 @@ export default defineConfig({
         "typescript/no-unsafe-member-access": "off",
       },
     },
+    // end: mobile
   ],
   rules: {
+    // if: init
+    "landmines/no-comments": ["error", { allow: ["WARNING", "SAFETY", "if", "else", "end"] }],
+    "no-inline-comments": ["error", { ignorePattern: "^ if: " }],
+    // end: init
     "anti-slop/require-safety-comment-for-type-assertion": "off",
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
     "repo/no-auth-fetch-options": "error",

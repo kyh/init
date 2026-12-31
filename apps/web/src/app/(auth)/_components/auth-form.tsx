@@ -18,7 +18,7 @@ import { useAppForm } from "#/lib/form.ts";
 
 const emailSchema = z.email("Invalid email address");
 
-const consentRedirectSchema = z.object({ redirect: z.literal(true), url: z.string() });
+const consentRedirectSchema = z.object({ redirect: z.literal(true), url: z.string() }); // if: mcp
 
 const sendCode = async (email: string) => {
   try {
@@ -111,14 +111,16 @@ const CodeStep = ({
   const codeId = useId();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const consentUrl = useRef<string>(undefined);
+  const consentUrl = useRef<string>(undefined); // if: mcp
 
   const leaveWithCleanCache = async () => {
+    // if: mcp
     if (consentUrl.current !== undefined) {
       window.location.assign(consentUrl.current);
 
       return;
     }
+    // end: mcp
 
     const path = await nextPath;
     queryClient.removeQueries();
@@ -154,13 +156,16 @@ const CodeStep = ({
           autoFocus
           verify={async (otp) => {
             try {
+              // if: mcp
               const answer = await authClient.signIn.emailOtp({
+                // else: await authClient.signIn.emailOtp({
+                // end: mcp
                 email,
                 name: nameFromEmail(email),
                 otp,
               });
 
-              consentUrl.current = consentRedirectSchema.safeParse(answer).data?.url;
+              consentUrl.current = consentRedirectSchema.safeParse(answer).data?.url; // if: mcp
 
               return true;
             } catch (error) {
@@ -261,6 +266,9 @@ export const AuthForm = ({ claude, className, nextPath, ...props }: AuthFormProp
           dispatch({ email, type: "codeSent" });
         }}
       />
+      {
+        // if: legal
+      }
       <p className="text-muted-foreground text-center text-xs text-balance">
         By continuing, you agree to the{" "}
         <Link href="/terms" className="underline">
@@ -272,6 +280,9 @@ export const AuthForm = ({ claude, className, nextPath, ...props }: AuthFormProp
         </Link>
         .
       </p>
+      {
+        // end: legal
+      }
     </div>
   );
 };

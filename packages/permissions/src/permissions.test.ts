@@ -5,7 +5,7 @@ import * as fc from "fast-check";
 import { hasPermission, ROLES } from "./permissions.ts";
 
 const PERMISSIONS = [
-  { billing: ["manage"] },
+  { billing: ["manage"] }, // if: billing
   { member: ["create"] },
   { member: ["delete"] },
   { organization: ["delete"] },
@@ -37,8 +37,10 @@ describe("hasPermission", () => {
     );
   });
 
+  // if: billing
   it("keeps billing from members", () => {
     assert.equal(hasPermission("member", { billing: ["manage"] }), false);
     assert.equal(hasPermission("admin", { billing: ["manage"] }), true);
   });
+  // end: billing
 });

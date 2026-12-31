@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, single-tenant]
+    branches: [main]
   pull_request:
 
 concurrency:
@@ -161,10 +161,19 @@ jobs:
         if: failure()
         run: cat /tmp/web.log || true
 
-  # Makes a project the way `pnpm bootstrap` does, without everything it can do without, and runs
-  # that project's own `pnpm verify`. The tenancy is this branch's, so it tests this commit's files.
+  # if: init
+  # Makes projects the way `pnpm bootstrap` does, each with other features, and runs their own
+  # `pnpm verify`. A pull request gets the ones that differ most; main also gets every feature alone
+  # and every feature missing.
   bootstrap:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        with: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+            && '["none", "all", "billing", "organizations", "docs,legal,marketing,mcp", "all,-organizations,-init-docs"]'
+            || '["none", "all", "billing", "cli", "desktop", "docs", "extension", "legal", "marketing", "mcp", "mobile", "organizations", "docs,organizations,init-docs", "all,-billing", "all,-cli", "all,-desktop", "all,-docs,-init-docs", "all,-extension", "all,-init-docs", "all,-legal", "all,-marketing", "all,-mcp", "all,-mobile", "all,-organizations,-init-docs"]') }}
     env:
       TURBO_TELEMETRY_DISABLED: 1
     steps:
@@ -177,9 +186,10 @@ jobs:
           cache: true
 
       - name: Make a project
+        env:
+          FEATURES: ${{ matrix.with }}
         run: |
           git config --global user.name ci
           git config --global user.email ci@example.com
-          pnpm bootstrap --name acme --about "A project made in CI" --apps none --billing no \
-            --marketing no --mcp no --docs no --legal no --github none \
-            --tenancy "$([ -d packages/contract/src/organization ] && echo multi || echo single)"
+          pnpm bootstrap create acme --about "A project made in CI" --with "$FEATURES" --github none
+  # end: init

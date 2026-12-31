@@ -14,7 +14,8 @@ import { eq } from "drizzle-orm";
 
 import { organizationRouter } from "../organization/organization-router.ts";
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import { createOwner, createSignedInContext } from "../test-support/organization.test-utils.ts";
+import { createOwner } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import { appSession } from "./app-session.ts";
 import { connectionRouter } from "./connection-router.ts";
 
@@ -102,6 +103,7 @@ describe("connectionRouter", { skip: dbSuiteSkip }, () => {
     assert.notEqual(await ban(new Date(Date.now() - 60_000)), null);
   });
 
+  // if: organizations
   test("an app's session runs the procedures that go through better-auth", async () => {
     const { context } = await createOwner("acme");
     await registerApp();
@@ -118,4 +120,5 @@ describe("connectionRouter", { skip: dbSuiteSkip }, () => {
     await app.delete({ confirmName: "Beta", organizationId: organization.id });
     await assert.rejects(app.get({ slug: "beta" }), { code: "NOT_FOUND" });
   });
+  // end: organizations
 });

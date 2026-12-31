@@ -41,8 +41,8 @@ const CODES = new Map([
 
 /**
  * Runs a procedure's `getAuth().api` calls signed in as its caller, so better-auth's rules and hooks
- * decide here too. The caller comes from the procedure's context, not from a cookie, because an
- * /mcp caller has none. A refusal arrives as the ORPCError that says the same.
+ * decide here too. The caller comes from the procedure's context, not from a cookie, which some
+ * callers lack. A refusal arrives as the ORPCError that says the same.
  */
 export const asCaller = async <Result>(session: Caller, call: () => Promise<Result>) => {
   try {

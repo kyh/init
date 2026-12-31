@@ -19,11 +19,14 @@ const EXCEPTIONS: SurfaceExceptions = {
   gaps: {
     "account.get": TODOS_ONLY,
     "account.update": TODOS_ONLY,
+    // if: billing
     "billing.get": TODOS_ONLY,
     "billing.portal": TODOS_ONLY,
     "billing.upgrade": TODOS_ONLY,
-    "connection.list": TODOS_ONLY,
-    "connection.revoke": TODOS_ONLY,
+    // end: billing
+    "connection.list": TODOS_ONLY, // if: mcp
+    "connection.revoke": TODOS_ONLY, // if: mcp
+    // if: organizations
     "invitation.accept": TODOS_ONLY,
     "invitation.cancel": TODOS_ONLY,
     "invitation.create": TODOS_ONLY,
@@ -36,7 +39,8 @@ const EXCEPTIONS: SurfaceExceptions = {
     "organization.get": TODOS_ONLY,
     "organization.leave": TODOS_ONLY,
     "organization.update": TODOS_ONLY,
-    "waitlist.join": TODOS_ONLY,
+    // end: organizations
+    "waitlist.join": TODOS_ONLY, // if: marketing
   },
 };
 

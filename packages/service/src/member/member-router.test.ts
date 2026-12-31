@@ -4,11 +4,8 @@ import { createRouterClient } from "@orpc/server";
 import { db } from "@repo/db/drizzle-client";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import {
-  addMember,
-  createOwner,
-  createSignedInContext,
-} from "../test-support/organization.test-utils.ts";
+import { addMember, createOwner } from "../test-support/organization.test-utils.ts";
+import { createSignedInContext } from "../test-support/session.test-utils.ts";
 import { memberRouter } from "./member-router.ts";
 
 const createTeam = async () => {

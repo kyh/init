@@ -2,21 +2,22 @@ import { Suspense } from "react";
 
 import { PageHeader } from "#/components/header.tsx";
 import { orpc, prefetch } from "#/orpc/server.tsx";
-import { OrganizationPage } from "../_components/organization-page.tsx";
+import { ScopePage } from "../_components/scope-page.tsx";
+import type { Scope } from "../_components/use-scope.ts";
 import { TodoList, TodoListSkeleton } from "./_components/todo-list.tsx";
 
-const prefetchTodos = (organizationId: string) => {
-  prefetch(orpc.todo.list.queryOptions({ input: { organizationId } }));
+const prefetchTodos = (scope: Scope) => {
+  prefetch(orpc.todo.list.queryOptions({ input: scope }));
 };
 
-const Page = ({ params }: PageProps<"/dashboard/[slug]">) => (
+const Page = (props: PageProps<"/dashboard/[slug]">) => (
   <main className="flex flex-1 flex-col px-5 pb-5">
     <PageHeader>Todos</PageHeader>
     <section className="max-w-4xl space-y-8">
       <Suspense fallback={<TodoListSkeleton />}>
-        <OrganizationPage params={params} prefetchData={prefetchTodos}>
+        <ScopePage {...props} prefetchData={prefetchTodos}>
           <TodoList />
-        </OrganizationPage>
+        </ScopePage>
       </Suspense>
     </section>
   </main>

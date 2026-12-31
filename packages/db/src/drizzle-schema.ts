@@ -4,6 +4,12 @@ import { organization, user } from "./drizzle-schema-auth.ts";
 
 const pgTable = snakeCase.table;
 
+// if: organizations
+const owner = organization;
+// else: const owner = user;
+// end: organizations
+
+// if: marketing
 export const waitlist = pgTable.withRLS(
   "waitlist",
   (t) => ({
@@ -14,6 +20,7 @@ export const waitlist = pgTable.withRLS(
   }),
   (table) => [index("waitlist_user_id_idx").on(table.userId)],
 );
+// end: marketing
 
 export const todo = pgTable.withRLS(
   "todo",
@@ -22,10 +29,10 @@ export const todo = pgTable.withRLS(
     createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
     description: t.text(),
     id: t.uuid().notNull().primaryKey().defaultRandom(),
-    organizationId: t
+    ownerId: t
       .text()
       .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
+      .references(() => owner.id, { onDelete: "cascade" }),
     title: t.text().notNull(),
     updatedAt: t
       .timestamp({ withTimezone: true })
@@ -33,5 +40,5 @@ export const todo = pgTable.withRLS(
       .defaultNow()
       .$onUpdate(() => new Date()),
   }),
-  (table) => [index("todo_organization_id_idx").on(table.organizationId)],
+  (table) => [index("todo_owner_id_idx").on(table.ownerId)],
 );

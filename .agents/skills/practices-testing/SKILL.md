@@ -10,7 +10,7 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 - Tests run on plain `node --test` with `node:assert/strict`: no tsx, loader, vitest, jest or runner config. [Node.js test runner](https://nodejs.org/api/test.html)
 - Tests cover substantial logic only, never components or the DOM: rendering is left to Base UI and the browser. Node runs no JSX, so a test imports only `.ts` modules, and logic worth testing moves out of the component into a `.ts` beside it. `apps/web/src/orpc/browser.ts` · [Node.js: TypeScript](https://nodejs.org/api/typescript.html)
 - A test sits beside its subject as `*.test.ts`; shared helpers are `src/test-support/<name>.test-utils.ts` and static test data `<name>.fixture.ts`. [Node.js test runner](https://nodejs.org/api/test.html)
-- A protocol client or state machine is tested against a small model over generated inputs (`fast-check`), not a few hand-picked cases. `apps/cli/src/device-sign-in.test.ts`, `packages/permissions/src/permissions.test.ts` · [fast-check: model-based testing](https://fast-check.dev/docs/advanced/model-based-testing/)
+- A protocol client or state machine is tested against a small model over generated inputs (`fast-check`), not a few hand-picked cases. <!-- if: cli -->`apps/cli/src/device-sign-in.test.ts`, <!-- end: cli --><!-- if: organizations -->`packages/permissions/src/permissions.test.ts`, <!-- end: organizations -->`packages/ui/src/components/otp-input-machine.test.ts` · [fast-check: model-based testing](https://fast-check.dev/docs/advanced/model-based-testing/)
 
 ## Database suites
 
