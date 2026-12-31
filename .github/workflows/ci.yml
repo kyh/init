@@ -191,5 +191,5 @@ jobs:
         run: |
           git config --global user.name ci
           git config --global user.email ci@example.com
-          pnpm exec node packages/init/generator/cli.ts acme --about "A project made in CI" --with "$FEATURES"
+          pnpm exec node packages/init/generator/cli.ts acme --about "A project made in CI" --with "$FEATURES" --github none
   # end: init

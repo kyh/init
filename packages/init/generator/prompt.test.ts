@@ -36,9 +36,23 @@ describe(promptFor.name, () => {
   });
 
   it("leaves out the push and the cloud when there is no repository", () => {
-    assert.doesNotMatch(promptWith([]), /set up the cloud/iu);
+    assert.doesNotMatch(promptWith([]), /## 4\. Set up the cloud/u);
     assert.match(promptWith([], "kai/loaf"), /set up the cloud/iu);
     assert.doesNotMatch(promptWith([], "kai/loaf"), /OWNER\/loaf/u);
+  });
+
+  it("pushes, and leaves out the cloud, when they said no to that alone", () => {
+    const prompt = promptFor({
+      about: ABOUT,
+      cloud: "none",
+      features: [],
+      folder: "/tmp/loaf",
+      github: "kai/loaf",
+      name: "loaf",
+    });
+
+    assert.match(prompt, /Commit and push/u);
+    assert.doesNotMatch(prompt, /cloud environment/u);
   });
 
   it("starts with the commands that are left when one failed", () => {

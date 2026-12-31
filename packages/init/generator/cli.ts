@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { defineCommand, runMain } from "citty";
 import type { ArgsDef } from "citty";
+import { consola } from "consola";
 
 import { addFeatures, recordOf } from "./add.ts";
 import { answersFrom, namesIn, recordedSchema } from "./answers.ts";
@@ -12,7 +13,15 @@ import { attempt, refusal, showUsage, strays } from "./command-line.ts";
 import { calledFrom, callingAgent } from "./env.ts";
 import { FEATURE_NAMES, FEATURES, isFeature } from "./features.ts";
 import { interview, isSure } from "./interview.ts";
-import { create, planOf, planText, problemsHere } from "./project.ts";
+import {
+  create,
+  NO_GITHUB,
+  originOf,
+  planOf,
+  planText,
+  problemsHere,
+  usualRepository,
+} from "./project.ts";
 import { ASK_FIRST, promptFor } from "./prompt.ts";
 import { render, writeProject } from "./render.ts";
 import { CLI, isWatched, output } from "./shell.ts";
@@ -76,14 +85,21 @@ const PROJECT_FLAGS = {
     valueHint: "features",
   },
   github: {
-    description: "A repository to create and push to. Otherwise the project stays on this machine",
+    description:
+      "The repository to create and push to. Otherwise one with its name, under the account gh is signed in to. none keeps the project on this machine",
     type: "string",
     valueHint: "owner/name",
   },
   visibility: {
-    description: "With --github: public, or private, which it is otherwise",
+    description: "Who can see the repository: public, or private, which it is otherwise",
     type: "string",
     valueHint: "public",
+  },
+  cloud: {
+    description:
+      "none leaves out the cloud environment, which your agent sets up after the push otherwise",
+    type: "string",
+    valueHint: "none",
   },
   folder: {
     description: "Where it goes: a folder with its name, in the one you are in, otherwise",
@@ -102,6 +118,27 @@ const readAnswers = (given: Given, alsoWrong: readonly string[] = []) => {
 
   if (answers === undefined || alsoWrong.length > 0) {
     throw refusal(NOTHING_MADE, [...alsoWrong, ...problems]);
+  }
+
+  return answers;
+};
+
+const NEEDS_REPOSITORY = ["cloud", "visibility"] as const;
+
+const readFlags = (args: Given, alsoWrong: readonly string[]) => {
+  const github = args.github ?? usualRepository(args.name ?? "");
+
+  const stranded = NEEDS_REPOSITORY.filter(
+    (flag) => (github ?? "none") === "none" && (args[flag] ?? "none") !== "none",
+  );
+
+  const answers = readAnswers({ ...args, github }, [
+    ...alsoWrong,
+    ...stranded.map((flag) => `--${flag}: goes with a repository, and there is none`),
+  ]);
+
+  if (github === undefined) {
+    consola.warn(NO_GITHUB);
   }
 
   return answers;
@@ -150,12 +187,9 @@ const project = defineCommand({
     await attempt(() => {
       const { "dry-run": isDry = false, json = false } = args;
 
-      const answers = readAnswers(args, [
+      const answers = readFlags(args, [
         ...strays(args, PROJECT_FLAGS),
         ...(json && !isDry ? ["--json: goes with --dry-run"] : []),
-        ...(args.visibility !== undefined && (args.github ?? "none") === "none"
-          ? ["--visibility: goes with --github"]
-          : []),
       ]);
 
       const folder = folderFor(answers, args.folder);
@@ -223,7 +257,15 @@ const next = defineCommand({
       const { features: names, ...rest } = recordOf(folder).answers;
 
       console.log(
-        promptFor({ ...rest, features: names.filter(isFeature), folder }, callingAgent()),
+        promptFor(
+          {
+            ...rest,
+            features: names.filter(isFeature),
+            folder,
+            github: rest.github ?? originOf(folder),
+          },
+          callingAgent(),
+        ),
       );
     });
   },

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ANSWERS } from "./answers.ts";
 import type { Given } from "./answers.ts";
 import { FEATURE_NAMES, FEATURES } from "./features.ts";
-import { githubLogin } from "./shell.ts";
+import { NO_GITHUB, usualRepository } from "./project.ts";
 
 const untilValid = async (
   question: keyof typeof ANSWERS,
@@ -60,26 +60,26 @@ const askFeatures = async () => {
   });
 };
 
-const askRepository = async (name: string | undefined) => {
+const askRepository = async (name = "") => {
   const wanted = await consola.prompt("Create a GitHub repository for it too?", {
     cancel: "reject",
-    initial: false,
+    initial: true,
     type: "confirm",
   });
 
   if (!wanted) {
-    return {};
+    return { github: "none" };
   }
 
-  const login = githubLogin();
+  const usual = usualRepository(name);
 
-  if (login === undefined) {
-    consola.warn("gh isn't installed, or isn't signed in, so the project stays on this machine.");
+  if (usual === undefined) {
+    consola.warn(NO_GITHUB);
 
-    return {};
+    return { github: "none" };
   }
 
-  const github = await askText("github", "Which one, as owner/name?", `${login}/${name}`);
+  const github = await askText("github", "Which one, as owner/name?", usual);
 
   const visibility = await consola.prompt("Who can see it?", {
     cancel: "reject",
@@ -87,7 +87,12 @@ const askRepository = async (name: string | undefined) => {
     type: "select",
   });
 
-  return { github, visibility };
+  const isInCloud = await consola.prompt(
+    "Set up a cloud environment too, so that your agent can work on it from anywhere?",
+    { cancel: "reject", initial: true, type: "confirm" },
+  );
+
+  return { cloud: isInCloud ? "yes" : "none", github, visibility };
 };
 
 /** Asks a person everything `create` needs. */

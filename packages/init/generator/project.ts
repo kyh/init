@@ -9,14 +9,31 @@ import { FEATURE_NAMES } from "./features.ts";
 import { render, writeProject } from "./render.ts";
 import { ask, githubLogin, output, run } from "./shell.ts";
 
+/** Why a project has no repository although nobody said no to one. */
+export const NO_GITHUB =
+  "gh isn't installed, or isn't signed in, so the project stays on this machine. To have a GitHub repository, stop here and run gh auth login first.";
+
+/** The repository a project gets when nobody names one, or undefined when gh can't make it. */
+export const usualRepository = (name: string) => {
+  const login = githubLogin();
+
+  return login === undefined ? undefined : `${login}/${name}`;
+};
+
+/** The GitHub repository that the project in `folder` pushes to, if any. */
+export const originOf = (folder: string) =>
+  /github\.com[/:](?<repository>[\w-]+\/[\w.-]+?)(?:\.git)?$/u.exec(
+    output("git", ["remote", "get-url", "origin"], { cwd: folder }) ?? "",
+  )?.groups?.repository;
+
 const githubProblem = (repo: string) => {
   if (githubLogin() === undefined) {
-    return "--github: gh isn't installed, or isn't signed in. Run gh auth login, or leave --github out";
+    return "--github: gh isn't installed, or isn't signed in. Run gh auth login, or say --github none";
   }
 
   return output("gh", ["api", `repos/${repo}`]) === undefined
     ? undefined
-    : `--github: https://github.com/${repo} already exists`;
+    : `--github: https://github.com/${repo} already exists. Name another, or say --github none`;
 };
 
 /** What about this machine would stop the project, before anything is made. */
@@ -78,12 +95,15 @@ const typed = ({ args, command }: Step) => [command, ...args].map(quoted).join("
 /** What `create` below would make: the same render, thrown away. */
 export const planOf = (answers: Answers, folder: string) => ({
   about: answers.about,
+  cloud: answers.github !== undefined && answers.cloud === "yes",
   features: answers.features,
   files: [...render(answers).keys()].toSorted(),
   folder,
+  github: answers.github,
   leftOut: FEATURE_NAMES.filter((name) => !answers.features.includes(name)),
   name: answers.name,
   steps: stepsFor(answers).map((step) => ({ command: typed(step), what: step.what })),
+  visibility: answers.github === undefined ? undefined : answers.visibility,
 });
 
 /** `planOf` for people. */
@@ -93,6 +113,8 @@ export const planText = (plan: ReturnType<typeof planOf>) =>
     `  Folder    ${plan.folder}, ${plan.files.length} files`,
     `  With      ${plan.features.join(", ") || "nothing extra"}`,
     `  Without   ${plan.leftOut.join(", ") || "nothing left out"}`,
+    `  GitHub    ${plan.github === undefined ? "none" : `${plan.github}, ${plan.visibility}`}`,
+    `  Cloud     ${plan.cloud ? "an environment, which your agent sets up with you after" : "none"}`,
     `\n  Then it runs these, in that folder:`,
     ...plan.steps.map(({ command, what }) => `  - ${what}: ${command}`),
     "",

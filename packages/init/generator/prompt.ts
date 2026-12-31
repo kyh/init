@@ -6,6 +6,7 @@ export type AgentCommand = "claude" | "codex";
 
 interface Made {
   readonly about: string;
+  readonly cloud?: "none" | "yes" | undefined;
   readonly features: readonly FeatureName[];
   readonly folder: string;
   readonly github?: string | undefined;
@@ -106,7 +107,7 @@ const legalText = (has: (feature: FeatureName) => boolean) => {
   ]);
 };
 
-const theirsPart = ({ features, github, name }: Made) => {
+const theirsPart = ({ cloud, features, github, name }: Made) => {
   const has = (feature: FeatureName) => features.includes(feature);
 
   return joined("\n\n", [
@@ -132,7 +133,7 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
         "If the repository is private, links to it are dead for everyone else. Remove them, on the legal pages too, along with `repository` and what uses it in `apps/web/src/lib`. Change the tests that pin them.",
       "init's rocket is the logo. It is drawn in `packages/ui/src/components/logo.tsx`, which sign-in and the sidebar show, and it is in the icons and share images: `apps/web/public`, `apps/*/assets`, and the text in `site-config.ts` that describes them. If the user has a logo, use it in all of these. Otherwise draw a plain mark from the product's initial, and list it at the end as a stand-in.",
       "The quote beside the sign-in form, in `apps/web/src/app/(auth)/layout.tsx`, is Lorem Ipsum. Write a line about the product, or remove the panel.",
-      github === undefined &&
+      (github === undefined || cloud === "none") &&
         "Cloud sessions in `AGENTS.md` describes the environment of init's owner. Keep it only if this user has that one.",
       "Keep `LICENSE`: MIT requires init's notice to stay. `@kyh/tsconfig` is a published package, so it stays too.",
     ),
@@ -155,11 +156,13 @@ Done when all of them pass. Show the user a screenshot of their app from \`.evid
 
 const localPart = (name: string) => `## 3. Commit
 
-Commit. The project is complete on this machine: they chose to have no repository, so don't make one. If they want one later, replace \`OWNER/${name}\` in the project, commit, and run \`gh repo create <owner/name> --private --source=. --remote=origin --push\`.`;
+Commit. The project is complete on this machine. It has no repository because they didn't want one, or because \`gh\` isn't signed in here: don't make one unless they ask. Then replace \`OWNER/${name}\` in the project, commit, and run \`gh repo create <owner/name> --private --source=. --remote=origin --push\`. After that, \`pnpm dlx @kyh/init next --project .\` prints how to set up the cloud.`;
+
+const PUSH =
+  "## 3. Commit and push\n\nDone when your changes are on GitHub's default branch.\n\n`.github/workflows/claude.yml` answers `@claude` on GitHub, and fails until the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`. The user makes it with `claude setup-token`. If they don't want that, delete the file.";
 
 const cloudPart = (repository: string, agent: AgentCommand | undefined) =>
   joined("\n\n", [
-    "## 3. Commit and push\n\nDone when your changes are on GitHub's default branch.\n\n`.github/workflows/claude.yml` answers `@claude` on GitHub, and fails until the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`. The user makes it with `claude setup-token`. If they don't want that, delete the file.",
     "## 4. Set up the cloud",
     agent !== "codex" && `### For Claude\n\n${claudeCloud(repository)}`,
     agent !== "claude" && `### For Codex\n\n${CODEX_CLOUD}`,
@@ -171,19 +174,21 @@ const cloudPart = (repository: string, agent: AgentCommand | undefined) =>
  * says nothing about a feature the project lacks, except what the user has to know because of it.
  */
 export const promptFor = (made: Made, agent?: AgentCommand) => {
-  const { about, features, folder, github, left = [], name } = made;
+  const { about, cloud, features, folder, github, left = [], name } = made;
+  const isInCloud = github !== undefined && cloud !== "none";
 
   return joined("\n\n", [
     `init's script made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: ${about} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
     left.length > 0 && failedPart(left),
     theirsPart(made),
     PROVE,
-    github === undefined ? localPart(name) : cloudPart(github.split("/").at(-1) ?? name, agent),
+    github === undefined ? localPart(name) : PUSH,
+    isInCloud && cloudPart(github.split("/").at(-1) ?? name, agent),
     `## Finish
 
 Tell the user first that ${name} is still init's sample, a todo list, under its new name: nothing they asked for is built yet. Then ask what to build first, and suggest it from what the project is for. If they told you already, build that next. The todos show how a feature goes through the contract, the service, the database and the pages; take them out once something replaces them. After you replace a table, run \`pnpm db:reset\`: \`pnpm db:push\` stops to ask whether it was renamed.
 
-Give the user one list, with links, of everything that now exists${github === undefined ? "" : ": the folder, the repository, and what you set up in the cloud"}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
+Give the user one list, with links, of everything that now exists${github === undefined ? "" : `: the folder, the repository${isInCloud ? ", and what you set up in the cloud" : ""}`}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
   ]);
 };
 
@@ -197,12 +202,14 @@ Ask the user once for all of this, and skip what they told you already:
   - Its features. "features" lists them. Say what each adds, and which you suggest for this
     product and why. Name one in --with only when they want it: "add" brings in the others later.
     Settle organizations now, because it decides who owns every row.
-  - Whether to create a GitHub repository now. The default is no. If yes: under which account,
-    and private or public.
+  - Whether these are fine, because they happen unless the user says no: a private GitHub repository
+    with the project's name, under the account gh is signed in to, and a cloud environment, which you
+    set up with them after. --github <owner/name> and --visibility public change the first,
+    --cloud none leaves out the second, and --github none leaves out both.
 
-Then run the line with --dry-run, and show them what it prints. Run it again without. That can
-take ten minutes when it has to download Postgres, so run it in the background if your tool has a
-limit. It writes outside of the folder you are in and installs packages: if you run in a sandbox,
+Then run the line with --dry-run, and show them what it prints, the repository above all. Run it
+again without. That can take ten minutes when it has to download Postgres, so run it in the
+background if your tool has a limit. It writes outside of the folder you are in and installs packages: if you run in a sandbox,
 ask to run it outside. It ends by printing the steps that are left for you, and
 "next --project <its folder>" prints them again.
 
