@@ -13,7 +13,7 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 
 You need:
 
-- Node 22 or later, [pnpm](https://pnpm.io/installation) and git
+- Node 22 or later, [pnpm](https://pnpm.io/installation) 10.34.5 or later, and git
 - macOS 14 or later on Apple silicon, or Linux, to run the [local database](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) without Docker
 - For the GitHub repository and cloud environment, which are optional: [`gh`](https://cli.github.com), signed in
 

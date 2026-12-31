@@ -9,7 +9,7 @@ pnpm dlx @kyh/init features --json  # what a project can have
 pnpm dlx @kyh/init add docs --project my-app
 ```
 
-It also creates a private GitHub repository with the project's name, under the account [`gh`](https://cli.github.com) is signed in to, and your agent then sets up a cloud environment with you. `--github you/other` picks another repository, `--cloud none` leaves out the environment, and `--github none` leaves out both. Without `gh`, the project stays on your machine. `--dry-run` says what would be made, and makes nothing. `--help` lists the rest. You need [pnpm](https://pnpm.io/installation) and git.
+It also creates a private GitHub repository with the project's name, under the account [`gh`](https://cli.github.com) is signed in to, and your agent then sets up a cloud environment with you. `--github you/other` picks another repository, `--cloud none` leaves out the environment, and `--github none` leaves out both. Without `gh`, the project stays on your machine. `--dry-run` says what would be made, and makes nothing. `--help` lists the rest. You need [pnpm](https://pnpm.io/installation) 10.34.5 or later, and git.
 
 It keeps a clone of init in `~/.cache/kyh-init`, brings it up to date, and passes your words to the script there. So init's features and flags change without a new release of this package. Release one only when `src` changes.
 
