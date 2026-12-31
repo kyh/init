@@ -163,17 +163,36 @@ jobs:
 
   # if: init
   # Makes projects the way `@kyh/init` does, each with other features, and runs their own
-  # `pnpm verify`. A pull request gets the ones that differ most; main also gets every feature alone
-  # and every feature missing.
+  # `pnpm verify`: none, all, every feature alone, every feature missing, and all the pages.
   bootstrap:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        with: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
-            && '["none", "all", "billing", "organizations", "docs,legal,marketing,mcp", "all,-organizations"]'
-            || '["none", "all", "billing", "cli", "desktop", "docs", "extension", "legal", "marketing", "mcp", "mobile", "organizations", "all,-billing", "all,-cli", "all,-desktop", "all,-docs", "all,-extension", "all,-legal", "all,-marketing", "all,-mcp", "all,-mobile", "all,-organizations"]') }}
+        with:
+          - none
+          - all
+          - billing
+          - cli
+          - desktop
+          - docs
+          - extension
+          - legal
+          - marketing
+          - mcp
+          - mobile
+          - organizations
+          - docs,legal,marketing,mcp
+          - all,-billing
+          - all,-cli
+          - all,-desktop
+          - all,-docs
+          - all,-extension
+          - all,-legal
+          - all,-marketing
+          - all,-mcp
+          - all,-mobile
+          - all,-organizations
     env:
       TURBO_TELEMETRY_DISABLED: 1
     steps:
