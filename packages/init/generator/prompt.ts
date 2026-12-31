@@ -110,7 +110,7 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
       has("init-docs") &&
         "Every page in `apps/web/content/docs` describes init, features this project lacks included. Rewrite or delete each one.",
       github === undefined &&
-        `\`OWNER/${name}\` stands in for a repository. Leave it until there is one, or remove the links.`,
+        `\`OWNER/${name}\` stands in for a repository. Leave it until there is one. To remove the links instead, change the tests that pin them.`,
       github !== undefined &&
         "If the repository is private, links to it are dead for everyone else: remove them.",
       "init's rocket is the logo. It is drawn in `packages/ui/src/components/logo.tsx`, which sign-in and the sidebar show, and it is in the icons and share images: `apps/web/public`, `apps/*/assets`, and the text in `site-config.ts` that describes them.",
@@ -157,14 +157,14 @@ export const promptFor = (made: Made, agent?: AgentCommand) => {
   const { about, features, folder, github, left = [], name } = made;
 
   return joined("\n\n", [
-    `init's script just made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: ${about} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
+    `init's script made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: ${about} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
     left.length > 0 && failedPart(left),
     theirsPart(made),
     PROVE,
     github === undefined ? localPart(name) : cloudPart(agent),
     `## Finish
 
-Tell the user first that ${name} is still init's sample, a todo list, under its new name: nothing they asked for is built yet. Then ask what to build first, and suggest it from what the project is for. If they told you already, build that next. The todos show how a feature goes through the contract, the service, the database and the pages; take them out once something replaces them.
+Tell the user first that ${name} is still init's sample, a todo list, under its new name: nothing they asked for is built yet. Then ask what to build first, and suggest it from what the project is for. If they told you already, build that next. The todos show how a feature goes through the contract, the service, the database and the pages; take them out once something replaces them. After you replace a table, run \`pnpm db:reset\`: \`pnpm db:push\` stops to ask whether it was renamed.
 
 Give the user one list, with links, of everything that now exists${github === undefined ? "" : ": the folder, the repository, and what you set up in the cloud"}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
   ]);

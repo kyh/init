@@ -93,7 +93,7 @@ export const planText = (plan: ReturnType<typeof planOf>) =>
     `  Folder    ${plan.folder}, ${plan.files.length} files`,
     `  With      ${plan.features.join(", ") || "nothing extra"}`,
     `  Without   ${plan.leftOut.join(", ") || "nothing left out"}`,
-    `\n  Then, in that folder:`,
+    `\n  Then it runs these, in that folder:`,
     ...plan.steps.map(({ command, what }) => `  - ${what}: ${command}`),
     "",
   ].join("\n");

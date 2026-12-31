@@ -77,7 +77,7 @@ export const organizationRouter = {
         },
       }),
       context.db.query.invitation.findMany({
-        where: { organizationId: organization.id, status: { ne: "canceled" } },
+        where: { organizationId: organization.id, status: "pending" },
       }),
     ]);
 

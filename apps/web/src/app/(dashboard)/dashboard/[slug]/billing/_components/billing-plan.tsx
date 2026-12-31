@@ -140,7 +140,11 @@ export const BillingHistory = () => {
 
   // if: organizations
   if (!canManage) {
-    return null;
+    return (
+      <p className="text-muted-foreground text-sm">
+        Only organization owners and admins can see invoices.
+      </p>
+    );
   }
   // end: organizations
 

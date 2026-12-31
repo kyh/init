@@ -34,7 +34,10 @@ export const organizationContract = {
     .meta(
       openapi({
         description:
+          // if: billing
           "Permanently deletes the organization with its members, invitations and todos. `confirmName` must be its exact name. Owners only. A personal organization, and one with a live subscription, can't be deleted.",
+        // else: "Permanently deletes the organization with its members, invitations and todos. `confirmName` must be its exact name. Owners only. A personal organization can't be deleted.",
+        // end: billing
         summary: "Delete an organization",
         tags: ["Organization"],
       }),
