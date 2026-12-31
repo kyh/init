@@ -11,4 +11,23 @@ pnpm dlx @kyh/init add docs --project my-app
 
 The project stays on your machine. `--github you/my-app` also creates a repository and pushes to it. `--dry-run` says what would be made, and makes nothing. `--help` lists the rest. You need [pnpm](https://pnpm.io/installation) and git.
 
-It keeps a clone of init in `~/.cache/kyh-init`, brings it up to date, and passes your words to the script there. So init's features and flags change without a new release of this package. Release one, with `pnpm publish` in this folder, only when `src` changes.
+It keeps a clone of init in `~/.cache/kyh-init`, brings it up to date, and passes your words to the script there. So init's features and flags change without a new release of this package. Release one only when `src` changes.
+
+## Releasing
+
+A pushed tag publishes, from CI, over npm trusted publishing: no token, provenance attached. Never publish from a machine.
+
+1. Bump `version` in `package.json` in a PR, and merge it to `main`.
+2. Tag that commit `@kyh/init@<version>` and push the tag:
+
+   ```sh
+   git tag -a '@kyh/init@0.1.1' -m '@kyh/init@0.1.1' && git push origin '@kyh/init@0.1.1'
+   ```
+
+3. `.github/workflows/publish.yml` checks that the tag matches `package.json` on `main`, builds and publishes. A version already on npm is skipped, so a failed run can be re-run.
+
+The package trusts `kyh/init`'s `publish.yml`. A trust config that publishes nothing within two days expires, and a run then fails with `ENEEDAUTH`. Delete it on npmjs.com, re-create it (the package owner, with 2FA) and re-run the failed run:
+
+```sh
+npx -y npm@latest trust github @kyh/init --repo kyh/init --file publish.yml --env npm --allow-publish -y
+```

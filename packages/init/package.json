@@ -1,6 +1,6 @@
 {
   "name": "@kyh/init",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Make a project from kyh/init, with only the features you pick",
   "homepage": "https://github.com/kyh/init#readme",
   "license": "MIT",

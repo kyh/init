@@ -205,7 +205,12 @@ export const FEATURE_NAMES = Object.keys(FEATURES).filter(isFeature);
 /** Files of several features: a project gets them when `when` holds. `init` is init itself, never a project. */
 export const SHARED: readonly { readonly paths: readonly string[]; readonly when: string }[] = [
   {
-    paths: [".agents/skills/bootstrap", ".claude/skills/bootstrap", "packages/init"],
+    paths: [
+      ".agents/skills/bootstrap",
+      ".claude/skills/bootstrap",
+      ".github/workflows/publish.yml",
+      "packages/init",
+    ],
     when: "init",
   },
   {
