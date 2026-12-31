@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { FEATURE_NAMES, FEATURES, isFeature } from "./features.ts";
+import type { FeatureName } from "./features.ts";
+import { promptFor } from "./prompt.ts";
+import { render } from "./render.ts";
+
+const ABOUT = "Bakes bread";
+
+const promptWith = (features: readonly FeatureName[], github?: string) =>
+  promptFor({ about: ABOUT, features, folder: "/tmp/loaf", github, name: "loaf" });
+
+const FILE = /`(?<file>[\w./()-]+\/[\w./()-]+|[\w-]+(?:\.test)?\.(?:mdx|ts))`/gu;
+
+const alone = (name: FeatureName) => [name, ...(FEATURES[name].needs ?? []).filter(isFeature)];
+
+const PROJECTS = [[], FEATURE_NAMES, ...FEATURE_NAMES.map(alone)].map((features) => ({
+  features,
+  files: [...render({ about: ABOUT, features, github: undefined, name: "loaf" }).keys()],
+}));
+
+describe(promptFor.name, () => {
+  it("names only files that the project has", () => {
+    for (const { features, files } of PROJECTS) {
+      for (const { groups } of promptWith(features).matchAll(FILE)) {
+        const named = groups?.file ?? "";
+
+        assert.ok(
+          /^(?:@|OWNER\/|\.evidence\/)/u.test(named) ||
+            files.some((file) => `/${file}`.includes(`/${named}`)),
+          `${named}, with ${features.join(", ") || "nothing"}`,
+        );
+      }
+    }
+  });
+
+  it("leaves out the push and the cloud when there is no repository", () => {
+    assert.doesNotMatch(promptWith([]), /set up the cloud/iu);
+    assert.match(promptWith([], "kai/loaf"), /set up the cloud/iu);
+    assert.doesNotMatch(promptWith([], "kai/loaf"), /OWNER\/loaf/u);
+  });
+
+  it("starts with the commands that are left when one failed", () => {
+    const made = { about: ABOUT, features: [], folder: "/tmp/loaf", name: "loaf" };
+
+    assert.match(promptFor({ ...made, left: ["pnpm verify"] }), /what failed[^#]* pnpm verify/u);
+    assert.doesNotMatch(promptFor(made), /what failed/u);
+  });
+});

@@ -9,8 +9,8 @@ Each entry is a convention, where it lives, and the upstream page it follows. Re
 
 ## The repo's tooling and the developer's
 
-- The repo commits only what every contributor needs: the `practices-*` skills, <!-- if: init -->the `bootstrap` skill, <!-- end: init -->its own scripts and agent settings. Workflow skills and the browser agent are each developer's choice, installed at user level. `.agents/skills/`, linked from `.claude/skills/` · [skills CLI](https://github.com/vercel-labs/skills)
-- A new project starts from the `bootstrap` skill. What a project can have is in its `scripts/features.ts`, and marked in the code: CI makes projects without each feature and runs their checks. `.agents/skills/bootstrap/` · [Skills: supporting files](https://code.claude.com/docs/en/skills#add-supporting-files) <!-- if: init -->
+- The repo commits only what every contributor needs: the `practices-*` skills, its own scripts and agent settings. Workflow skills and the browser agent are each developer's choice, installed at user level. `.agents/skills/`, linked from `.claude/skills/` · [skills CLI](https://github.com/vercel-labs/skills)
+- A new project starts from `pnpm dlx @kyh/init`, which also carries what an agent is told: there is no skill for it. What a project can have is in `generator/features.ts`, and marked in the code: CI makes projects without each feature and runs their checks. `packages/init/` <!-- if: init -->
 - Recommended, at user level: Matt Pocock's engineering skills, for planning, TDD, debugging and review. [mattpocock/skills](https://github.com/mattpocock/skills)
 - Recommended, at user level: a browser agent for exploring the running app by hand. agent-browser by default; any works. [agent-browser](https://github.com/vercel-labs/agent-browser)
 

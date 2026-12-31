@@ -1,6 +1,6 @@
 {
   "name": "@kyh/init",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Make a project from kyh/init, with only the features you pick",
   "homepage": "https://github.com/kyh/init#readme",
   "license": "MIT",
@@ -24,14 +24,18 @@
     "build": "vite build",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "prepack": "vite build",
+    "test": "node --test \"generator/*.test.ts\"",
     "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
+    "citty": "catalog:",
     "consola": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "ultracite": "catalog:",
+    "vite": "catalog:",
+    "zod": "catalog:"
   },
   "engines": {
     "node": ">=22"

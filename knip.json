@@ -2,12 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "includeEntryExports": true,
   "treatConfigHintsAsErrors": true,
-  "ignoreFiles": [".agents/skills/bootstrap/without/**"],
+  "ignoreFiles": [".agents/skills/bootstrap/**", "packages/init/without/**"],
   "ignoreBinaries": ["ffmpeg"],
   "workspaces": {
-    ".": {
-      "entry": [".agents/skills/bootstrap/scripts/bootstrap.ts"]
-    },
     "apps/extension": {
       "entry": ["src/entrypoints/*.ts", "src/entrypoints/*/main.tsx"],
       "ignoreDependencies": ["tailwindcss"],
@@ -18,6 +15,9 @@
     },
     "apps/web": {
       "ignoreDependencies": ["tailwindcss"]
+    },
+    "packages/init": {
+      "entry": ["generator/cli.ts", "generator/teardown.ts"]
     },
     "packages/ui": {
       "includeEntryExports": false

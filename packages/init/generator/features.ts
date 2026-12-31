@@ -194,7 +194,7 @@ export type FeatureName = keyof typeof DEFINED;
 /**
  * What a project made from init can have. A feature's code is in the paths it owns here, and in
  * lines marked `if: <name>` everywhere else. Its variants for a project without it are in
- * `without/<name>/`. `references/features.md` has the rules.
+ * `without/<name>/`. `packages/init/AGENTS.md` has the rules.
  */
 export const FEATURES: Readonly<Record<FeatureName, Feature>> = DEFINED;
 
@@ -205,12 +205,7 @@ export const FEATURE_NAMES = Object.keys(FEATURES).filter(isFeature);
 /** Files of several features: a project gets them when `when` holds. `init` is init itself, never a project. */
 export const SHARED: readonly { readonly paths: readonly string[]; readonly when: string }[] = [
   {
-    paths: [
-      ".agents/skills/bootstrap",
-      ".claude/skills/bootstrap",
-      ".github/workflows/publish.yml",
-      "packages/init",
-    ],
+    paths: [".agents/skills/bootstrap", ".github/workflows/publish.yml", "packages/init"],
     when: "init",
   },
   {
@@ -247,8 +242,6 @@ export const SHARED: readonly { readonly paths: readonly string[]; readonly when
 interface JsonRule {
   readonly at: readonly string[];
   readonly file: string;
-  /** What a project has there instead. */
-  readonly otherwise?: string;
   readonly when: string;
 }
 
@@ -262,16 +255,8 @@ const PAGES = "docs or legal or marketing";
 
 /** JSON can't carry marks, so its keys and list items are here: each stays when `when` holds. */
 export const JSON_RULES: readonly JsonRule[] = [
-  { at: ["scripts", "test"], file: "package.json", otherwise: "turbo run test", when: "init" },
-  ...rules(
-    "package.json",
-    "init",
-    ["scripts", "teardown"],
-    ["devDependencies", "citty"],
-    ["devDependencies", "consola"],
-  ),
-  ...rules("tsconfig.json", "init", ["include", ".agents/skills/bootstrap/scripts/**/*.ts"]),
-  ...rules("knip.json", "init", ["workspaces", "."], ["ignoreFiles"]),
+  ...rules("package.json", "init", ["scripts", "teardown"]),
+  ...rules("knip.json", "init", ["workspaces", "packages/init"], ["ignoreFiles"]),
   ...rules(".claude/settings.json", "init", ["permissions", "ask"]),
   ...rules("package.json", "cli", ["scripts", "cli"]),
   ...rules(CONTRACT, "cli", ["exports", "./command/command-sign-in"]),

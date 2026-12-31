@@ -10,7 +10,7 @@ const REPOSITORY = "https://github.com/kyh/init";
 
 const CLONE = path.join(homedir(), ".cache/kyh-init");
 
-const SCRIPT = ".agents/skills/bootstrap/scripts/bootstrap.ts";
+const SCRIPT = "packages/init/generator/cli.ts";
 
 const say = createConsola({ stderr: process.stderr, stdout: process.stderr });
 
@@ -47,6 +47,7 @@ const getInit = () => {
     "--frozen-lockfile",
     "--ignore-scripts",
     "--filter=init",
+    "--filter=@kyh/init",
     "--config.confirm-modules-purge=false",
   );
 };

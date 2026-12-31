@@ -21,7 +21,7 @@ import { docsHomeOf, readmeOf, renamed } from "./rename.ts";
 import type { Identity } from "./rename.ts";
 import { ask, ROOT } from "./shell.ts";
 
-const WITHOUT = ".agents/skills/bootstrap/without";
+const WITHOUT = "packages/init/without";
 
 const NOT_RENAMED = new Set(["LICENSE", "pnpm-lock.yaml"]);
 
@@ -50,7 +50,6 @@ const withoutKey = (
   json: z.JSONType,
   [key = "", ...rest]: readonly string[],
   file: string,
-  otherwise?: string,
 ): z.JSONType => {
   if (Array.isArray(json)) {
     if (!json.includes(key)) {
@@ -68,18 +67,10 @@ const withoutKey = (
   }
 
   if (rest.length > 0) {
-    return { ...object, [key]: withoutKey(value, rest, file, otherwise) };
+    return { ...object, [key]: withoutKey(value, rest, file) };
   }
 
-  return Object.fromEntries(
-    Object.entries(object).flatMap(([name, kept]) => {
-      if (name !== key) {
-        return [[name, kept]];
-      }
-
-      return otherwise === undefined ? [] : [[name, otherwise]];
-    }),
-  );
+  return Object.fromEntries(Object.entries(object).filter(([name]) => name !== key));
 };
 
 const applyJsonRules = (file: string, text: string, isOn: IsOn) => {
@@ -91,8 +82,8 @@ const applyJsonRules = (file: string, text: string, isOn: IsOn) => {
 
   let json: z.JSONType = jsonSchema.parse(JSON.parse(text));
 
-  for (const { at, otherwise } of cuts) {
-    json = withoutKey(json, at, file, otherwise);
+  for (const { at } of cuts) {
+    json = withoutKey(json, at, file);
   }
 
   return `${JSON.stringify(json, null, 2)}\n`;

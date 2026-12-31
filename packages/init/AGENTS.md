@@ -1,6 +1,14 @@
-# Keep a feature optional
+# packages/init
 
-init is one app that runs with everything on. `pnpm dlx @kyh/init <name>` copies it from `main`, leaves out what a project didn't ask for, and renames the rest. So the code you edit here is the code projects get, and nothing is a template. `scripts/features.ts` lists the features: what each adds, when to suggest it, and which files are its own.
+`@kyh/init`, the command that makes projects from init. Root `AGENTS.md` holds everything shared; this file is what only matters here, and how to keep a feature of init optional.
+
+- `src/main.ts` is all that is published. It keeps a clone of init's `main` and runs `generator/cli.ts` there, so a change to anything else reaches people once it is on `main`.
+- `generator/` asks or reads the answers, writes the project, and hands it to a coding agent. `prompt.ts` has every word an agent gets: what to ask first, which `--help` prints, and what is left once the project is made. The CLI opens Claude Code or Codex with that, or prints it when it was run with words or by an agent. Keep it true for a project without each feature.
+- `without/` has the files that replace another when a feature is off.
+
+## How a project is made
+
+init is one app that runs with everything on. `pnpm dlx @kyh/init <name>` copies it from `main`, leaves out what a project didn't ask for, and renames the rest. So the code you edit here is the code projects get, and nothing is a template. `generator/features.ts` lists the features: what each adds, when to suggest it, and which files are its own.
 
 ## Where a feature's code goes
 
@@ -32,18 +40,20 @@ const owner = organization;
 - Every kind of file uses its own comments: `# if: x` in YAML and `.env.example`, `/* if: x */` in CSS, `<!-- if: x -->` in Markdown, `{/* if: x */}` in MDX. Markdown can mark part of a line too: `Web<!-- if: mobile --> and mobile<!-- end: mobile -->`.
 - Between JSX tags, wrap the comment in braces on lines of their own: `{`, `// if: x`, `}`.
 - Don't put a mark inside a TSDoc block or a template literal. Reword the text so that it is true either way, or move that line to a list.
-- `if: init` is for what no project gets, such as this skill.
+- `if: init` is for what no project gets, such as this package.
 
 `organizations` is the one that reaches into the data. The `scope.ts` files, in `packages/contract/src` and `packages/service/src`, are where a request learns whose rows it works on: an organization's, or a person's own. Code for a feature reads `context.scope.id` and `useScope()`, writes `ownerId`, and never asks which it is.
 
 ## Add a feature
 
 1. Build it in init, following the list above, and mark as you go.
-2. Add it to `DEFINED` in `scripts/features.ts`. `words` is a pattern for lines about it, and a project without it may have none.
+2. Add it to `DEFINED` in `generator/features.ts`. If an agent has something to do about it in a new project, say so in `generator/prompt.ts`. `words` is a pattern for lines about it, and a project without it may have none.
 3. Add it to the list of projects in `.github/workflows/ci.yml`, and to the table in `README.md`.
 4. Run `pnpm test`. It makes every project with one feature only, and with one left out, in memory. It fails on a mark that doesn't pair up, a path or JSON key that is gone, and a line about a feature that isn't there.
-5. Make the two that matter and let them check themselves. Commit, then `pnpm exec node .agents/skills/bootstrap/scripts/bootstrap.ts trial --with <feature> …` does what `@kyh/init` does with the code of this checkout. Run it again with `--with all,-<feature>`. Types, lint, unused code and tests all run there. Look at the pages with `pnpm e2e` when the feature has any. Then `pnpm teardown ../trial`.
+5. Make the two that matter and let them check themselves. Commit, then `pnpm exec node packages/init/generator/cli.ts trial --with <feature> …` does what `@kyh/init` does with the code of this checkout. Run it again with `--with all,-<feature>`. Types, lint, unused code and tests all run there. Look at the pages with `pnpm e2e` when the feature has any. Then `pnpm teardown ../trial`.
 
 ## What stays the same
 
-`@kyh/init` runs `scripts/bootstrap.ts` by its path, so that can't move. `add` checks out the init that a project came from and runs `bootstrap.ts render` there, with the answers from the project's first commit. So the flags of `render`, the `Init-Commit:` and `Init-Answers:` lines, and the answers' shape have to keep working in every later version.
+`@kyh/init` and `add` run `generator/cli.ts` by its path, so that can't move. `add` checks out the init that a project came from and runs `render` there, with the answers from the project's first commit. So the flags of `render`, the `Init-Commit:` and `Init-Answers:` lines, and the answers' shape have to keep working in every later version.
+
+It moved once: `.agents/skills/bootstrap/scripts/bootstrap.ts` passes `@kyh/init` 0.1.1 and older on to the new path. Delete it once nobody runs those, along with its entries in `features.ts`, `knip.json` and `oxlint.config.ts`.

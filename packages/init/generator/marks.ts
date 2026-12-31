@@ -96,7 +96,7 @@ const collector = () => {
 
 /**
  * `text` as a project gets it: without the lines marked for a feature it doesn't have, and without
- * the marks. `references/features.md` says how to write them. Throws when they don't pair up or
+ * the marks. `packages/init/AGENTS.md` says how to write them. Throws when they don't pair up or
  * name no feature.
  */
 export const applyMarks = (file: string, text: string, isOn: IsOn) => {
