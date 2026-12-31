@@ -37,9 +37,12 @@ const githubProblem = (repo: string) => {
     : `--github: https://github.com/${repo} already exists. Name another, or say --github none`;
 };
 
+// WARNING: pnpm 11 adds itself to the lockfile of a repository that pins pnpm 12, on any command.
+const LOCKFILE_ASIDE = ":!pnpm-lock.yaml";
+
 /** What about this machine would stop the project, before anything is made. */
 export const problemsHere = ({ github }: Answers, folder: string) => {
-  const isDirty = output("git", ["status", "--porcelain"]) !== "";
+  const isDirty = output("git", ["status", "--porcelain", "--", ".", LOCKFILE_ASIDE]) !== "";
 
   return [
     existsSync(folder) ? `<name>: ${folder} already exists` : undefined,
