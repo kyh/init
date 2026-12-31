@@ -66,13 +66,12 @@ const hasUnpushedWork = (folder: string) =>
 const findTrial = (target: string) => {
   const asked = path.resolve(ROOT, target);
   const folder = existsSync(asked) ? realpathSync(asked) : asked;
-  const record = folder === ROOT || !existsSync(folder) ? undefined : recordOf(folder);
 
-  if (record === undefined) {
-    throw new Error(`${folder} isn't a project that @kyh/init made`);
+  if (folder === ROOT) {
+    throw new Error(`${folder} is init itself`);
   }
 
-  return trialIn(folder, record);
+  return trialIn(folder, recordOf(folder));
 };
 
 const isConfirmed = async (name: string, confirm: string | undefined) => {

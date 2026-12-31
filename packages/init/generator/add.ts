@@ -6,19 +6,34 @@ import { consola } from "consola";
 
 import { recordIn, recordLines } from "./answers.ts";
 import type { ProjectRecord } from "./answers.ts";
-import { ask, output, run } from "./shell.ts";
+import type { FeatureName } from "./features.ts";
+import { afterAdding } from "./prompt.ts";
+import { ask, CLI, output, run } from "./shell.ts";
 
 const INIT_URL = "https://github.com/kyh/init";
 
 const LOCKFILE = "pnpm-lock.yaml";
 
-const SCRIPT = ".agents/skills/bootstrap/scripts/bootstrap.ts";
+// WARNING: projects made before January 2027 came from an init that has `render` here.
+const OLD_CLI = ".agents/skills/bootstrap/scripts/bootstrap.ts";
 
-/** What the project in `folder` was last made of, from its history. */
-export const recordOf = (folder: string) =>
+const recordFrom = (folder: string) =>
   recordIn(
     output("git", ["log", "-1", "--grep=^Init-Commit: ", "--format=%B"], { cwd: folder }) ?? "",
   );
+
+/** What the project in `folder` was last made of, from its history. Throws when it doesn't say. */
+export const recordOf = (folder: string) => {
+  const record = existsSync(folder) ? recordFrom(folder) : undefined;
+
+  if (record === undefined) {
+    throw new Error(
+      `${folder} has no commit that says what init made it of. A shallow clone hides it: git fetch --unshallow`,
+    );
+  }
+
+  return record;
+};
 
 const checkOut = (commit: string, folder: string) => {
   if (output("git", ["cat-file", "-e", `${commit}^{commit}`]) === undefined) {
@@ -26,9 +41,11 @@ const checkOut = (commit: string, folder: string) => {
   }
 
   ask("git", ["worktree", "add", "--quiet", "--detach", folder, commit]);
-  ask("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts", "--filter=init"], {
-    cwd: folder,
-  });
+  ask(
+    "pnpm",
+    ["install", "--frozen-lockfile", "--ignore-scripts", "--filter=init", "--filter=@kyh/init"],
+    { cwd: folder },
+  );
 };
 
 const commitIn = (folder: string, project: string, message: string) => {
@@ -56,7 +73,9 @@ const fetchChange = (
   const renderTo = (folder: string, request: ProjectRecord["answers"]) => {
     const flags = ["--answers", JSON.stringify(request), "--out", folder];
 
-    ask(process.execPath, [path.join(init, SCRIPT), "render", ...flags], { cwd: init });
+    const script = [CLI, OLD_CLI].find((file) => existsSync(path.join(init, file))) ?? CLI;
+
+    ask(process.execPath, [path.join(init, script), "render", ...flags], { cwd: init });
   };
 
   try {
@@ -78,23 +97,14 @@ const fetchChange = (
   }
 };
 
-const AFTER = "pnpm db:push && pnpm verify";
-
 /**
  * Adds `names` to the project in `folder` as one commit. Returns whether it applied cleanly.
  * The init that the project came from renders it without them and with them, and the difference is
  * merged: so nothing else that changed in init since comes along, and the project's own changes stay.
- * This calls `bootstrap render` in that older init: its flags and the recorded answers can't change.
+ * This calls `render` in that older init: its flags and the recorded answers can't change.
  */
-export const addFeatures = (folder: string, names: readonly string[]) => {
-  const record = existsSync(folder) ? recordOf(folder) : undefined;
-
-  if (record === undefined) {
-    throw new Error(
-      `${folder} has no commit that says what init made it of. A shallow clone hides it: git fetch --unshallow`,
-    );
-  }
-
+export const addFeatures = (folder: string, names: readonly FeatureName[]) => {
+  const record = recordOf(folder);
   const added = names.filter((name) => !record.answers.features.includes(name));
 
   if (added.length === 0) {
@@ -114,7 +124,7 @@ export const addFeatures = (folder: string, names: readonly string[]) => {
         output("git", ["diff", "--name-only", "--diff-filter=U"], { cwd: folder }) ?? "",
         "\nSettle each one, keeping both sides' intent. Then, in that folder:",
         `  pnpm install --no-frozen-lockfile && git add --all && git cherry-pick --continue --no-edit`,
-        `  ${AFTER}`,
+        afterAdding(added),
         "\nOr go back to how it was: git cherry-pick --abort",
       ].join("\n"),
     );
@@ -125,7 +135,9 @@ export const addFeatures = (folder: string, names: readonly string[]) => {
   run("pnpm", ["install", "--no-frozen-lockfile"], { cwd: folder });
   ask("git", ["add", LOCKFILE], { cwd: folder });
   ask("git", ["commit", "--quiet", "--amend", "--no-edit"], { cwd: folder });
-  consola.success(`Added ${added.join(", ")} as one commit. Next, in ${folder}:\n  ${AFTER}`);
+  consola.success(
+    `Added ${added.join(", ")} as one commit. Next, in ${folder}:\n${afterAdding(added)}`,
+  );
 
   return true;
 };

@@ -2,7 +2,10 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 /** The clone of init that this script is in. */
-export const ROOT = path.resolve(import.meta.dirname, "../../../..");
+export const ROOT = path.resolve(import.meta.dirname, "../../..");
+
+/** This tool's entry, from the root of a clone. `@kyh/init` and `add` run it by this path. */
+export const CLI = "packages/init/generator/cli.ts";
 
 interface Where {
   readonly cwd?: string;

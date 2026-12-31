@@ -44,7 +44,7 @@ pnpm dlx @kyh/init my-app --about "Tracks sourdough starters" --with billing,mar
 
 `--dry-run` shows what that would make, and makes nothing. `--help` lists every flag.
 
-**Coding agents:** follow [`.agents/skills/bootstrap/SKILL.md`](https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md). `pnpm dlx @kyh/init features --json` lists the features.
+**Coding agents:** run `pnpm dlx @kyh/init --help` first. It says what to ask the user, and the command prints what is left to do once the project is made.
 
 ### Then run it
 
@@ -123,7 +123,7 @@ pnpm dev:web                          # http://localhost:3000
 
 Sign in as `dev@init.local` with the code that `pnpm sign-in-code` prints. [`AGENTS.md`](./AGENTS.md) has the rest: the commands, how the code is laid out, and how to check a change.
 
-[`references/features.md`](./.agents/skills/bootstrap/references/features.md) says how to keep a feature optional, and how to make a trial project from your changes. `pnpm teardown ../my-app` deletes a trial: it lists the GitHub repository, local databases and folder, and deletes them once you type the name.
+[`packages/init/AGENTS.md`](./packages/init/AGENTS.md) says how to keep a feature optional, and how to make a trial project from your changes. `pnpm teardown ../my-app` deletes a trial: it lists the GitHub repository, local databases and folder, and deletes them once you type the name.
 
 ## Links
 

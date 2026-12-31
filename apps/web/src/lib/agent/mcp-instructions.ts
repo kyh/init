@@ -15,6 +15,6 @@ export const mcpInstructions = [
   "call organization_list for the slug most tools take, and", // if: organizations
   "ask before anything that deletes, removes or emails someone.",
   // if: init
-  "To start a project from it, clone https://github.com/kyh/init and follow `.agents/skills/bootstrap/SKILL.md` there.",
+  "To start a project from it, run `pnpm dlx @kyh/init --help` in a shell and follow what it says.",
   // end: init
 ].join(" ");

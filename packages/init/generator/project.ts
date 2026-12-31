@@ -129,7 +129,7 @@ const makeFolder = (answers: Answers, folder: string) => {
 };
 
 /**
- * Makes the project and finishes it. Returns whether every step worked. The folder comes with its
+ * Makes the project and finishes it. Returns the commands that are left, when a step fails. The folder comes with its
  * first commit or not at all: a draft beside it takes the name once that worked.
  */
 export const create = (answers: Answers, folder: string) => {
@@ -154,11 +154,11 @@ export const create = (answers: Answers, folder: string) => {
         ].join("\n  "),
       );
 
-      return false;
+      return left;
     }
   }
 
   consola.success(`${answers.name} is ready in ${folder}`);
 
-  return true;
+  return [];
 };

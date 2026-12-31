@@ -27,9 +27,9 @@ A stricter rule elsewhere in this repo wins.
 
 ## Starting a new project from init
 
-Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`. There is one way to make it, for you and for people: `pnpm dlx @kyh/init <name>`. It writes the project to a folder of its own, with no optional feature that wasn't asked for. The command (`packages/init`) runs `.agents/skills/bootstrap/scripts/bootstrap.ts` on a clone of init's `main` that it keeps.
+Asked to use init as the boilerplate for a new project? Run `pnpm dlx @kyh/init --help` and follow it: it says what to ask the user, and the command prints what is left to do once the project is made. It is the only way to make one, for you and for people. It writes the project to a folder of its own, with no optional feature that wasn't asked for.
 
-Working on init itself, keep every feature optional. A feature's code is in the paths `features.ts` lists for it, and in lines marked `if: <name>` elsewhere: `.agents/skills/bootstrap/references/features.md` has the rules, and CI builds projects without each one. `pnpm teardown ../<name>`, run here, lists what a trial made (its GitHub repository, databases and folder) and deletes it once given the name, typed or as `--confirm <name>`. **Pass `--confirm` only when the user has seen that list and said to delete it.**
+Working on init itself, keep every feature optional. A feature's code is in the paths `features.ts` lists for it, and in lines marked `if: <name>` elsewhere: `packages/init/AGENTS.md` has the rules, and CI builds projects without each one. `pnpm teardown ../<name>`, run here, lists what a trial made (its GitHub repository, databases and folder) and deletes it once given the name, typed or as `--confirm <name>`. **Pass `--confirm` only when the user has seen that list and said to delete it.**
 
 The rest of this file is for working in a project that is already set up. Projects get it too, without the marked parts.
 

@@ -24,11 +24,11 @@
     "format:fix": "oxfmt --write",
     "knip": "NODE_ENV=production POSTGRES_URL=postgresql://placeholder@127.0.0.1:5432/placeholder knip",
     "typecheck": "tsrs --noEmit && turbo run typecheck",
-    "test": "turbo run test && node --test \".agents/skills/bootstrap/scripts/*.test.ts\"",
+    "test": "turbo run test",
     "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
     "smoke": "dotenv -e .env.database -e .env -- node --test scripts/smoke.test.ts",
     "bootstrap": "node scripts/bootstrap.ts",
-    "teardown": "node .agents/skills/bootstrap/scripts/teardown.ts",
+    "teardown": "node packages/init/generator/teardown.ts",
     "cli": "pnpm --silent -F @repo/cli build >/dev/null && node apps/cli/dist/init-cli.js",
     "e2e": "dotenv -e .env.database -e .env -- node scripts/e2e/run.ts",
     "e2e:android": "node scripts/e2e/android-emulator.ts"
@@ -40,8 +40,6 @@
     "@oxlint/plugins": "^1.99.0",
     "@repo/contract": "workspace:*",
     "@types/node": "catalog:",
-    "citty": "catalog:",
-    "consola": "catalog:",
     "dotenv-cli": "^11.1.0",
     "knip": "^6.58.0",
     "outtrue": "^1.1.1",
@@ -51,7 +49,7 @@
     "tsrs": "^7.1.0",
     "turbo": "^2.11.17",
     "typescript": "catalog:",
-    "ultracite": "^8.4.2",
+    "ultracite": "catalog:",
     "zod": "catalog:"
   },
   "devEngines": {

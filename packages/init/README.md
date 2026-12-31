@@ -13,6 +13,8 @@ The project stays on your machine. `--github you/my-app` also creates a reposito
 
 It keeps a clone of init in `~/.cache/kyh-init`, brings it up to date, and passes your words to the script there. So init's features and flags change without a new release of this package. Release one only when `src` changes.
 
+When it's made, it opens Claude Code or Codex with what is left to do: the copy, the icons, and proving that the app runs. An agent that runs it gets the same text printed, and `next --project my-app` prints it again.
+
 ## Releasing
 
 A pushed tag publishes, from CI, over npm trusted publishing: no token, provenance attached. Never publish from a machine.
