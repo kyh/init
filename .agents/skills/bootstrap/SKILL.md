@@ -1,11 +1,11 @@
 ---
 name: bootstrap
-description: Makes a new project from init with only the features it needs, up to its GitHub repo and cloud setup, or adds a feature to one made before. Use when starting a new project from init, when `pnpm bootstrap` opens you, or when changing which features init offers.
+description: Makes a new project from init with only the features it needs, up to its GitHub repo and cloud setup, or adds a feature to one made before. Use when starting a new project from init, when `@kyh/init` opens you, or when changing which features init offers.
 ---
 
 # Make a project from init
 
-A script does what is the same every time, and you do what takes judgment. `pnpm bootstrap create` writes a new folder, the **project**, with the features the user picked and their name on it. It commits that, installs, sets up the database, runs `pnpm verify` and creates the GitHub repository. You then make it theirs: copy, whatever failed, and the cloud. The project keeps nothing of init but its code. Finish each step before the next. Commands and flags live in `pnpm bootstrap --help` and `pnpm bootstrap create --help`, `package.json`, `AGENTS.md` and the linked docs: read them there.
+A script does what is the same every time, and you do what takes judgment. `pnpm dlx @kyh/init <name>` writes a new folder, the **project**, with the user's name on it and no optional feature but the ones they asked for. It commits that, installs, sets up the database, runs `pnpm verify` and creates the GitHub repository. You then make it theirs: copy, whatever failed, and the cloud. The project keeps nothing of init but its code. Finish each step before the next. Commands and flags live in `pnpm dlx @kyh/init --help`, `package.json`, `AGENTS.md` and the linked docs: read them there.
 
 - **Adding a feature to a project made before?** Go to [Add a feature later](#add-a-feature-later).
 - **Changing init itself?** [references/features.md](references/features.md) says how to keep a feature optional.
@@ -13,12 +13,14 @@ A script does what is the same every time, and you do what takes judgment. `pnpm
 
 Your own sandbox may protect `.git`, or block the network, as Codex's does by default. The script writes outside of this folder and installs packages, so ask the user to approve running it outside the sandbox.
 
+This command is the only way to make a project: don't clone init, or copy files out of it.
+
 ## 1. Ask once
 
-Run this in a clone of `https://github.com/kyh/init`, not in an unpacked archive: a project records the commit it came from. Install, then list what a project can have:
+In the folder that the project should go in, list what it can have:
 
 ```sh
-pnpm install && pnpm bootstrap features --json
+pnpm dlx @kyh/init features --json
 ```
 
 Without any of them, a project is sign-in by email code, an API with its OpenAPI document, a dashboard with example todos, an account page and a database.
@@ -26,7 +28,7 @@ Without any of them, a project is sign-in by email code, an API with its OpenAPI
 Ask everything in one go, with your question tool if you have one, and skip what they have already told you:
 
 - **Name**, and one sentence on what it does and for whom.
-- **Features.** Say what each adds, in the words of the list, and what you suggest for this product and why. Leave out by default: `add` can bring one in later. The exception is `organizations`, which decides who owns every row, so settle it now. If everyone should see the same rows, as in an internal tool, leave it out: step 3 says what to change.
+- **Features.** Say what each adds, in the words of the list, and what you suggest for this product and why. The default is none: name one in `--with` only when they asked for it or said yes to it, because `add` can bring it in later. The exception is `organizations`, which decides who owns every row, so settle it now. If everyone should see the same rows, as in an internal tool, leave it out: step 3 says what to change.
 - **GitHub**: which account or organization, and private (suggest this) or public.
 
 _Done when_ you have an answer, or a default you told them about, for each one.
@@ -36,10 +38,12 @@ _Done when_ you have an answer, or a default you told them about, for each one.
 Check the answers first. This makes nothing, and names everything that is wrong or missing at once:
 
 ```sh
-pnpm bootstrap plan <name> --about "<sentence>" --with <features> --github <owner/name>
+pnpm dlx @kyh/init <name> --about "<sentence>" --github <owner/name> --dry-run
 ```
 
-Show the user what it prints: that is what will exist. Then run the same line with `create` in place of `plan`. It can take ten minutes when it has to download Postgres, longer than some tools let a command run: run it in the background if yours has a limit. Init's clone is left alone and the project goes beside it, in `../<name>`. **Work in that folder from here on.**
+Add `--with <features>`, with commas between them, when they want any.
+
+Show the user what it prints: that is what will exist. Then run the same line without `--dry-run`. It can take ten minutes when it has to download Postgres, longer than some tools let a command run: run it in the background if yours has a limit. **Work in the folder it made from here on.** It keeps a clone of init in `~/.cache/kyh-init`, which has the files that this skill links to: leave it alone.
 
 - **"Nothing was made"**: it left nothing behind. Fix what it says and run it again.
 - **A later step failed**: the project is there and complete, and the script prints the commands that are left. Fix the cause in the project, commit, and run them.
@@ -100,10 +104,10 @@ Give the user one list, with links, of everything that now exists: the folder, t
 
 ## Add a feature later
 
-From a clone of init, on a branch of the project with nothing uncommitted:
+On a branch of the project with nothing uncommitted:
 
 ```sh
-pnpm bootstrap add billing --project ../my-app
+pnpm dlx @kyh/init add billing --project .
 ```
 
 It looks up which init the project came from, in the message of its first commit, makes the project from that init with and without the feature, and applies the difference as one commit. So the project's own changes stay, and nothing else that changed in init since comes along. When both touched the same lines, it lists the files, which hold git's usual conflict markers, and the commands to run once you have settled them: keep what the project does, and fit the feature in.

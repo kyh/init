@@ -9,6 +9,7 @@ import { strays } from "./command-line.ts";
 const TAKES = {
   name: { required: false, type: "positional" },
   about: { type: "string" },
+  "dry-run": { type: "boolean" },
   json: { type: "boolean" },
 } satisfies ArgsDef;
 
@@ -17,7 +18,7 @@ const straysIn = (...typed: string[]) =>
 
 describe(strays.name, () => {
   it("lets through what the command takes", () => {
-    assert.deepEqual(straysIn("acme", "--about", "Bakes bread - daily", "--json"), []);
+    assert.deepEqual(straysIn("acme", "--about", "Bakes bread - daily", "--json", "--dry-run"), []);
     assert.deepEqual(straysIn("--about=x"), []);
     assert.deepEqual(straysIn(), []);
   });

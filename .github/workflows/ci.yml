@@ -162,7 +162,7 @@ jobs:
         run: cat /tmp/web.log || true
 
   # if: init
-  # Makes projects the way `pnpm bootstrap` does, each with other features, and runs their own
+  # Makes projects the way `@kyh/init` does, each with other features, and runs their own
   # `pnpm verify`. A pull request gets the ones that differ most; main also gets every feature alone
   # and every feature missing.
   bootstrap:
@@ -191,5 +191,5 @@ jobs:
         run: |
           git config --global user.name ci
           git config --global user.email ci@example.com
-          pnpm bootstrap create acme --about "A project made in CI" --with "$FEATURES" --github none
+          pnpm exec node .agents/skills/bootstrap/scripts/bootstrap.ts acme --about "A project made in CI" --with "$FEATURES" --github none
   # end: init

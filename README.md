@@ -9,68 +9,116 @@ One TypeScript codebase that ships to web, mobile, browser extension, and deskto
 3. **Agent rules and surfaces built in** — `AGENTS.md` conventions, `llms.txt`, markdown content negotiation on every docs page, an API catalog, and an `@claude` GitHub action
 4. **Rules as checks, not prose** — repo-specific lint rules, property tests and `pnpm e2e` (end-to-end tests of each feature in a real browser, which save screenshots as evidence) catch what an agent would otherwise have to remember
 
-## Getting Started
+## Start a project
 
-**Prerequisites**: [pnpm](https://pnpm.io/installation) at the version `packageManager` names in `package.json` (pnpm installs the Node that `devEngines.runtime` names), and a platform the Supabase CLI's [native runtime](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) supports, for the local database
+You need:
 
-### Start a project with Claude or Codex
+- Node 22 or later, [pnpm](https://pnpm.io/installation) and git
+- macOS 14 or later on Apple silicon, or Linux, to run the [local database](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) without Docker
+- [`gh`](https://cli.github.com), signed in, if you want the GitHub repository made for you
+
+### With Claude or Codex
 
 Tell your agent:
 
 > Use https://github.com/kyh/init as the boilerplate for a new project.
 
-It asks what you're building and which features you want, then writes a project with only those. Pick from:
+It asks what you're building, runs the command below for you, and then does the rest: it rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
 
-- **Organizations** with roles and invitations. Without them, each person has their own data
-- **Billing** (Stripe), a **marketing site** with a waitlist, a **docs site**, **legal pages**
-- An **MCP server**, so that Claude, ChatGPT and other AI apps can use your product
-- A **mobile app**, a **desktop app**, a **browser extension**, a **command** for the shell
+### From a terminal
 
-Pick none, and you get sign-in, an API, a dashboard and a database, in under half the code. Your name is on it, the database is set up, the checks have passed and the GitHub repository exists. Your agent then rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
-
-What you end up with is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it. Want billing after all? `pnpm bootstrap add billing --project ../my-app` adds it to the code you have by then, as one commit.
-
-Or start from a terminal. The script asks the same questions, then opens [Claude Code](https://code.claude.com/docs/en/setup) for the rest, or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have Claude Code:
+In the folder where the project should go:
 
 ```sh
-git clone https://github.com/kyh/init && cd init
-pnpm install && pnpm bootstrap
+pnpm dlx @kyh/init
 ```
 
-**Coding agents:** clone this repo, then read `.agents/skills/bootstrap/SKILL.md` in it and follow it. `pnpm bootstrap features --json` lists the choices, `plan` checks your answers without making anything, and `create` takes them all as flags.
+It asks for a name, what the product does, which features to add and where to put it on GitHub. Then it makes the project, sets up the database, runs every check, creates the repository, and opens [Claude Code](https://code.claude.com/docs/en/setup), or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have it.
 
-### Run init as it is
+To skip the questions, give the answers as flags:
 
 ```sh
-pnpm install && pnpm bootstrap --yes
+pnpm dlx @kyh/init my-app --about "Tracks sourdough starters" --with billing,marketing --github none
 ```
 
-That keeps every feature, writes your `.env`, starts local Postgres, pushes the schema, and seeds a dev user, with no questions. See [`AGENTS.md`](./AGENTS.md) for the full agent-driven workflow.
+`--dry-run` shows what that would make, and makes nothing. `--help` lists every flag.
+
+**Coding agents:** follow [`.agents/skills/bootstrap/SKILL.md`](https://github.com/kyh/init/blob/main/.agents/skills/bootstrap/SKILL.md). `pnpm dlx @kyh/init features --json` lists the features.
+
+### Then run it
+
+```sh
+cd my-app
+pnpm dev:web       # http://localhost:3000
+pnpm sign-in-code  # in a second terminal: the code to sign in as dev@my-app.local
+```
+
+The project is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it.
+
+## Features
+
+Every project has sign-in by email code, an API with its OpenAPI document, a dashboard with example todos, an account page and a Postgres database. That is about 40% of init's code.
+
+Everything else is off until you ask for it:
+
+| Feature         | What it adds                                                                                  | Take it                                                          |
+| --------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `organizations` | Shared data, with roles and invitations. Without it, each person has their own data           | If teams share data. Decide now, because adding it later is hard |
+| `billing`       | Stripe subscriptions: a plan page, one Pro plan and its webhook                               | If you charge at launch                                          |
+| `marketing`     | A home page with a waitlist, and about and contact pages. Without it, `/` opens the dashboard | If strangers should find it                                      |
+| `legal`         | Terms and a privacy policy, to rewrite before launch                                          | If anyone outside your team will sign up                         |
+| `docs`          | A docs site at `/docs`, with search, starting from one empty page                             | If people will read docs                                         |
+| `init-docs`     | Init's own docs pages to start from. Needs `docs` and `organizations`                         | Rarely: every page needs a rewrite                               |
+| `mcp`           | An MCP server, so that Claude, ChatGPT and other AI apps can act for the people who sign in   | If people would use it from an AI app                            |
+| `mobile`        | An Expo app for iOS and Android                                                               | If you need it                                                   |
+| `desktop`       | An Electron app for macOS and Windows, around the web app                                     | If you need it                                                   |
+| `extension`     | A Chrome extension                                                                            | If you need it                                                   |
+| `cli`           | A command for the shell that signs in and calls the whole API                                 | If developers or scripts will use it                             |
+
+Name them in `--with`, with commas between them: `--with billing,mcp`. `all` takes every one, and `all,-mobile` leaves one out.
+
+### Add one later
+
+From the project's folder, with nothing uncommitted:
+
+```sh
+pnpm dlx @kyh/init add billing --project .
+pnpm db:push && pnpm verify
+```
+
+It adds the feature to the code you have by then, as one commit.
 
 ## Project Structure
 
 ```
 apps/
   web/         # Next.js web app
-  mobile/      # Expo/React Native mobile app
-  extension/   # WXT Chrome extension
-  desktop/     # Electron desktop app
-  cli/         # The init-cli command: the contract's procedures from a shell
+  mobile/      # Expo/React Native mobile app (optional)
+  extension/   # WXT Chrome extension (optional)
+  desktop/     # Electron desktop app (optional)
+  cli/         # The init-cli command: the contract's procedures from a shell (optional)
 packages/
   permissions/ # Client-safe auth helpers: role permissions, slugify
   contract/    # oRPC contract shared by server and clients
   service/     # oRPC implementation + better-auth
   db/          # Drizzle schema + local Supabase config
   ui/          # Shared React components
+  init/        # @kyh/init, the command that makes projects. Not in yours
 ```
 
-## Trying out the bootstrap
+## Work on init itself
 
-Working on init itself? [`references/features.md`](./.agents/skills/bootstrap/references/features.md) says how to keep a feature optional. Make a throwaway project to try it, then delete it from here. This lists its GitHub repository, its local databases and its folder, and deletes them once you type its name:
+To run this repository with every feature on:
 
 ```sh
-pnpm teardown ../my-app
+git clone https://github.com/kyh/init && cd init
+pnpm install && pnpm bootstrap --yes  # writes .env, starts Postgres, pushes the schema, seeds a user
+pnpm dev:web                          # http://localhost:3000
 ```
+
+Sign in as `dev@init.local` with the code that `pnpm sign-in-code` prints. [`AGENTS.md`](./AGENTS.md) has the rest: the commands, how the code is laid out, and how to check a change.
+
+[`references/features.md`](./.agents/skills/bootstrap/references/features.md) says how to keep a feature optional, and how to make a trial project from your changes. `pnpm teardown ../my-app` deletes a trial: it lists the GitHub repository, local databases and folder, and deletes them once you type the name.
 
 ## Links
 
@@ -83,10 +131,6 @@ pnpm teardown ../my-app
 - [Drizzle](https://orm.drizzle.team)
 - [Supabase](https://supabase.com)
 - [better-auth](https://www.better-auth.com)
-
-## Scripts
-
-The commands to know are in [`AGENTS.md` → Commands](./AGENTS.md#commands), and `pnpm run` lists every script.
 
 ## License
 

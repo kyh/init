@@ -35,6 +35,7 @@ describe(answersFrom.name, () => {
       FEATURE_NAMES.filter((name) => name !== "mobile"),
     );
     assert.deepEqual(featuresOf("none"), []);
+    assert.deepEqual(answersFrom({ ...GIVEN, with: undefined }).answers?.features, []);
   });
 
   it("names a feature that doesn't exist, and what one is missing", () => {
@@ -52,9 +53,9 @@ describe(answersFrom.name, () => {
   it("lists everything that is missing at once", () => {
     const { problems } = answersFrom({});
 
-    assert.equal(problems.length, 4);
+    assert.equal(problems.length, 3);
 
-    for (const flag of ["<name>", "--about", "--github", "--with"]) {
+    for (const flag of ["<name>", "--about", "--github"]) {
       assert.ok(
         problems.some((problem) => problem.startsWith(`${flag}: `)),
         flag,

@@ -75,7 +75,7 @@ const quoted = (word: string) =>
 
 const typed = ({ args, command }: Step) => [command, ...args].map(quoted).join(" ");
 
-/** What `create` would make: the same render, thrown away. */
+/** What `create` below would make: the same render, thrown away. */
 export const planOf = (answers: Answers, folder: string) => ({
   about: answers.about,
   features: answers.features,

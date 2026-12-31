@@ -1,28 +1,31 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 
 import { defineCommand, runMain } from "citty";
 import type { ArgsDef } from "citty";
+import { consola } from "consola";
 
 import { addFeatures } from "./add.ts";
 import { answersFrom, namesIn, recordedSchema } from "./answers.ts";
 import type { Answers, Given } from "./answers.ts";
-import { openAgent } from "./coding-agent.ts";
+import { openAgent, SKILL } from "./coding-agent.ts";
 import { attempt, refusal, showUsage, strays } from "./command-line.ts";
-import { startedByAgent } from "./env.ts";
+import { calledFrom, startedByAgent } from "./env.ts";
 import { FEATURE_NAMES, FEATURES } from "./features.ts";
 import { interview, isSure } from "./interview.ts";
 import { create, planOf, planText, problemsHere } from "./project.ts";
 import { render, writeProject } from "./render.ts";
-import { ROOT, run } from "./shell.ts";
+import { output } from "./shell.ts";
 
 const isPerson = process.stdin.isTTY && process.stdout.isTTY && !startedByAgent();
 
+const FROM = realpathSync(calledFrom());
+
+const COMMAND = "pnpm dlx @kyh/init";
+
 const NOTHING_MADE = "Nothing was made. Fix these:";
 
-const JSON_FLAG = { description: "Print JSON", type: "boolean" } as const;
-
-const FEATURES_FLAGS = { json: JSON_FLAG } satisfies ArgsDef;
+const FEATURES_FLAGS = { json: { description: "Print JSON", type: "boolean" } } satisfies ArgsDef;
 
 const features = defineCommand({
   args: FEATURES_FLAGS,
@@ -68,7 +71,7 @@ const PROJECT_FLAGS = {
     valueHint: "sentence",
   },
   with: {
-    description: `Its features: ${FEATURE_NAMES.join(",")}, or all, or all,-mobile,-desktop, or none. Needed`,
+    description: `Its features: ${FEATURE_NAMES.join(",")}, or all, or all,-mobile,-desktop. None otherwise`,
     type: "string",
     valueHint: "features",
   },
@@ -83,10 +86,15 @@ const PROJECT_FLAGS = {
     valueHint: "public",
   },
   folder: {
-    description: "Where it goes, ../<name> otherwise",
+    description: "Where it goes: a folder with its name, in the one you are in, otherwise",
     type: "string",
     valueHint: "path",
   },
+  "dry-run": {
+    description: "Check the answers and say what would be made, and make nothing",
+    type: "boolean",
+  },
+  json: { description: "With --dry-run: print JSON, with every file", type: "boolean" },
 } satisfies ArgsDef;
 
 const readAnswers = (given: Given, alsoWrong: readonly string[] = []) => {
@@ -99,32 +107,17 @@ const readAnswers = (given: Given, alsoWrong: readonly string[] = []) => {
   return answers;
 };
 
+const besideInit = () => {
+  const checkout = output("git", ["rev-parse", "--show-toplevel"], { cwd: FROM });
+
+  return checkout !== undefined &&
+    existsSync(path.join(checkout, ".agents/skills/bootstrap/scripts/bootstrap.ts"))
+    ? path.dirname(checkout)
+    : undefined;
+};
+
 const folderFor = ({ name }: Answers, folder?: string) =>
-  folder === undefined ? path.resolve(ROOT, "..", name) : path.resolve(folder);
-
-const PLAN_FLAGS = { ...PROJECT_FLAGS, json: JSON_FLAG } satisfies ArgsDef;
-
-const plan = defineCommand({
-  args: PLAN_FLAGS,
-  meta: {
-    description: "Say what create would make, and make nothing. --json lists every file",
-    name: "plan",
-  },
-  run: async ({ args }) => {
-    await attempt(() => {
-      const answers = readAnswers(args, strays(args, PLAN_FLAGS));
-      const folder = folderFor(answers, args.folder);
-      const here = problemsHere(answers, folder);
-      const planned = { ...planOf(answers, folder), problems: here };
-
-      console.log(args.json === true ? JSON.stringify(planned, null, 2) : planText(planned));
-
-      if (here.length > 0) {
-        throw refusal("Fix these before create:", here);
-      }
-    });
-  },
-});
+  folder === undefined ? path.resolve(besideInit() ?? FROM, name) : path.resolve(FROM, folder);
 
 const make = (answers: Answers, folder: string) => {
   const here = problemsHere(answers, folder);
@@ -136,17 +129,40 @@ const make = (answers: Answers, folder: string) => {
   return create(answers, folder);
 };
 
-const createProject = defineCommand({
+const preview = (answers: Answers, folder: string, json: boolean) => {
+  const problems = problemsHere(answers, folder);
+  const plan = { ...planOf(answers, folder), problems };
+
+  console.log(json ? JSON.stringify(plan, null, 2) : planText(plan));
+
+  if (problems.length > 0) {
+    throw refusal("Fix these first:", problems);
+  }
+};
+
+const project = defineCommand({
   args: PROJECT_FLAGS,
   meta: {
-    description: "Make it: files, first commit, packages, database, checks, repository",
-    name: "create",
+    description:
+      "Make a project from init, with only the features you name: files, first commit, packages, database, checks, repository. With no words at all, in a terminal, it asks, makes it, then opens your coding agent",
+    name: COMMAND,
   },
   run: async ({ args }) => {
     await attempt(() => {
-      const answers = readAnswers(args, strays(args, PROJECT_FLAGS));
+      const { "dry-run": isDry = false, json = false } = args;
 
-      if (!make(answers, folderFor(answers, args.folder))) {
+      const answers = readAnswers(args, [
+        ...strays(args, PROJECT_FLAGS),
+        ...(json && !isDry ? ["--json: goes with --dry-run"] : []),
+      ]);
+
+      const folder = folderFor(answers, args.folder);
+
+      if (isDry) {
+        preview(answers, folder, json);
+      } else if (make(answers, folder)) {
+        consola.info(`The rest takes judgment: read ${SKILL}, and carry on from "Make it theirs"`);
+      } else {
         process.exitCode = 1;
       }
     });
@@ -156,7 +172,7 @@ const createProject = defineCommand({
 const ADD_FLAGS = {
   features: { description: "Which, as in billing,mcp", required: true, type: "positional" },
   project: {
-    description: "The folder that create made",
+    description: "The project's folder",
     required: true,
     type: "string",
     valueHint: "folder",
@@ -165,7 +181,7 @@ const ADD_FLAGS = {
 
 const add = defineCommand({
   args: ADD_FLAGS,
-  meta: { description: "Add features to a project that create made", name: "add" },
+  meta: { description: "Add features to a project made before", name: "add" },
   run: async ({ args }) => {
     await attempt(() => {
       const problems = strays(args, ADD_FLAGS);
@@ -174,7 +190,7 @@ const add = defineCommand({
         throw refusal("Nothing was changed. Fix these:", problems);
       }
 
-      if (!addFeatures(path.resolve(args.project), namesIn(args.features))) {
+      if (!addFeatures(path.resolve(FROM, args.project), namesIn(args.features))) {
         process.exitCode = 1;
       }
     });
@@ -199,20 +215,13 @@ const renderOnly = defineCommand({
   },
 });
 
-const main = defineCommand({
-  args: {
-    yes: {
-      description: "Work on init itself: set up this checkout's .env, database, schema and seed",
-      type: "boolean",
-    },
-  },
-  meta: {
-    description:
-      "Make a project from init, with the features you pick. Without a command, in a terminal, it asks, creates, then opens your coding agent",
-    name: "pnpm bootstrap",
-  },
-  subCommands: { features, plan, create: createProject, add, render: renderOnly },
-});
+const subCommands = { add, features, render: renderOnly };
+
+const commands = defineCommand({ meta: { name: COMMAND }, subCommands });
+
+const showHelp = async () => {
+  await showUsage({ ...project, subCommands });
+};
 
 const interviewAndCreate = async () => {
   const answers = readAnswers(await interview());
@@ -230,12 +239,6 @@ const interviewAndCreate = async () => {
   process.exitCode = openAgent(folder);
 };
 
-const provision = () => {
-  const script = path.join(ROOT, "scripts/bootstrap.ts");
-
-  run(process.execPath, [script, "--yes"]);
-};
-
 const stopAfterCleanup = () => {
   process.exitCode = 130;
 };
@@ -244,13 +247,13 @@ process.once("SIGINT", stopAfterCleanup);
 
 const [first] = process.argv.slice(2);
 
-if (first === "--yes") {
-  await attempt(provision);
+if (first !== undefined && Object.hasOwn(subCommands, first)) {
+  await runMain(commands, { showUsage });
 } else if (first !== undefined) {
-  await runMain(main, { showUsage });
+  await runMain(project, { showUsage: showHelp });
 } else if (isPerson) {
   await attempt(interviewAndCreate);
 } else {
-  await showUsage(main);
+  await showHelp();
   process.exitCode = 2;
 }

@@ -27,9 +27,9 @@ A stricter rule elsewhere in this repo wins.
 
 ## Starting a new project from init
 
-Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`. `pnpm bootstrap create` writes the project to a folder of its own, with only the features asked for.
+Asked to use init as the boilerplate for a new project? Follow `.agents/skills/bootstrap/SKILL.md`. There is one way to make it, for you and for people: `pnpm dlx @kyh/init <name>`. It writes the project to a folder of its own, with no optional feature that wasn't asked for. The command (`packages/init`) runs `.agents/skills/bootstrap/scripts/bootstrap.ts` on a clone of init's `main` that it keeps.
 
-Working on init itself, keep every feature optional. A feature's code is in the paths `features.ts` lists for it, and in lines marked `if: <name>` elsewhere: `.agents/skills/bootstrap/references/features.md` has the rules, and CI builds projects without each one. `pnpm teardown ../<name>`, run here, lists what a trial of `pnpm bootstrap` made (its GitHub repository, databases and folder) and deletes it once given the name, typed or as `--confirm <name>`. **Pass `--confirm` only when the user has seen that list and said to delete it.**
+Working on init itself, keep every feature optional. A feature's code is in the paths `features.ts` lists for it, and in lines marked `if: <name>` elsewhere: `.agents/skills/bootstrap/references/features.md` has the rules, and CI builds projects without each one. `pnpm teardown ../<name>`, run here, lists what a trial made (its GitHub repository, databases and folder) and deletes it once given the name, typed or as `--confirm <name>`. **Pass `--confirm` only when the user has seen that list and said to delete it.**
 
 The rest of this file is for working in a project that is already set up. Projects get it too, without the marked parts.
 
@@ -42,7 +42,7 @@ pnpm install && pnpm bootstrap --yes  # writes .env, starts Postgres, pushes the
 pnpm dev:web                          # http://localhost:3000 (/api/health answers {"status":"ok"})
 ```
 
-`pnpm bootstrap --yes` is idempotent: re-run it any time. <!-- if: init -->Without `--yes`, it makes new projects instead: `pnpm bootstrap --help`.<!-- end: init -->
+`pnpm bootstrap --yes` is idempotent: re-run it any time.
 
 - **Each checkout and git branch has its own local database**, on its own port. A new branch starts with an empty one: re-run `pnpm bootstrap --yes` there. Never pin a port in `packages/db/supabase/config.toml`, or a second branch's stack fails to bind.
 - **`pnpm db:start` writes `.env.database`**, which wins over `.env`; delete it to use a `POSTGRES_URL` of your own. `pnpm db:stop` leaves it in place, so the database suites then fail to connect rather than skip.
@@ -143,6 +143,7 @@ packages/
   db/          # Drizzle schema (src/drizzle-schema.ts) and client, local Supabase config
   permissions/ # Client-safe auth helpers<!-- if: organizations -->: role permissions, slugify<!-- end: organizations -->
   ui/          # Shared React components (shadcn layout); own AGENTS.md
+  init/        # `@kyh/init` on npm: makes new projects from init <!-- if: init -->
 .agents/skills/ # practices-*: the upstream practice behind each convention
 ```
 
@@ -174,7 +175,6 @@ packages/
 
 ```bash
 pnpm bootstrap --yes  # Provision this checkout: .env, database, schema, seed
-pnpm bootstrap create # Write a new project from init, with the features it needs <!-- if: init -->
 pnpm verify           # typecheck · lint · format · knip · test (static CI gate)
 pnpm lint:fix         # Autofix lint; pnpm format:fix does formatting
 pnpm test             # node:test; without pnpm db:start the database suites skip

@@ -69,7 +69,7 @@ const findTrial = (target: string) => {
   const record = folder === ROOT || !existsSync(folder) ? undefined : recordOf(folder);
 
   if (record === undefined) {
-    throw new Error(`${folder} isn't a project that pnpm bootstrap made`);
+    throw new Error(`${folder} isn't a project that @kyh/init made`);
   }
 
   return trialIn(folder, record);
@@ -145,7 +145,7 @@ const FLAGS = {
 
 const main = defineCommand({
   args: FLAGS,
-  meta: { description: "Delete what pnpm bootstrap made for a project", name: "pnpm teardown" },
+  meta: { description: "Delete what @kyh/init made for a project", name: "pnpm teardown" },
   run: async ({ args }) => {
     await attempt(async () => {
       const problems = strays(args, FLAGS);
