@@ -6,7 +6,7 @@ import type { SurfaceExceptions } from "@repo/contract/surface-parity";
 import { callsIn, parityProblems } from "@repo/contract/surface-parity";
 
 const SIGNING_IN = "How a person signs in here. Each surface has its own way to.";
-const TODOS_ONLY = "The mobile starter is sign-in and todos. The rest is on the web.";
+const TODOS_ONLY = "The mobile app is sign-in and todos. The rest is on the web.";
 
 const EXCEPTIONS: SurfaceExceptions = {
   extras: {

@@ -118,6 +118,7 @@ const icons = (has: (feature: FeatureName) => boolean) =>
 
 const theirsPart = ({ cloud, features, github, name }: Made) => {
   const has = (feature: FeatureName) => features.includes(feature);
+  const linksToRepository = has("docs") || has("legal") || has("marketing");
 
   return joined("\n\n", [
     `## 1. Make it theirs
@@ -136,9 +137,11 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
         "No page says what the Pro plan costs or includes, and nothing in the app is kept for it. Settle both with the user before you add their Stripe keys.",
       has("init-docs") &&
         "Every page in `apps/web/content/docs` describes init, features this project lacks included. Rewrite or delete each one.",
-      github === undefined &&
+      linksToRepository &&
+        github === undefined &&
         `\`OWNER/${name}\` stands in for a repository. Leave it until there is one. To remove the links instead, change the tests that pin them.`,
-      github !== undefined &&
+      linksToRepository &&
+        github !== undefined &&
         "If the repository is private, links to it are dead for everyone else. Remove them, on the legal pages too, along with `repository` and what uses it in `apps/web/src/lib`. Change the tests that pin them.",
       "init's rocket is the logo. " +
         `It is drawn in ${icons(has)}, and described in \`site-config.ts\`. ` +
@@ -169,7 +172,7 @@ Done when all of them pass. Show the user a screenshot of their app from \`.evid
 
 const localPart = (name: string) => `## 3. Commit
 
-Commit. The project is complete on this machine. It has no repository because they didn't want one, or because \`gh\` isn't signed in here: don't make one unless they ask. Then replace \`OWNER/${name}\` in the project, commit, and run \`gh repo create <owner/name> --private --source=. --remote=origin --push\`. After that, \`pnpm dlx @kyh/init next --project .\` prints how to set up the cloud.`;
+Commit. The project is complete on this machine. It has no repository because they didn't want one, or because \`gh\` isn't signed in here: don't make one unless they ask. Then replace any \`OWNER/${name}\` in the project, commit, and run \`gh repo create <owner/name> --private --source=. --remote=origin --push\`. After that, \`pnpm dlx @kyh/init next --project .\` prints how to set up the cloud.`;
 
 const PUSH =
   "## 3. Commit and push\n\nDone when your changes are on GitHub's default branch.\n\n`.github/workflows/claude.yml` answers `@claude` on GitHub, and fails until the repository has the secret `CLAUDE_CODE_OAUTH_TOKEN`. The user makes it with `claude setup-token`. If they don't want that, delete the file.";
