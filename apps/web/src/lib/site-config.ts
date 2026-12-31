@@ -19,8 +19,11 @@ export const siteConfig = {
   },
   // end: marketing
   repository: "https://github.com/kyh/init",
+  // if: init
   sameAs: ["https://github.com/kyh/init", "https://twitter.com/kaiyuhsu"],
+  // else: sameAs: ["https://github.com/kyh/init"],
+  // end: init
   shortName: "Init",
-  twitter: "@kaiyuhsu",
+  twitter: "@kaiyuhsu", // if: init
   url: siteUrl(),
 };

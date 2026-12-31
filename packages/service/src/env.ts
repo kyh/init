@@ -49,7 +49,7 @@ const configSchema = z.object({
 
   // if: billing
   STRIPE_PRO_PRICE_ID: textOr(""),
-  STRIPE_SECRET_KEY: textOr("sk_test_placeholder"),
+  STRIPE_SECRET_KEY: optionalText,
   STRIPE_WEBHOOK_SECRET: textOr(""),
   // end: billing
 });

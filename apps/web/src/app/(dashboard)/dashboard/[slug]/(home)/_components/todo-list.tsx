@@ -23,7 +23,9 @@ const TodoRow = ({ todo }: TodoRowProps) => {
   const { pending, rename, toggle, remove } = useTodoWrites(todo);
   const [draft, setDraft] = useState<string | null>(null);
 
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
     if (draft !== null && (await rename(draft))) {
       setDraft(null);
     }
@@ -54,7 +56,12 @@ const TodoRow = ({ todo }: TodoRowProps) => {
               </span>
             </div>
           ) : (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <form
+              className="flex flex-col gap-2 sm:flex-row sm:items-center"
+              onSubmit={(event) => {
+                void handleSaveEdit(event);
+              }}
+            >
               <Input
                 value={draft}
                 onChange={(event) => {
@@ -64,14 +71,7 @@ const TodoRow = ({ todo }: TodoRowProps) => {
                 disabled={pending === "update"}
               />
               <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    void handleSaveEdit();
-                  }}
-                  loading={pending === "update"}
-                >
+                <Button type="submit" size="sm" loading={pending === "update"}>
                   Save
                 </Button>
                 <Button
@@ -86,7 +86,7 @@ const TodoRow = ({ todo }: TodoRowProps) => {
                   Cancel
                 </Button>
               </div>
-            </div>
+            </form>
           )}
         </div>
         {draft === null && (

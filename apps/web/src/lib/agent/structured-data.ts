@@ -66,6 +66,7 @@ export const buildHomeGraph = () =>
         url: siteConfig.url,
       },
       buildVideoObject(),
+      // if: init
       {
         "@type": "SoftwareSourceCode",
         codeRepository: siteConfig.repository,
@@ -77,6 +78,7 @@ export const buildHomeGraph = () =>
         publisher: { "@id": ORGANIZATION_ID },
         url: siteConfig.url,
       },
+      // end: init
     ],
   }) satisfies Graph;
 // end: marketing

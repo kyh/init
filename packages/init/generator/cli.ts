@@ -15,9 +15,9 @@ import { interview, isSure } from "./interview.ts";
 import { create, planOf, planText, problemsHere } from "./project.ts";
 import { ASK_FIRST, promptFor } from "./prompt.ts";
 import { render, writeProject } from "./render.ts";
-import { CLI, output } from "./shell.ts";
+import { CLI, isWatched, output } from "./shell.ts";
 
-const isPerson = process.stdin.isTTY && process.stdout.isTTY && callingAgent() === undefined;
+const isPerson = process.stdin.isTTY && isWatched;
 
 const FROM = realpathSync(calledFrom());
 
@@ -184,7 +184,10 @@ const ADD_FLAGS = {
 
 const add = defineCommand({
   args: ADD_FLAGS,
-  meta: { description: "Add features to a project made before", name: "add" },
+  meta: {
+    description: "Add features to a project made before: add billing --project my-app",
+    name: "add",
+  },
   run: async ({ args }) => {
     await attempt(() => {
       const problems = strays(args, ADD_FLAGS);
@@ -204,7 +207,10 @@ const NEXT_FLAGS = { project: ADD_FLAGS.project } satisfies ArgsDef;
 
 const next = defineCommand({
   args: NEXT_FLAGS,
-  meta: { description: "Print what is left to do once a project is made", name: "next" },
+  meta: {
+    description: "Print what is left to do in a project: next --project my-app",
+    name: "next",
+  },
   run: async ({ args }) => {
     await attempt(() => {
       const problems = strays(args, NEXT_FLAGS);

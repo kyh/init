@@ -15,7 +15,7 @@ import { apiLink } from "./api-link.ts";
 import { printable } from "./output.ts";
 import type { Answer } from "./output.ts";
 import { COMMAND, DEFAULT_SITE, VERSION } from "./product.ts";
-import { toolArguments, toolFlags, UsageError } from "./tool-args.ts";
+import { refuseStrays, toolArguments, toolFlags, UsageError } from "./tool-args.ts";
 
 export interface Io {
   readonly env: CommandEnv;
@@ -81,14 +81,18 @@ const flagsSchema = z.object({
   site: z.string().optional(),
 });
 
-const flagsOf = (args: ParsedArgs) => flagsSchema.parse(args);
+const flagsOf = (args: ParsedArgs, takes: ArgsDef) => {
+  refuseStrays(args, takes);
+
+  return flagsSchema.parse(args);
+};
 
 const signIn = (io: Io) =>
   defineCommand({
     args: SIGN_IN_FLAGS,
     meta: { description: "Sign in, by a code you allow on the site", name: "sign-in" },
     run: async ({ args }) => {
-      const flags = flagsOf(args);
+      const flags = flagsOf(args, SIGN_IN_FLAGS);
       const site = siteOf(flags.site ?? io.env.INIT_SITE);
       const ask = await askDeviceCode(io, site);
       const page = new URL(ask.verification_uri_complete);
@@ -127,7 +131,9 @@ const signOut = (io: Io) =>
       description: "Sign out on this computer, and end its sign-in on the site",
       name: "sign-out",
     },
-    run: async () => {
+    run: async ({ args }) => {
+      refuseStrays(args, {});
+
       const file = credentialsPath(io.env);
       const held = await readHeld(file);
 
@@ -155,7 +161,7 @@ const whoami = (io: Io) =>
     args: JSON_AND_FIELD_FLAGS,
     meta: { description: "Say who you're signed in as", name: "whoami" },
     run: async ({ args }) => {
-      const flags = flagsOf(args);
+      const flags = flagsOf(args, JSON_AND_FIELD_FLAGS);
       const held = await heldOrSignedOut(io);
       const checked = await checkSession(io, held.site, held.bearer);
 
@@ -183,7 +189,7 @@ const listTools = (io: Io) =>
     args: JSON_FLAG,
     meta: { description: "List the tools you can run", name: "tools" },
     run: ({ args }) => {
-      if (flagsOf(args).json === true) {
+      if (flagsOf(args, JSON_FLAG).json === true) {
         printAnswer(
           io,
           COMMAND_TOOLS.map(({ description, name, title }) => ({ description, name, title })),
@@ -201,11 +207,14 @@ const listTools = (io: Io) =>
     },
   });
 
-const runTool = (io: Io, tool: CommandTool) =>
-  defineCommand({
-    args: { ...toolFlags(tool), ...FIELD_FLAG },
+const runTool = (io: Io, tool: CommandTool) => {
+  const takes: ArgsDef = { ...toolFlags(tool), ...FIELD_FLAG };
+
+  return defineCommand({
+    args: takes,
     meta: { description: tool.title, name: tool.name },
     run: async ({ args }) => {
+      const { field } = flagsOf(args, takes);
       const input = toolArguments(tool, args);
       const held = await heldOrSignedOut(io);
 
@@ -213,9 +222,10 @@ const runTool = (io: Io, tool: CommandTool) =>
       // oxlint-disable-next-line unicorn/prefer-structured-clone -- a JSON round trip, so a Date prints as its ISO string
       const answer = z.json().parse(JSON.parse(JSON.stringify(called)));
 
-      printAnswer(io, answer, flagsOf(args).field ?? null);
+      printAnswer(io, answer, field ?? null);
     },
   });
+};
 
 const subCommandsOf = (io: Io) =>
   new Map<string, CommandDef>([

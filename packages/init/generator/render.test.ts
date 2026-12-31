@@ -9,7 +9,7 @@ import { render } from "./render.ts";
 import { ask, ROOT } from "./shell.ts";
 
 const INIT =
-  /kyh\/init|init\.kyh|\bInit\b|INIT_|\binit-(?:cli|command|e2e)|@init\.|"init"|com\.init\b|your\.bundle/u;
+  /(?<!@)kyh\/init|init\.kyh|\bInit\b|INIT_|\binit-(?:cli|command|e2e)|@init\.|"init"|com\.init\b|your\.bundle/u;
 
 const IMPORT = /^import\b[^;]*;$/gmu;
 

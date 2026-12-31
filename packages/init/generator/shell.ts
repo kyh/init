@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
+import { callingAgent } from "./env.ts";
+
 /** The clone of init that this script is in. */
 export const ROOT = path.resolve(import.meta.dirname, "../../..");
 
@@ -17,9 +19,26 @@ const nameOf = (command: string, [first]: readonly string[]) =>
 const capture = (command: string, args: readonly string[], { cwd = ROOT }: Where = {}) =>
   spawnSync(command, args, { cwd, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
 
-/** Runs a command, showing its output. Throws when it fails. */
-export const run = (command: string, args: readonly string[], { cwd = ROOT }: Where = {}) => {
-  const { error, status } = spawnSync(command, args, { cwd, stdio: "inherit" });
+/** Whether a person is watching a terminal. An agent, or a file, only gets what it has to read. */
+export const isWatched = process.stdout.isTTY && callingAgent() === undefined;
+
+const ENDING = 60;
+
+/**
+ * Runs a command, showing its output to a person as it comes, and to anyone else only the end of it
+ * when it fails: a coding agent's tool cuts long output off, and what it is to do next comes last.
+ * Throws when it fails.
+ */
+export const run = (command: string, args: readonly string[], where: Where = {}) => {
+  const { cwd = ROOT } = where;
+
+  const { error, status, stderr, stdout } = isWatched
+    ? { ...spawnSync(command, args, { cwd, stdio: "inherit" }), stderr: "", stdout: "" }
+    : capture(command, args, where);
+
+  if (status !== 0) {
+    console.error(`${stdout}${stderr}`.trimEnd().split("\n").slice(-ENDING).join("\n"));
+  }
 
   if (status !== 0) {
     throw new Error(`${nameOf(command, args)} failed`, { cause: error });

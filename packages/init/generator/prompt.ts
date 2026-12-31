@@ -1,3 +1,4 @@
+import { isFeature } from "./features.ts";
 import type { FeatureName } from "./features.ts";
 
 /** The coding agents this can open, by their command. */
@@ -36,7 +37,7 @@ const CLAUDE_CLOUD = `Two things, in this order: a cloud environment, the machin
 Make it in the first of these ways that works here:
 
 1. You have a tool that creates an environment: run the setup lines here first, then propose it. The user approves it on a card.
-2. You are on the user's computer, with \`claude\` signed in: run \`claude --cloud "<task>"\` in the project's folder. The task: run those setup lines, propose an environment with them under the name you chose, and stop. It prints a link, where the user approves the card. If you may not start it, give the user the command. They can delete that session afterwards.
+2. \`claude\` is signed in on the user's computer: give the user \`claude --cloud "<task>"\`, to run in the project's folder in a terminal of their own. It refuses to start without one, so you can't run it. The task: run those setup lines, propose an environment with them under the name you chose, and stop. It prints a link, where the user approves the card. They can delete that session afterwards.
 3. Neither: give the user the four settings, ready to paste, and https://claude.ai/code, where the environment menu under the message box has **New environment**.
 
 Then put its name in \`AGENTS.md\`, where init names its owner's, and rewrite the rest of that section to match.
@@ -67,33 +68,55 @@ A step failed after the files were written. Run these in order, and fix and comm
 
 ${left.map((command) => `    ${command}`).join("\n")}`;
 
+const LEGAL_TOPICS: Partial<Record<FeatureName, string>> = {
+  billing: "subscriptions and Stripe",
+  marketing: "the waitlist",
+  mcp: "connected apps",
+  organizations: "organizations and invitations",
+};
+
+const legalText = (has: (feature: FeatureName) => boolean) => {
+  const absent = Object.entries(LEGAL_TOPICS).flatMap(([feature, topic]) =>
+    isFeature(feature) && !has(feature) ? [topic] : [],
+  );
+
+  return joined(" ", [
+    "`privacy.mdx` and `terms.mdx` are init's owner's own.",
+    `Take out of the policy what this app doesn't do: ${[...absent, "sign-in with GitHub", "the live demo"].join(", ")}.`,
+    has("billing") &&
+      "The terms say nothing about paying, renewing, cancelling or refunds: tell the user.",
+    "Leave the rest to the user, and tell them that both need a lawyer's eye and their own name before launch. `legal-pages.test.ts` pins their headings, links and dates, so change it along with them.",
+  ]);
+};
+
 const theirsPart = ({ features, github, name }: Made) => {
   const has = (feature: FeatureName) => features.includes(feature);
-  const isPublic = has("marketing") || has("legal");
 
   return joined("\n\n", [
     `## 1. Make it theirs
 
 The name, repository, bundle IDs, seeded email address and README are in place. What is left speaks for init's owner:
 
-    git grep -niE "kyh|kaiyu|lorem|rocket|example\\.com|OWNER/" -- ':!pnpm-lock.yaml' ':!*.test.ts'`,
+    git grep -niE "kyh|kaiyu|lorem|rocket|starter kit|discord|example\\.com|OWNER/" -- ':!pnpm-lock.yaml' ':!*.test.ts'`,
 
     bullets(
-      `\`apps/web/src/lib/site-config.ts\` names init's owner: author, contact address and social links.${isPublic ? " Use the same contact address in `apps/web/content/pages`: tests keep some of them equal." : ""}`,
+      "`apps/web/src/lib/site-config.ts` names init's owner as the author. Put in the user, by the name in `git config user.name`.",
+      `\`${name}.example.com\` stands in for the production address, and \`hello@${name}.example.com\` for the contact address. Put in the real ones if they told you. Otherwise leave both, and list them at the end: don't make one up.`,
       has("marketing") &&
-        "The marketing pages sell init, and their footer links to its owner. Rewrite them for this product. `site-pages.test.ts` pins some of the wording, so change it along with a page.",
-      has("legal") &&
-        "`privacy.mdx` and `terms.mdx` speak for init's owner. Put in the contact address, leave the rest to the user, and tell them that both must be replaced before launch. `legal-pages.test.ts` pins their headings, links and dates, and needs the same change then.",
+        "The marketing pages sell init, and their footer links to its owner. Rewrite them for this product, and promise only what it does today. Then run `pnpm -F @repo/web og:video`, which draws the share image and video, and needs ffmpeg. `site-pages.test.ts` pins some of the wording, so change it along with a page.",
+      has("legal") && legalText(has),
+      has("billing") &&
+        "No page says what the Pro plan costs or includes, and nothing in the app is kept for it. Settle both with the user before you add their Stripe keys.",
       has("init-docs") &&
         "Every page in `apps/web/content/docs` describes init, features this project lacks included. Rewrite or delete each one.",
-      (["cli", "desktop", "legal", "mobile"] as const).some(has) &&
-        `\`${name}.example.com\` stands in for the production address. Put in the real one once they have it.`,
       github === undefined &&
         `\`OWNER/${name}\` stands in for a repository. Leave it until there is one, or remove the links.`,
       github !== undefined &&
         "If the repository is private, links to it are dead for everyone else: remove them.",
-      "Icons and share images show init's rocket: `apps/web/public`, `apps/*/assets`, and the text in `site-config.ts` that describes them.",
+      "init's rocket is the logo. It is drawn in `packages/ui/src/components/logo.tsx`, which sign-in and the sidebar show, and it is in the icons and share images: `apps/web/public`, `apps/*/assets`, and the text in `site-config.ts` that describes them.",
       "The quote beside the sign-in form, in `apps/web/src/app/(auth)/layout.tsx`, is Lorem Ipsum. Write a line about the product, or remove the panel.",
+      github === undefined &&
+        "Cloud sessions in `AGENTS.md` describes the environment of init's owner. Keep it only if this user has that one.",
       "Keep `LICENSE`: MIT requires init's notice to stay. `@kyh/tsconfig` is a published package, so it stays too.",
     ),
 
@@ -134,12 +157,14 @@ export const promptFor = (made: Made, agent?: AgentCommand) => {
   const { about, features, folder, github, left = [], name } = made;
 
   return joined("\n\n", [
-    `init's script just made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: "${about}". The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
+    `init's script just made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: ${about} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
     left.length > 0 && failedPart(left),
     theirsPart(made),
     PROVE,
     github === undefined ? localPart(name) : cloudPart(agent),
     `## Finish
+
+Tell the user first that ${name} is still init's sample, a todo list, under its new name: nothing they asked for is built yet. Then ask what to build first, and suggest it from what the project is for. If they told you already, build that next. The todos show how a feature goes through the contract, the service, the database and the pages; take them out once something replaces them.
 
 Give the user one list, with links, of everything that now exists${github === undefined ? "" : ": the folder, the repository, and what you set up in the cloud"}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
   ]);
@@ -161,8 +186,8 @@ Ask the user once for all of this, and skip what they told you already:
 Then run the line with --dry-run, and show them what it prints. Run it again without. That can
 take ten minutes when it has to download Postgres, so run it in the background if your tool has a
 limit. It writes outside of the folder you are in and installs packages: if you run in a sandbox,
-ask to run it outside. It ends by printing the steps that are left for you, and "next" prints
-them again.
+ask to run it outside. It ends by printing the steps that are left for you, and
+"next --project <its folder>" prints them again.
 
 This is the only way to make a project: don't clone init, or copy files out of it.`;
 

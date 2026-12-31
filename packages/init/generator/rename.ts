@@ -36,10 +36,12 @@ const replacementsFor = ({ about, github, name }: Identity) => {
   return [
     [STARTER, `: ${about.replace(/\.$/u, "")}. One typed stack`],
     [`"An AI native starter kit to build, launch, and scale your next project."`, quoted(about)],
+    [/(?<=tagline: )An AI native starter kit[^"]+/gu, quoted(about).slice(1, -1)],
     [/"Chrome extension for Init - [^"]+"/gu, quoted(about)],
     ["Init - AI Starter Kit", title],
+    ["kai@kyh.io", `hello@${siteOf(name)}`],
     ["init.kyh.io", siteOf(name)],
-    ["kyh/init", github ?? `OWNER/${name}`],
+    [/(?<!@)kyh\/init/gu, github ?? `OWNER/${name}`],
     [`"author": "kyh"`, `"author": ${quoted(title)}`],
     ["com.init.desktop", `${bundle}.desktop`],
     ["your.bundle.identifier", `${bundle}.mobile`],
@@ -56,15 +58,22 @@ const replacementsFor = ({ about, github, name }: Identity) => {
   ] as const;
 };
 
-/** `text` with init's names, addresses and bundle IDs swapped for the project's own. */
+const sourceOf = (find: RegExp | string) =>
+  find instanceof RegExp ? find.source : RegExp.escape(find);
+
+/**
+ * `text` with init's names, addresses and bundle IDs swapped for the project's own. In one pass, so
+ * nothing in the new ones is taken for init's.
+ */
 export const renamed = (text: string, identity: Identity) => {
-  let result = text;
+  const replacements = replacementsFor(identity);
+  const any = new RegExp(replacements.map(([find]) => `(${sourceOf(find)})`).join("|"), "gu");
 
-  for (const [find, replacement] of replacementsFor(identity)) {
-    result = result.replaceAll(find, () => replacement);
-  }
+  return text.replaceAll(any, (found, ...groups) => {
+    const index = groups.slice(0, replacements.length).findIndex((group) => group !== undefined);
 
-  return result;
+    return replacements[index]?.[1] ?? found;
+  });
 };
 
 /** The project's own README, in place of the one that sells init. */

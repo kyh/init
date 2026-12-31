@@ -30,7 +30,7 @@ describe("buildHomeGraph", () => {
     const graph = buildHomeGraph()["@graph"];
     const others = graph.filter((node) => node["@type"] !== "Organization");
 
-    assert.equal(others.length, 3);
+    assert.equal(others.length, 3); // if: init
 
     for (const node of others) {
       assert.ok("publisher" in node);

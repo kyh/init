@@ -32,7 +32,7 @@ export const renderLlmsTxt = (
     "",
     "## Optional",
     "",
-    `- [Source code](${siteConfig.repository}): GitHub repository, MIT licensed`,
+    `- [Source code](${siteConfig.repository}): GitHub repository, MIT licensed`, // if: init
     ...pages.map((page) => `- [${page.title}](${absoluteUrl(page.url)}): ${page.description}`), // if: legal or marketing
     "",
   ].join("\n");

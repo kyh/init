@@ -104,3 +104,7 @@ overrides:
 # satisfies the range, which a pinned or freshly bumped range always hits.
 minimumReleaseAge: 1440
 minimumReleaseAgeExcludePrune: true
+# The command that makes projects and adds features to them. It has a * because pnpm prunes a name that
+# isn't in the lockfile, but keeps a pattern.
+minimumReleaseAgeExclude:
+  - "@kyh/init*"

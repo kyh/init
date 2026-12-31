@@ -28,8 +28,19 @@ describe(renamed.name, () => {
     assert.equal(renamed(`"your.bundle.identifier"`, IDENTITY), `"com.myapp.mobile"`);
   });
 
+  it("leaves the command that made the project", () => {
+    assert.equal(renamed("pnpm dlx @kyh/init add", IDENTITY), "pnpm dlx @kyh/init add");
+  });
+
   it("marks the repository as missing when there is none", () => {
     assert.equal(renamed("kyh/init", { ...IDENTITY, github: undefined }), "OWNER/my-app");
+  });
+
+  it("doesn't rename the new name when it looks like init's", () => {
+    const identity = { ...IDENTITY, github: "kai/init-e2e-test", name: "init-e2e-test" };
+
+    assert.equal(renamed("github.com/kyh/init", identity), "github.com/kai/init-e2e-test");
+    assert.equal(renamed("https://init.kyh.io", identity), "https://init-e2e-test.example.com");
   });
 
   it("leaves words that only look like the name", () => {

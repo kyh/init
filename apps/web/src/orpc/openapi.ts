@@ -110,7 +110,7 @@ export const generateOpenAPIDocument = async () => {
         // else: contact: { email: siteConfig.email },
         // end: marketing
         description,
-        license: { name: "MIT", url: "https://opensource.org/licenses/MIT" },
+        license: { name: "MIT", url: "https://opensource.org/licenses/MIT" }, // if: init
         termsOfService: `${siteConfig.url}/terms`, // if: legal
         title: `${siteConfig.name} API`,
         version: "1.0.0",

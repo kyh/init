@@ -49,7 +49,8 @@ export const ANSWERS = {
   about: z
     .string("Say what it does and for whom, in one sentence")
     .trim()
-    .min(1, "Say what it does"),
+    .min(1, "Say what it does")
+    .transform((about) => (/[.!?…]$/u.test(about) ? about : `${about}.`)),
   github: z
     .string()
     .regex(/^(?:none|[a-z\d][\w-]*\/[\w.-]+)$/iu, "Write it as owner/name, or none")

@@ -277,6 +277,16 @@ describe("the contract's procedures as commands", () => {
     assert.ok(said.join("\n").includes("Invalid UUID"));
   });
 
+  it("refuses a flag or a word that nothing reads, before calling", async () => {
+    const { call, said, signedIn } = await harness();
+    await signedIn();
+
+    assert.strictEqual(await call("todo-list", ...SCOPE, "--bogus", "1"), 2);
+    assert.strictEqual(await call("whoami", "please"), 2);
+    assert.ok(said.join("\n").includes("--bogus"));
+    assert.ok(said.join("\n").includes("please"));
+  });
+
   it("says to sign in when nothing is kept, or the site no longer takes the sign-in", async () => {
     const { call, said, signedIn } = await harness();
 
