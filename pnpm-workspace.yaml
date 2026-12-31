@@ -108,3 +108,13 @@ minimumReleaseAgeExcludePrune: true
 # isn't in the lockfile, but keeps a pattern.
 minimumReleaseAgeExclude:
   - "@kyh/init*"
+
+# These packages offer their own agent skills. The repo's practices skills cover them, so an install
+# doesn't stop to ask.
+permissions:
+  "@tanstack/react-table":
+    skills: false
+  drizzle-kit:
+    skills: false
+  ultracite:
+    skills: false
