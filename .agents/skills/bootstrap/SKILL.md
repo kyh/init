@@ -1,11 +1,11 @@
 ---
 name: bootstrap
-description: Makes a new project from init with only the features it needs, up to its GitHub repo and cloud setup, or adds a feature to one made before. Use when starting a new project from init, when `@kyh/init` opens you, or when changing which features init offers.
+description: Makes a new project from init with only the features it needs, up to its GitHub repo and cloud setup if they want those, or adds a feature to one made before. Use when starting a new project from init, when `@kyh/init` opens you, or when changing which features init offers.
 ---
 
 # Make a project from init
 
-A script does what is the same every time, and you do what takes judgment. `pnpm dlx @kyh/init <name>` writes a new folder, the **project**, with the user's name on it and no optional feature but the ones they asked for. It commits that, installs, sets up the database, runs `pnpm verify` and creates the GitHub repository. You then make it theirs: copy, whatever failed, and the cloud. The project keeps nothing of init but its code. Finish each step before the next. Commands and flags live in `pnpm dlx @kyh/init --help`, `package.json`, `AGENTS.md` and the linked docs: read them there.
+A script does what is the same every time, and you do what takes judgment. `pnpm dlx @kyh/init <name>` writes a new folder, the **project**, with the user's name on it and no optional feature but the ones they asked for. It commits that, installs, sets up the database, and runs `pnpm verify`. It creates a GitHub repository only when asked to. You then make it theirs: copy, whatever failed, and the cloud. The project keeps nothing of init but its code. Finish each step before the next. Commands and flags live in `pnpm dlx @kyh/init --help`, `package.json`, `AGENTS.md` and the linked docs: read them there.
 
 - **Adding a feature to a project made before?** Go to [Add a feature later](#add-a-feature-later).
 - **Changing init itself?** [references/features.md](references/features.md) says how to keep a feature optional.
@@ -29,7 +29,7 @@ Ask everything in one go, with your question tool if you have one, and skip what
 
 - **Name**, and one sentence on what it does and for whom.
 - **Features.** Say what each adds, in the words of the list, and what you suggest for this product and why. The default is none: name one in `--with` only when they asked for it or said yes to it, because `add` can bring it in later. The exception is `organizations`, which decides who owns every row, so settle it now. If everyone should see the same rows, as in an internal tool, leave it out: step 3 says what to change.
-- **GitHub**: which account or organization, and private (suggest this) or public.
+- **GitHub**, whether they want a repository now. The default is no: everything up to step 5 works on this machine alone. If yes, which account or organization, and private (suggest this) or public.
 
 _Done when_ you have an answer, or a default you told them about, for each one.
 
@@ -38,10 +38,10 @@ _Done when_ you have an answer, or a default you told them about, for each one.
 Check the answers first. This makes nothing, and names everything that is wrong or missing at once:
 
 ```sh
-pnpm dlx @kyh/init <name> --about "<sentence>" --github <owner/name> --dry-run
+pnpm dlx @kyh/init <name> --about "<sentence>" --dry-run
 ```
 
-Add `--with <features>`, with commas between them, when they want any.
+Add `--with <features>`, with commas between them, when they want any, and `--github <owner/name>` when they want a repository.
 
 Show the user what it prints: that is what will exist. Then run the same line without `--dry-run`. It can take ten minutes when it has to download Postgres, longer than some tools let a command run: run it in the background if yours has a limit. **Work in the folder it made from here on.** It keeps a clone of init in `~/.cache/kyh-init`, which has the files that this skill links to: leave it alone.
 
@@ -83,15 +83,19 @@ Run each gate `AGENTS.md` describes, on the project as it now is: `verify`, a pr
 
 _Done when_ all of them pass. Show the user a screenshot of their app from `.evidence/`.
 
-## 5. Push
+## 5. Commit, and push if there is a repository
 
-Commit and push. If the script couldn't make the repository, run the `gh repo create` line it printed first.
+Commit. Without a repository, stop there: the project is complete on this machine, so skip step 6 too, which needs one.
 
-_Done when_ your changes are on GitHub's default branch, or the user chose to have no repository.
+With one, push. If the script couldn't make it, run the `gh repo create` line it printed first.
+
+If they want one later, replace `OWNER/<name>` in the project, commit, and run `gh repo create <owner/name> --private --source=. --remote=origin --push`.
+
+_Done when_ your changes are committed, and on GitHub's default branch if there is a repository.
 
 ## 6. Set up the cloud
 
-Set it up for the agent you are, unless they asked for the other one or both:
+Only with a repository. Set it up for the agent you are, unless they asked for the other one or both:
 
 - Claude: follow [references/claude-cloud.md](references/claude-cloud.md).
 - Codex: follow [references/codex-cloud.md](references/codex-cloud.md).
@@ -100,7 +104,7 @@ _Done when_ the reference you followed says so.
 
 ## Finish
 
-Give the user one list, with links, of everything that now exists: the folder, the repository, the cloud environment and the Claude project. Add, briefly: which features it has, what each gate showed, and what is still theirs to do (the legal pages, if they took them, the production address, hosting, keys for production in `.env.example`).
+Give the user one list, with links, of everything that now exists: the folder and, if they were made, the repository, the cloud environment and the Claude project. Add, briefly: which features it has, what each gate showed, and what is still theirs to do (the legal pages, if they took them, the production address, hosting, keys for production in `.env.example`).
 
 ## Add a feature later
 

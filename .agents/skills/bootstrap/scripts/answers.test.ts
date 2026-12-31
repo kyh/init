@@ -44,6 +44,13 @@ describe(answersFrom.name, () => {
     assert.match(problemsWith({ with: "init-docs,docs" }).join("\n"), /needs organizations too/u);
   });
 
+  it("keeps a project on this machine unless it names a repository", () => {
+    const { answers } = answersFrom({ ...GIVEN, github: undefined });
+
+    assert.equal(answers?.github, undefined);
+    assert.equal(answersFrom({ ...GIVEN, github: "kai/acme" }).answers?.github, "kai/acme");
+  });
+
   it("refuses a repository that isn't owner/name", () => {
     for (const github of ["acme", "--public/acme"]) {
       assert.equal(problemsWith({ github }).length, 1, github);
@@ -53,9 +60,9 @@ describe(answersFrom.name, () => {
   it("lists everything that is missing at once", () => {
     const { problems } = answersFrom({});
 
-    assert.equal(problems.length, 3);
+    assert.equal(problems.length, 2);
 
-    for (const flag of ["<name>", "--about", "--github"]) {
+    for (const flag of ["<name>", "--about"]) {
       assert.ok(
         problems.some((problem) => problem.startsWith(`${flag}: `)),
         flag,

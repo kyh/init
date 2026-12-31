@@ -76,12 +76,12 @@ const PROJECT_FLAGS = {
     valueHint: "features",
   },
   github: {
-    description: "The repository to create, or none. Needed",
+    description: "A repository to create and push to. Otherwise the project stays on this machine",
     type: "string",
     valueHint: "owner/name",
   },
   visibility: {
-    description: "public, or private, which it is otherwise",
+    description: "With --github: public, or private, which it is otherwise",
     type: "string",
     valueHint: "public",
   },
@@ -144,7 +144,7 @@ const project = defineCommand({
   args: PROJECT_FLAGS,
   meta: {
     description:
-      "Make a project from init, with only the features you name: files, first commit, packages, database, checks, repository. With no words at all, in a terminal, it asks, makes it, then opens your coding agent",
+      "Make a project from init, with only the features you name: files, first commit, packages, database, checks. With no words at all, in a terminal, it asks, makes it, then opens your coding agent",
     name: COMMAND,
   },
   run: async ({ args }) => {
@@ -154,6 +154,9 @@ const project = defineCommand({
       const answers = readAnswers(args, [
         ...strays(args, PROJECT_FLAGS),
         ...(json && !isDry ? ["--json: goes with --dry-run"] : []),
+        ...(args.visibility !== undefined && (args.github ?? "none") === "none"
+          ? ["--visibility: goes with --github"]
+          : []),
       ]);
 
       const folder = folderFor(answers, args.folder);
@@ -206,8 +209,8 @@ const renderOnly = defineCommand({
   run: async ({ args }) => {
     await attempt(() => {
       const recorded = recordedSchema.parse(JSON.parse(args.answers));
-      const { features: names, github = "none", ...rest } = recorded;
-      const answers = readAnswers({ ...rest, github, with: names.join(",") });
+      const { features: names, ...rest } = recorded;
+      const answers = readAnswers({ ...rest, with: names.join(",") });
 
       mkdirSync(args.out, { recursive: true });
       writeProject(args.out, render(answers));

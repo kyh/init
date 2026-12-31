@@ -11,7 +11,7 @@ import { ask, githubLogin, output, run } from "./shell.ts";
 
 const githubProblem = (repo: string) => {
   if (githubLogin() === undefined) {
-    return "--github: gh isn't installed, or isn't signed in. Run gh auth login, or answer none";
+    return "--github: gh isn't installed, or isn't signed in. Run gh auth login, or leave --github out";
   }
 
   return output("gh", ["api", `repos/${repo}`]) === undefined

@@ -15,7 +15,8 @@ You need:
 
 - Node 22 or later, [pnpm](https://pnpm.io/installation) and git
 - macOS 14 or later on Apple silicon, or Linux, to run the [local database](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) without Docker
-- [`gh`](https://cli.github.com), signed in, if you want the GitHub repository made for you
+
+It all runs on your machine. You don't need GitHub, an account or a push.
 
 ### With Claude or Codex
 
@@ -23,7 +24,7 @@ Tell your agent:
 
 > Use https://github.com/kyh/init as the boilerplate for a new project.
 
-It asks what you're building, runs the command below for you, and then does the rest: it rewrites the copy, creates the cloud environment, and walks you through making its Claude project.
+It asks what you're building, runs the command below for you, and then does the rest: it rewrites the copy and runs the app to check it. If you want a GitHub repository, it also pushes, creates the cloud environment, and walks you through making its Claude project.
 
 ### From a terminal
 
@@ -33,12 +34,12 @@ In the folder where the project should go:
 pnpm dlx @kyh/init
 ```
 
-It asks for a name, what the product does, which features to add and where to put it on GitHub. Then it makes the project, sets up the database, runs every check, creates the repository, and opens [Claude Code](https://code.claude.com/docs/en/setup), or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have it.
+It asks for a name, what the product does and which features to add. Then it makes the project, sets up the database, runs every check, and opens [Claude Code](https://code.claude.com/docs/en/setup), or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have it.
 
 To skip the questions, give the answers as flags:
 
 ```sh
-pnpm dlx @kyh/init my-app --about "Tracks sourdough starters" --with billing,marketing --github none
+pnpm dlx @kyh/init my-app --about "Tracks sourdough starters" --with billing,marketing
 ```
 
 `--dry-run` shows what that would make, and makes nothing. `--help` lists every flag.
@@ -54,6 +55,10 @@ pnpm sign-in-code  # in a second terminal: the code to sign in as dev@my-app.loc
 ```
 
 The project is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it.
+
+### On GitHub too
+
+Say yes when it asks, or add `--github you/my-app`. It creates a private repository and pushes to it, with [`gh`](https://cli.github.com) signed in. `--visibility public` makes it public.
 
 ## Features
 
