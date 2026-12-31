@@ -12,11 +12,11 @@ const INIT =
   /(?<!@)kyh\/init|init\.kyh|\bInit\b|INIT_|\binit-(?:cli|command|e2e)|@init\.|"init"|com\.init\b|your\.bundle/u;
 
 const INITS_OWN =
-  /teardown|og[-:]?video|og\.jpg|"kyh"|kyh repo|conformance|claude-code-action|ISSUE_TEMPLATE/iu;
+  /teardown|og[-:]?video|og\.jpg|"kyh"|kyh repo|conformance|claude-code-action|ISSUE_TEMPLATE|main\/LICENSE/iu;
 
 const IMPORT = /^import\b[^;]*;$/gmu;
 
-const NOT_READ = /(?:^|\/)(?:pnpm-lock\.yaml|LICENSE)$/u;
+const NOT_READ = "pnpm-lock.yaml";
 
 const REWRITTEN = /^apps\/web\/(?:content\/(?:docs|pages)\/|src\/app\/\(marketing\)\/page\.tsx)/u;
 
@@ -34,7 +34,7 @@ const linesOf = (features: readonly FeatureName[]) => {
 
   return [...files].flatMap(([file, entry]) => {
     const text =
-      "link" in entry || entry.bytes.includes(0) || NOT_READ.test(file)
+      "link" in entry || entry.bytes.includes(0) || file === NOT_READ
         ? ""
         : entry.bytes.toString("utf-8").replaceAll(IMPORT, "");
 

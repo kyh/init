@@ -77,6 +77,9 @@ export const Footer = () => (
             {
               // end: legal
             }
+            {
+              // if: init
+            }
             <li>
               <Link
                 className="text-sm text-muted-foreground transition hover:text-secondary-foreground"
@@ -86,6 +89,9 @@ export const Footer = () => (
                 Licensing
               </Link>
             </li>
+            {
+              // end: init
+            }
           </ul>
         </div>
       </div>

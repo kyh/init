@@ -14,8 +14,7 @@ const pixels = (value: number) =>
 // end: init
 
 /**
- * No `address` or `telephone`: this is a personal open-source project with no
- * premises or phone line, and a made-up PostalAddress would be worse than none.
+ * No `address` or `telephone`: a made-up PostalAddress would be worse than none.
  */
 export const buildOrganization = () =>
   ({

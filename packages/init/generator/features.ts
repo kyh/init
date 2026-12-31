@@ -197,6 +197,7 @@ export const SHARED: readonly { readonly paths: readonly string[]; readonly when
       ".github/ISSUE_TEMPLATE",
       ".github/workflows/claude.yml",
       ".github/workflows/publish.yml",
+      "LICENSE",
       ...["overview", "architecture", "build", "launch", "scale"].map(
         (section) => `apps/web/content/docs/${section}`,
       ),

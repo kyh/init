@@ -30,7 +30,7 @@ const INITS_OWN = {
 
 const ACTIONS_LOCK = ".github/workflows/actions.lock";
 
-const NOT_RENAMED = new Set(["LICENSE", "pnpm-lock.yaml"]);
+const LOCKFILE = "pnpm-lock.yaml";
 
 const WORKSPACE = "pnpm-workspace.yaml";
 
@@ -211,7 +211,7 @@ export const render = (identity: Identity) => {
     } else {
       const bytes = readFileSync(source);
 
-      if (bytes.includes(0) || NOT_RENAMED.has(file)) {
+      if (bytes.includes(0) || file === LOCKFILE) {
         files.set(moved(file), { bytes, mode });
       } else {
         const marked = applyMarks(file, bytes.toString("utf-8"), isOn);

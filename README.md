@@ -146,4 +146,4 @@ Sign in as `dev@init.local` with the code that `pnpm sign-in-code` prints. [`AGE
 
 ## License
 
-Licensed under the [MIT license](https://github.com/kyh/init/blob/main/LICENSE).
+Init is licensed under the [MIT license](https://github.com/kyh/init/blob/main/LICENSE). A project you make with `@kyh/init` is yours: it comes without a license, and doesn't have to carry init's copyright notice.
