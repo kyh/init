@@ -37,6 +37,7 @@ const replacementsFor = ({ about, github, name }: Identity) => {
     [STARTER, `: ${about.replace(/\.$/u, "")}. One typed stack`],
     [`"An AI native starter kit to build, launch, and scale your next project."`, quoted(about)],
     [/(?<=tagline: )An AI native starter kit[^"]+/gu, quoted(about).slice(1, -1)],
+    [/"Your AI-native starter kit [^"]+"/gu, quoted(about)],
     [/"Chrome extension for Init - [^"]+"/gu, quoted(about)],
     ["Init - AI Starter Kit", title],
     ["kai@kyh.io", `hello@${siteOf(name)}`],

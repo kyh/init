@@ -18,11 +18,13 @@ export const siteConfig = {
     width: 1200,
   },
   // end: marketing
-  repository: "https://github.com/kyh/init",
+  repository: "https://github.com/kyh/init", // if: legal or marketing
+  // if: marketing
   // if: init
   sameAs: ["https://github.com/kyh/init", "https://twitter.com/kaiyuhsu"],
   // else: sameAs: ["https://github.com/kyh/init"],
   // end: init
+  // end: marketing
   shortName: "Init",
   twitter: "@kaiyuhsu", // if: init
   url: siteUrl(),

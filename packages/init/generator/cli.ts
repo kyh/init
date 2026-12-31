@@ -93,7 +93,7 @@ const PROJECT_FLAGS = {
   visibility: {
     description: "Who can see the repository: public, or private, which it is otherwise",
     type: "string",
-    valueHint: "public",
+    valueHint: "private|public",
   },
   cloud: {
     description:

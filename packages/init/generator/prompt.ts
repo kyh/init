@@ -107,6 +107,15 @@ const legalText = (has: (feature: FeatureName) => boolean) => {
   ]);
 };
 
+const icons = (has: (feature: FeatureName) => boolean) =>
+  joined(", ", [
+    "`packages/ui/src/components/logo.tsx`, which sign-in and the sidebar show",
+    "`apps/web/public`",
+    has("mobile") && "`apps/mobile/src/components/logo.tsx`, `apps/mobile/assets`",
+    has("extension") && "`apps/extension/public`",
+    has("desktop") && "`apps/desktop/resources`",
+  ]);
+
 const theirsPart = ({ cloud, features, github, name }: Made) => {
   const has = (feature: FeatureName) => features.includes(feature);
 
@@ -131,7 +140,9 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
         `\`OWNER/${name}\` stands in for a repository. Leave it until there is one. To remove the links instead, change the tests that pin them.`,
       github !== undefined &&
         "If the repository is private, links to it are dead for everyone else. Remove them, on the legal pages too, along with `repository` and what uses it in `apps/web/src/lib`. Change the tests that pin them.",
-      "init's rocket is the logo. It is drawn in `packages/ui/src/components/logo.tsx`, which sign-in and the sidebar show, and it is in the icons and share images: `apps/web/public`, `apps/*/assets`, and the text in `site-config.ts` that describes them. If the user has a logo, use it in all of these. Otherwise draw a plain mark from the product's initial, and list it at the end as a stand-in.",
+      "init's rocket is the logo. " +
+        `It is drawn in ${icons(has)}, and described in \`site-config.ts\`. ` +
+        "If the user has a logo, use it in all of these. Otherwise draw a plain mark from the product's initial, and list it at the end as a stand-in.",
       "The quote beside the sign-in form, in `apps/web/src/app/(auth)/layout.tsx`, is Lorem Ipsum. Write a line about the product, or remove the panel.",
       (github === undefined || cloud === "none") &&
         "Cloud sessions in `AGENTS.md` describes the environment of init's owner. Keep it only if this user has that one.",
@@ -139,7 +150,9 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
     ),
 
     !has("organizations") &&
-      "Each person has their own rows. If everyone should see the same ones, as in an internal tool, leave `ownerId` out of the `where` clauses, and keep it only to say who made a row. Then ask who may sign up, because today anyone can.",
+      "Each person has their own rows. If everyone should see the same ones, as in an internal tool, leave `ownerId` out of the `where` clauses, and keep it only to say who made a row.",
+
+    "Ask who may sign up. Today, anyone with an email address can.",
 
     !has("legal") &&
       "There are no terms and no privacy policy. Tell the user that they need both before anyone outside their own team signs up.",
@@ -148,9 +161,9 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
   ]);
 };
 
-const PROVE = `## 2. Prove it runs
+const proof = (has: (feature: FeatureName) => boolean) => `## 2. Prove it runs
 
-Run each gate \`AGENTS.md\` describes: \`pnpm verify\`, a production build, then \`pnpm smoke\` and every \`pnpm e2e\` flow this machine can drive against the dev server. Run them one after the other: a build and \`verify\` at once overwrite each other's types. \`e2e\` drives the Chromium that this version of \`playwright-core\` expects. If it isn't installed, set \`E2E_CHROMIUM\` to another, or ask before you run \`pnpm exec playwright-core install chromium\`.
+Run each gate \`AGENTS.md\` describes: \`pnpm format:fix\` and \`pnpm verify\`, a production build, then \`pnpm smoke\` and every \`pnpm e2e\` flow this machine can drive against the dev server. Run them one after the other: a build and \`verify\` at once overwrite each other's types. \`e2e\` drives the Chromium that this version of \`playwright-core\` expects. If it isn't installed, set \`E2E_CHROMIUM\` to another, or ask before you run \`pnpm exec playwright-core install chromium\`.${has("mobile") ? " The mobile flows need `pnpm e2e:android` first. Without a device or an emulator, that downloads about 5 GB and accepts Google's licences, so ask before you run it." : ""}
 
 Done when all of them pass. Show the user a screenshot of their app from \`.evidence/\`.`;
 
@@ -181,14 +194,14 @@ export const promptFor = (made: Made, agent?: AgentCommand) => {
     `init's script made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: ${about} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
     left.length > 0 && failedPart(left),
     theirsPart(made),
-    PROVE,
+    proof((feature) => features.includes(feature)),
     github === undefined ? localPart(name) : PUSH,
     isInCloud && cloudPart(github.split("/").at(-1) ?? name, agent),
     `## Finish
 
 Tell the user first that ${name} is still init's sample, a todo list, under its new name: nothing they asked for is built yet. Then ask what to build first, and suggest it from what the project is for. If they told you already, build that next. The todos show how a feature goes through the contract, the service, the database and the pages; take them out once something replaces them. After you replace a table, run \`pnpm db:reset\`: \`pnpm db:push\` stops to ask whether it was renamed.
 
-Give the user one list, with links, of everything that now exists${github === undefined ? "" : `: the folder, the repository${isInCloud ? ", and what you set up in the cloud" : ""}`}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
+Give the user one list, with links, of everything that now exists${github === undefined ? "" : `: the folder${isInCloud ? ", the repository and what you set up in the cloud" : " and the repository"}`}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
   ]);
 };
 

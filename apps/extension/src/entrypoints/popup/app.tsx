@@ -10,6 +10,8 @@ const openOptions = () => {
   void browser.runtime.openOptionsPage();
 };
 
+const TAGLINE = "Your AI-native starter kit for building, launching, and scaling applications.";
+
 const App = () => {
   const [appUrl, setAppUrl] = useState<string | null>(null);
 
@@ -51,9 +53,7 @@ const App = () => {
 
       <div className="space-y-1">
         <h1 className="font-medium">Init</h1>
-        <p className="text-muted-foreground text-sm text-pretty">
-          Your AI-native starter kit for building, launching, and scaling applications.
-        </p>
+        <p className="text-muted-foreground line-clamp-3 text-sm text-pretty">{TAGLINE}</p>
       </div>
 
       <div className="space-y-2">
