@@ -45,7 +45,7 @@ const IMAGE_HINT = (
 
 export const ProfileFormSkeleton = () => (
   <div className="space-y-8">
-    <div className="flex items-center gap-x-8">
+    <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
       <Skeleton className="size-24 flex-none rounded-none" />
       <div>
         <Skeleton className="h-9 w-40" />
@@ -160,7 +160,7 @@ export const ProfileForm = () => {
       }}
       className="space-y-8"
     >
-      <div className="col-span-full flex items-center gap-x-8">
+      <div className="col-span-full flex flex-wrap items-center gap-x-8 gap-y-4">
         <label
           htmlFor={imageInputId}
           className="bg-secondary text-secondary-foreground hover:bg-secondary/80 relative cursor-pointer shadow-sm"

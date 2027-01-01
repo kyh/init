@@ -167,7 +167,7 @@ const InviteMembersForm = ({ onInviteSuccess }: InviteMembersFormProps) => {
                           />
                         }
                       >
-                        <XIcon className="h-4 lg:h-5" />
+                        <XIcon />
                       </TooltipTrigger>
                       <TooltipContent>Remove invite</TooltipContent>
                     </Tooltip>
@@ -182,7 +182,7 @@ const InviteMembersForm = ({ onInviteSuccess }: InviteMembersFormProps) => {
                     arrayField.pushValue(createEmptyInviteModel());
                   }}
                 >
-                  <PlusIcon className="mr-1 h-3" />
+                  <PlusIcon data-icon="inline-start" />
                   <span>Add another one</span>
                 </Button>
               )}
@@ -210,7 +210,7 @@ export const InviteMembersDialog = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger render={<Button size="sm" />}>
-        <PlusIcon className="mr-1 size-4" />
+        <PlusIcon data-icon="inline-start" />
         <span>Invite Members</span>
       </DialogTrigger>
       <DialogContent>

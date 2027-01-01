@@ -53,8 +53,8 @@ export const SelectField = ({
             field.handleBlur();
           }}
         >
-          <SelectTrigger id={id} aria-invalid={isInvalid}>
-            <SelectValue placeholder={placeholder} />
+          <SelectTrigger id={id} aria-invalid={isInvalid} className="w-full">
+            <SelectValue className={itemClassName} placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>
             {options.map((option) => (
