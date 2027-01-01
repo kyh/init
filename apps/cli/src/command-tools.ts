@@ -1,6 +1,6 @@
 import { contract } from "@repo/contract";
 import { ProcedureContract } from "@orpc/contract";
-import type { AnyContractRouter, AnyProcedureContract } from "@orpc/contract";
+import type { AnyProcedureContract, RouterContract } from "@orpc/contract";
 import { getOpenAPIMeta } from "@orpc/openapi";
 import { z } from "zod";
 
@@ -31,7 +31,7 @@ export interface CommandTool {
 
 type Found = readonly [readonly string[], AnyProcedureContract];
 
-const collect = (router: AnyContractRouter, path: readonly string[], found: Found[]) => {
+const collect = (router: RouterContract, path: readonly string[], found: Found[]) => {
   if (router instanceof ProcedureContract) {
     found.push([path, router]);
 
