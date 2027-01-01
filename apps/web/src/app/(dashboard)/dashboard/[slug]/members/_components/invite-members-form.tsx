@@ -13,6 +13,7 @@ import {
 import { toast } from "@repo/ui/components/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { PlusIcon, XIcon } from "lucide-react";
 import { z } from "zod";
 
@@ -115,12 +116,12 @@ const InviteMembersForm = ({ onInviteSuccess }: InviteMembersFormProps) => {
         void form.handleSubmit();
       }}
     >
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-4 sm:gap-2">
         <form.Field name="organizationInvitations" mode="array">
           {(arrayField) => (
             <>
               {arrayField.state.value.map((invite, index) => (
-                <div key={invite.key} className="flex items-end gap-2">
+                <div key={invite.key} className="flex flex-wrap gap-2 sm:flex-nowrap">
                   <form.AppField
                     name={`organizationInvitations[${index}].email`}
                     validators={{
@@ -131,7 +132,7 @@ const InviteMembersForm = ({ onInviteSuccess }: InviteMembersFormProps) => {
                       <field.TextField
                         label="Email"
                         labelClassName={index === 0 ? undefined : "sr-only"}
-                        className="w-7/12"
+                        className="w-full sm:w-7/12"
                         type="email"
                         required
                         placeholder="member@email.com"
@@ -146,13 +147,18 @@ const InviteMembersForm = ({ onInviteSuccess }: InviteMembersFormProps) => {
                       <field.SelectField
                         label="Role"
                         labelClassName={index === 0 ? undefined : "sr-only"}
-                        className="w-4/12"
+                        className="w-auto flex-1 sm:w-4/12 sm:flex-none"
                         options={ROLES.map((role) => ({ label: role, value: role }))}
                         itemClassName="text-sm capitalize"
                       />
                     )}
                   </form.AppField>
-                  <div className="flex w-10 justify-end">
+                  <div
+                    className={cn(
+                      "flex w-10 justify-end text-sm leading-snug",
+                      index === 0 && "pt-[calc(1lh+--spacing(1))]",
+                    )}
+                  >
                     <Tooltip>
                       <TooltipTrigger
                         render={
