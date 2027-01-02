@@ -201,6 +201,7 @@ export const SHARED: readonly { readonly paths: readonly string[]; readonly when
       ...["overview", "architecture", "build", "launch", "scale"].map(
         (section) => `apps/web/content/docs/${section}`,
       ),
+      "apps/web/public/assets/docs",
       "apps/web/public/logo-dark.svg",
       "apps/web/public/og",
       "apps/web/public/og.jpg",

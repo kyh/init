@@ -1,91 +1,35 @@
 ---
-title: "User Analytics"
-description: "Init ships no analytics by design: how Vercel Analytics, PostHog and others slot in when you need them"
-modified: 2026-12-21
+title: "Analytics"
+description: "Nothing is tracked until you add it: what to use first, and what is worth measuring"
+modified: 2027-01-02
 ---
 
-Init ships no analytics - by design. Pick a tool when you have users; here's how the pieces slot in.
+A new project tracks nobody. Add what you need, in this order.
 
-## Start: Vercel Analytics
+## Visits
 
-Zero-config traffic and Web Vitals if you deploy to Vercel ([quickstart](https://vercel.com/docs/analytics/quickstart)):
+[Vercel Web Analytics](https://vercel.com/docs/analytics/quickstart) counts visits and shows where people come from:
 
 ```bash
 pnpm -F @repo/web add @vercel/analytics
 ```
 
-```tsx
-// apps/web/src/app/layout.tsx
-import { Analytics } from "@vercel/analytics/react";
+Render its component in `apps/web/src/app/layout.tsx`, inside `<body>`. It won't tell you what people do once they sign in.
 
-// Render inside <body>
-<Analytics />;
-```
+## What people do
 
-Covers "is anyone visiting" and "is it fast". It won't tell you what users do.
+For funnels and retention, use a product tool such as [PostHog](https://posthog.com/docs/libraries/next-js). Identify people by id. If you have organizations, group by them as well, since "which teams came back this week" says more than a count of people.
 
-## Product Analytics: PostHog
+Three questions are worth answering first:
 
-When you need funnels, retention, and feature usage ([PostHog's Next.js guide](https://posthog.com/docs/libraries/next-js)):
+- **Do new people get started?** From signing up to the first thing they make.
+- **Do they come back?** Whoever used it last week, this week.
+- **Do invitations work?** Sent against accepted. The `invitation` table has both.
 
-```bash
-pnpm -F @repo/web add posthog-js
-```
+## Counting on the server
 
-Initialize in a client provider (next to `ORPCReactProvider` in `apps/web/src/app/layout.tsx`), then identify against the entities Init already has - user and organization:
+Ad blockers stop scripts in the browser. To count something you can't afford to miss, send it from the server, in the same [interceptor that logs slow procedures](/docs/launch/monitoring#what-is-slow). Never let a failed count fail the request.
 
-```typescript
-import posthog from "posthog-js";
-import { authClient } from "#/lib/auth-client.ts";
+## Say so
 
-const { data: session } = authClient.useSession();
-
-if (session) {
-  posthog.identify(session.user.id);
-  // Group by tenant, matching the org-scoped data model
-  posthog.group("organization", organization.id);
-}
-```
-
-Grouping by organization matters more than individual users in a multi-tenant app - "which workspaces are active" is the retention question.
-
-## What to Track
-
-Instrument the loops Init ships, not everything:
-
-- **Activation** - signup → first org action (first todo, first invite)
-- **Waitlist conversion** - `waitlist.join` fires → how many become users? The `waitlist` table already stores email + `userId` for the join
-- **Invites** - sent vs. accepted (the `invitation` table holds state)
-
-## Server-Side Events
-
-For events you can't trust the client to report, a client interceptor on the oRPC handler sees every procedure call:
-
-```typescript
-// apps/web/src/app/api/orpc/[[...rest]]/route.ts
-const handler = new RPCHandler(appRouter, {
-  clientInterceptors: [
-    async ({ next, path, context }) => {
-      const result = await next();
-      // capture(context.session?.user.id, path.join("."))
-      return result;
-    },
-    logUnexpectedErrors, // already there
-  ],
-});
-```
-
-Add the same interceptor to the REST handler at `/api/v1` if you want API traffic counted too.
-
-Keep it fire-and-forget - analytics must never fail a request.
-
-## Privacy
-
-- Track ids, not emails - `user.id` is enough to join against your database later
-- Update the privacy policy (`apps/web/content/pages/privacy.mdx`) in the same change that adds a tracker: it says what the code does, and today it says there are none
-- EU users? Prefer server-side capture or a cookieless config
-
-## Next Steps
-
-1. **Feedback** - [Qualitative signal](/docs/scale/user-feedback)
-2. **Growth** - [Acting on the numbers](/docs/scale/user-growth)
+Change the privacy policy, `apps/web/content/pages/privacy.mdx`, in the same commit that adds a tracker. Today it says that there is none.

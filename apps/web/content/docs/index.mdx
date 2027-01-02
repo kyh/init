@@ -1,21 +1,47 @@
 ---
-title: Init Docs
-description: The AI-native starter kit for shipping to every platform
-modified: 2026-12-22
+title: Introduction
+description: One command makes a TypeScript app that is yours, with only the features you pick
+modified: 2027-01-02
 ---
 
-Init is an AI-native starter kit: one TypeScript codebase that ships to web, mobile, browser extension, and desktop. It exists to supercharge your dev workflow — yours and your coding agents'.
+Init makes you a new app from one command. You say what it does and pick its features. You get a repository that runs, with sign-in, an API, a dashboard and a database already working, and your coding agent opens in it to do the rest.
 
-Most boilerplates optimize for the first `git clone`. Init optimizes for the ten thousand agent edits after it. AI-native means four concrete things here:
+```bash
+npx @kyh/init
+```
 
-1. **A stack AI already knows.** Tailwind, shadcn/ui, Drizzle, Postgres, Vitest, pnpm, Stripe — the same tools [Claude Code picks on its own](https://amplifying.ai/research/claude-code-picks) when given a free choice. Agents have seen these patterns millions of times; they stop guessing and start shipping. The one swap: Node's built-in test runner instead of Vitest.
-2. **Idiomatic implementations.** Auth, organizations, billing — each built the way its library's docs say to. Agents extend code that matches their training instead of fighting house exotica.
-3. **Agent rules and surfaces built in.** `AGENTS.md` conventions, `llms.txt`, markdown negotiation, a discoverable API catalog — and a runnable loop: `pnpm bootstrap --yes` provisions headlessly, and a seeded login and `pnpm e2e` drive the real app and keep screenshots as evidence. Agents build _and verify_, not just autocomplete.
-4. **Rules as checks, not prose.** Repo-specific lint rules, property tests and a real-browser evidence run catch what an agent would otherwise have to remember, so `AGENTS.md` stays short.
+![The command asking for a name, a description and which features to add](/assets/docs/cli-features.png)
 
-Start here:
+## What you get
 
-- [Introduction](/docs/overview/introduction) - what's in the box and why it's AI-native
-- [Installation](/docs/overview/installation) - running locally in minutes
-- [Agent-Driven Development](/docs/overview/agent-driven-development) - provision, seed, and verify with an agent
-- [Architecture](/docs/architecture/folder-structure) - how the monorepo fits together
+Every project starts with the same core:
+
+- **Sign-in** by emailed code, with no passwords
+- **An API** typed from the database to the screen, which also answers over REST with an OpenAPI document
+- **A dashboard** with an example todo list, and an account page
+- **A Postgres database** that runs on your machine without Docker
+- **Checks** that a person or an agent can run: types, lint, tests, and flows that drive the real app
+
+Everything else is off until you ask for it: [organizations, billing, a marketing site, a mobile app and more](/docs/overview/features). Code for a feature you didn't pick isn't in your project at all.
+
+The project is yours. It has its own name, README and git history, and it never updates itself from Init. You can still [add a feature later](/docs/overview/features#add-one-later).
+
+## Built for coding agents
+
+Most of the edits after the first commit will come from an agent, so Init is arranged for one:
+
+- **Tools agents know.** Next.js, Tailwind, shadcn/ui, Drizzle, Postgres and Stripe are close to what [Claude Code picks on its own](https://amplifying.ai/research/claude-code-picks).
+- **Each library used the way its docs say.** An agent extends patterns it has seen before.
+- **One instruction file.** `AGENTS.md` holds the commands, the layout and the rules, for every agent.
+- **Rules that run.** A mistake that keeps coming back becomes a lint rule, a type or a test, not another paragraph.
+- **Proof.** `pnpm e2e` drives the app in a real browser and keeps screenshots, so an agent can show that a change works.
+
+## Where to go next
+
+- [Create a project](/docs/overview/installation): what you need, and what the command does
+- [Features](/docs/overview/features): what each one adds, and when to take it
+- [CLI reference](/docs/overview/cli): every flag and command
+- [Local development](/docs/overview/local-development): running your project day to day
+- [Folder structure](/docs/architecture/folder-structure): how the code is laid out
+
+These docs describe Init with every feature on. Where a page covers an optional feature, it names it.

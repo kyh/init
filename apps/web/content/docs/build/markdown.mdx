@@ -1,101 +1,70 @@
 ---
-title: "Markdown"
-description: "The fumadocs-powered docs site that ships with Init, and the Markdown every page serves to agents"
-modified: 2026-12-15
+title: "Docs pages"
+description: "Write docs in MDX, order them in the sidebar, and serve them to agents as Markdown"
+modified: 2027-01-02
 ---
 
-The docs site you're reading ships with Init - [fumadocs](https://fumadocs.dev) over MDX, rendered inside the Next.js app. Use it for product docs, changelogs, or internal guides.
+With the `docs` feature, your project has a site like this one at `/docs`. It is built with [Fumadocs](https://fumadocs.dev) inside the web app, with search included.
 
-## Where Content Lives
+## Add a page
 
-```
-apps/web/
-├── content/docs/            # MDX pages (this site)
-│   ├── overview/
-│   ├── architecture/
-│   └── ...
-└── src/
-    ├── lib/source.ts        # Collections (fumadocs-mdx macro) + content loader
-    ├── mdx-components.tsx   # Components available in MDX
-    └── app/(docs)/docs/     # Layout + catch-all page
-```
-
-`src/lib/source.ts` defines the collections with `fumadocs-mdx/macro`; Next compiles each page as a module of the app, loads its content when the page renders, and hot-reloads on edit.
-
-## Adding a Page
-
-Create an `.mdx` file with frontmatter - the route follows the file path:
+Each `.mdx` file in `apps/web/content/docs` is a page, and its path is its address. `content/docs/guides/webhooks.mdx` is served at `/docs/guides/webhooks`:
 
 ```mdx
 ---
 title: "Webhooks"
-description: "Optional - shown under the title and in meta tags"
+description: "What we send, and how to check that it came from us"
+modified: 2027-01-02
 ---
 
-Punchy intro sentence.
+Your first paragraph.
 
-## First Section
+## A heading
 ```
 
-`content/docs/build/webhooks.mdx` → `/docs/build/webhooks`. It appears in the sidebar, search index, sitemap, and `llms.txt` automatically.
+`title` and `modified` are required, and the build fails without them. Search engines read `modified`, so change it when you change the page. The description shows under the title and in search results.
 
-Frontmatter is validated by the collection's schema in `src/lib/source.ts`, which runs wherever the collection is imported - a bad key fails the build, not production.
+The page is in the sidebar, the search, the sitemap and `/llms.txt` by itself.
 
-## Ordering the Sidebar
+## Order the sidebar
 
-Folders become sidebar sections. A `meta.json` in a folder controls its title and page order:
+A folder becomes a section. Give it a title and an order with a `meta.json`:
 
 ```json
-// content/docs/build/meta.json
 {
-  "title": "Build",
-  "pages": ["database", "crud", "queries", "mutations", "markdown"]
+  "title": "Guides",
+  "pages": ["webhooks", "imports"]
 }
 ```
 
-Without one, pages sort alphabetically.
+Without one, pages are sorted by name.
 
-## MDX Components
+## Use components
 
-Pages render with fumadocs defaults (`src/mdx-components.tsx`): headings get anchor links, code blocks get syntax highlighting and a copy button, and the `Callout` component is available:
+Headings get links, and code blocks get colors and a copy button. Callouts work as they are:
 
 ```mdx
-<Callout type="warn">Deletes are permanent.</Callout>
+<Callout type="warn">Deleting a project can't be undone.</Callout>
 ```
 
-Need more (Tabs, Steps, Accordions)? Import from `fumadocs-ui/components/*` and add them to `getMDXComponents`.
+Add others, such as [tabs and steps](https://fumadocs.dev/docs/ui/components), in `apps/web/src/mdx-components.tsx`.
 
-Links to other docs pages can be relative file paths - `createRelativeLink` in `app/(docs)/docs/[[...slug]]/page.tsx` resolves `./queries.mdx` to the right URL.
+Put images in `apps/web/public/assets` and write them as `![What it shows](/assets/picture.png)`.
 
-## Search
+## Markdown for agents
 
-Full-text search runs on Orama, built from the same source at request time:
+AI tools read your pages as text, without the layout around them:
 
-```typescript
-// apps/web/src/app/api/search/route.ts
-export const { GET } = createFromSource(source, { language: "english" });
-```
-
-No external service, no index to deploy. The search dialog in the docs layout queries it.
-
-## Markdown for Agents
-
-Every docs page is also machine-readable - useful when your users' AI tools read your docs:
-
-- **`/llms.txt`** - flat index of every page with canonical URLs (`src/app/llms.txt/route.ts`)
-- **`Accept: text/markdown`** - requesting the home page, any docs page, or `/about`, `/contact`, `/privacy`, `/terms` with this header returns markdown instead of HTML (unknown paths get a markdown 404). `src/proxy.ts` negotiates the request (`src/lib/agent/accept.ts`) and rewrites it to the `/api/markdown` handler, which serves it with an `x-markdown-tokens` size hint. Negotiated responses carry `Vary: Accept`, and an `Accept` that rules out both HTML and markdown gets a `406`
-- **Content-Signal** - `robots.txt` declares how AI systems may use the content (`src/app/robots.ts`)
-- **`/mcp`** - a stateless MCP server (Streamable HTTP, `src/app/mcp/route.ts`) for an agent in Claude, ChatGPT or Cursor. `docs_search` and `docs_get` read these docs, and every procedure of the contract is a tool too (`src/lib/agent/contract-tools.ts`). `@orpc/mcp`'s `McpRegistrar` registers them on a fresh `McpServer` per request. A docs tool's output schema holds `guidance` (`src/lib/agent/mcp-guidance.ts`), free text that tells the agent what to do next, and an error carries the same in `data.guidance`, so the agent can fix the call itself. A tool that acts for a person has the client [sign them in](/docs/architecture/authentication#mcp-clients-oauth) first. `pnpm smoke` signs a client in and calls a tool, and runs MCPJam's conformance suites against it on both protocol eras (`scripts/mcp-conformance.ts`)
+- **Each page** is sent as Markdown to a client that asks for it
+- **`/llms.txt`** lists every page
+- **`/mcp`** has tools to search and read the docs, with the `mcp` feature
 
 ```bash
-curl -H "Accept: text/markdown" https://your-domain.com/docs/build/crud
+curl -H "Accept: text/markdown" https://your-domain.com/docs/guides/webhooks
 ```
 
-## SEO
+`robots.txt` says how AI systems may use your pages. Change your mind in `apps/web/src/app/robots.ts`.
 
-Handled per-page from frontmatter, so give every page a `description`. `generateMetadata` in the docs page emits the title, description, canonical URL and OpenGraph/Twitter cards (`src/lib/page-metadata.ts`); each page gets its own share image from `src/app/og/docs/[...slug]/route.tsx` and TechArticle + BreadcrumbList JSON-LD (`buildDocGraph` in `src/lib/agent/structured-data.ts`). `src/app/sitemap.ts` lists every page with the `modified` date from its frontmatter as `lastmod`, which also feeds the TechArticle's `dateModified`. The field is required by the schema in `src/lib/source.ts`, so a page without one fails the build; bump it when you change the page.
+## Share images
 
-## Next Steps
-
-1. **Site structure** - [Folder structure](/docs/architecture/folder-structure)
-2. **Ship it** - [Deployment](/docs/launch/deployment)
+Every page has its own image for links on social sites, drawn from its title by `apps/web/src/app/og/docs/[...slug]/route.tsx`.
