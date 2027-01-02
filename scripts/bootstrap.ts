@@ -125,9 +125,7 @@ const provision = () => {
   console.log(
     `  Verify: ${CYAN}pnpm verify${RESET}    (the static CI gate; AGENTS.md lists the rest)`,
   );
-  console.log(
-    `  Login:  ${CYAN}dev@init.local${RESET}, code from ${CYAN}pnpm sign-in-code${RESET}  (seeded)`,
-  );
+  console.log(`  Login:  ${CYAN}dev@init.local${RESET}  (seeded; the dev server prints the code)`);
   console.log(`  Agents: read ${CYAN}AGENTS.md${RESET}\n`);
 };
 

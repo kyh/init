@@ -22,7 +22,7 @@ const seed = async () => {
 
   if (existing === undefined) {
     await signInWithCode(DEV_EMAIL, DEV_NAME);
-    console.log(`  ✓ ${DEV_EMAIL} is ready (sign in with a code: pnpm sign-in-code)`);
+    console.log(`  ✓ ${DEV_EMAIL} is ready (the dev server prints its sign-in code)`);
   } else {
     console.log(`  ✓ user ${DEV_EMAIL} already exists`);
   }

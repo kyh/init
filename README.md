@@ -49,9 +49,10 @@ pnpm dlx @kyh/init my-app --about "Tracks sourdough starters" --with billing,mar
 
 ```sh
 cd my-app
-pnpm dev:web       # http://localhost:3000
-pnpm sign-in-code  # in a second terminal: the code to sign in as dev@my-app.local
+pnpm dev:web  # http://localhost:3000
 ```
+
+Sign in as `dev@my-app.local`. No email is sent: the code shows up in that terminal.
 
 The project is yours alone. It has its own README and git history, no remote that points here, and none of the tooling that made it.
 
@@ -128,7 +129,7 @@ pnpm install && pnpm bootstrap --yes  # writes .env, starts Postgres, pushes the
 pnpm dev:web                          # http://localhost:3000
 ```
 
-Sign in as `dev@init.local` with the code that `pnpm sign-in-code` prints. [`AGENTS.md`](./AGENTS.md) has the rest: the commands, how the code is laid out, and how to check a change.
+Sign in as `dev@init.local` with the code that the dev server prints. [`AGENTS.md`](./AGENTS.md) has the rest: the commands, how the code is laid out, and how to check a change.
 
 [`packages/init/AGENTS.md`](./packages/init/AGENTS.md) says how to keep a feature optional, and how to make a trial project from your changes.
 

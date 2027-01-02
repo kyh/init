@@ -51,12 +51,12 @@ pnpm dev:web                          # http://localhost:3000 (/api/health answe
 
 ### Signing in
 
-The seeded user is `dev@init.local`, with three sample todos. Sign-in is an emailed code, never a password, and one form both signs in and signs up. `pnpm sign-in-code [email]` prints a fresh code for any address, so nothing needs an inbox; a new code replaces the last. Without a browser, exchange one for a session cookie:
+The seeded user is `dev@init.local`, with three sample todos. Sign-in is an emailed code, never a password, and one form both signs in and signs up. Nothing needs an inbox: without `RESEND_API_KEY`, the dev server prints the code it would have emailed. `pnpm --silent -F @repo/service sign-in-code [email]` mints one without the server's output; a new code replaces the last. Without a browser, exchange one for a session cookie:
 
 ```sh
 curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
   -H 'content-type: application/json' \
-  -d "{\"email\":\"dev@init.local\",\"otp\":\"$(pnpm sign-in-code)\"}" | grep -i set-cookie
+  -d "{\"email\":\"dev@init.local\",\"otp\":\"$(pnpm --silent -F @repo/service sign-in-code)\"}" | grep -i set-cookie
 ```
 
 From your own Node `fetch`, send an `Origin` header matching the app: without one, better-auth answers 403 and logs nothing.
