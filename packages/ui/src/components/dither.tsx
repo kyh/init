@@ -3,40 +3,141 @@
 import { useEffect, useRef } from "react";
 import { cn } from "cn";
 
-import { fitCells, paintCells } from "./dither-canvas.ts";
-import { ditherFrame } from "./dither-field.ts";
-import type { SceneAlign } from "./space-scene.ts";
+import { fitDots } from "./dither-canvas.ts";
+import { FRAGMENT_SHADER, RIPPLES, VERTEX_SHADER } from "./dither-shader.ts";
+
+type Align = "center" | "right";
+
+interface Ripple {
+  readonly x: number;
+  readonly y: number;
+  readonly at: number;
+}
 
 const FRAME_MS = 1000 / 15;
 
-const play = (canvas: HTMLCanvasElement, align: SceneAlign) => {
+const STILL_AT = 3;
+
+const shaderOf = (gl: WebGL2RenderingContext, type: GLenum, source: string) => {
+  const shader = gl.createShader(type);
+
+  if (shader !== null) {
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+  }
+
+  return shader;
+};
+
+const colorOf = (element: HTMLElement) => {
+  const context = document.createElement("canvas").getContext("2d");
+
+  if (context === null) {
+    return [1, 1, 1];
+  }
+
+  context.fillStyle = getComputedStyle(element).color;
+  context.fillRect(0, 0, 1, 1);
+
+  return [...context.getImageData(0, 0, 1, 1).data.subarray(0, 3)].map((part) => part / 255);
+};
+
+const keepContext = (event: Event) => {
+  event.preventDefault();
+};
+
+const painterFor = (canvas: HTMLCanvasElement, align: Align) => {
+  const gl = canvas.getContext("webgl2", { antialias: false, powerPreference: "low-power" });
+  const program = gl?.createProgram();
+
+  if (!gl || !program) {
+    return null;
+  }
+
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, VERTEX_SHADER],
+    [gl.FRAGMENT_SHADER, FRAGMENT_SHADER],
+  ] as const) {
+    const shader = shaderOf(gl, type, source);
+
+    if (shader !== null) {
+      gl.attachShader(program, shader);
+    }
+  }
+
+  gl.linkProgram(program);
+
+  if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true) {
+    return null;
+  }
+
+  const place = (name: string) => gl.getUniformLocation(program, name);
+
+  const places = {
+    center: place("center"),
+    color: place("color"),
+    grid: place("grid"),
+    radius: place("radius"),
+    ripples: place("ripples"),
+    seconds: place("seconds"),
+    textUntil: place("textUntil"),
+  };
+
+  return (seconds: number, ripples: readonly Ripple[]) => {
+    const { height, width } = canvas;
+    const isRight = align === "right";
+    const room = width * (isRight ? 0.25 : 0.5);
+
+    const waves = Array.from({ length: RIPPLES }, (_, index) => {
+      const ripple = ripples[index];
+
+      return ripple === undefined ? [0, 0, -1] : [ripple.x, ripple.y, seconds - ripple.at];
+    });
+
+    gl.viewport(0, 0, width, height);
+    gl.useProgram(program);
+    gl.uniform2f(places.grid, width, height);
+    gl.uniform2f(places.center, width - room, height / 2);
+    gl.uniform1f(places.radius, Math.min(height * 0.37, room * (isRight ? 0.47 : 0.43)));
+    gl.uniform1f(places.seconds, seconds);
+    gl.uniform1f(places.textUntil, isRight ? 0.45 : 0);
+    gl.uniform3fv(places.color, colorOf(canvas));
+    gl.uniform3fv(places.ripples, waves.flat());
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+};
+
+const play = (canvas: HTMLCanvasElement, box: HTMLElement, align: Align) => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
+  let paint: ReturnType<typeof painterFor> = null;
   let request = 0;
   let isSeen = false;
+  let dot = 1;
   let drawnAt = Number.NEGATIVE_INFINITY;
+  let ripples: Ripple[] = [];
 
   const tick = (now: number) => {
     if (now - drawnAt >= FRAME_MS) {
       drawnAt = now;
-      const { height, width } = canvas;
-      const seconds = still.matches ? 0 : now / 1000;
-
-      paintCells(canvas, ditherFrame({ align, height, seconds, width }));
+      paint ??= painterFor(canvas, align);
+      paint?.(still.matches ? STILL_AT : now / 1000, still.matches ? [] : ripples);
     }
 
-    request = isSeen && !still.matches ? requestAnimationFrame(tick) : 0;
+    request = still.matches ? 0 : requestAnimationFrame(tick);
   };
 
   const restart = () => {
     cancelAnimationFrame(request);
     drawnAt = Number.NEGATIVE_INFINITY;
-    request = requestAnimationFrame(tick);
+    request = isSeen ? requestAnimationFrame(tick) : 0;
   };
 
-  const resized = new ResizeObserver(() => {
-    fitCells(canvas);
-    restart();
+  const resized = new ResizeObserver(([entry]) => {
+    if (entry !== undefined) {
+      dot = fitDots(canvas, entry.contentRect);
+      restart();
+    }
   });
 
   const seen = new IntersectionObserver(([entry]) => {
@@ -44,48 +145,70 @@ const play = (canvas: HTMLCanvasElement, align: SceneAlign) => {
     restart();
   });
 
-  resized.observe(canvas);
-  seen.observe(canvas);
+  const ripple = ({ clientX, clientY }: PointerEvent) => {
+    const { bottom, left, right, top } = box.getBoundingClientRect();
+
+    if (clientX > left && clientX < right && clientY > top && clientY < bottom) {
+      const y = canvas.height - (clientY - top) / dot;
+
+      ripples = [{ at: performance.now() / 1000, x: (clientX - left) / dot, y }, ...ripples];
+      ripples.length = Math.min(ripples.length, RIPPLES);
+    }
+  };
+
+  const restore = () => {
+    paint = null;
+    restart();
+  };
+
+  resized.observe(box);
+  seen.observe(box);
   still.addEventListener("change", restart);
+  addEventListener("pointerdown", ripple);
+  canvas.addEventListener("webglcontextlost", keepContext);
+  canvas.addEventListener("webglcontextrestored", restore);
 
   return () => {
     cancelAnimationFrame(request);
     resized.disconnect();
     seen.disconnect();
     still.removeEventListener("change", restart);
+    removeEventListener("pointerdown", ripple);
+    canvas.removeEventListener("webglcontextlost", keepContext);
+    canvas.removeEventListener("webglcontextrestored", restore);
   };
 };
 
 /**
- * A scene in space in 1-bit dither: a ringed planet, two rockets in orbit and stars. It fills its
- * positioned parent, in the color of its text. Aligned right, it is the background of a section: it
- * keeps the left dark for what is written there, and is faint on a narrow screen, where text runs
- * all the way across. Centered, it fills a panel of its own. It rests out of view, and shows one
- * still frame to people who asked for less motion.
+ * A ringed planet that turns in a night sky, in 1-bit dither. A press sends a ripple through the
+ * sky. It fills its positioned parent, in the color of its text. Aligned right, it is the background
+ * of a section: the planet keeps to the right half, and on a narrow screen, where text runs all the
+ * way across, it is faint. Centered, it fills a panel of its own. It rests out of view, and shows
+ * one still frame to people who asked for less motion. Without WebGL it shows nothing.
  */
-export const Dither = ({
-  align = "right",
-  className,
-}: {
-  align?: SceneAlign;
-  className?: string;
-}) => {
+export const Dither = ({ align = "right", className }: { align?: Align; className?: string }) => {
+  const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(
-    () => (canvasRef.current === null ? undefined : play(canvasRef.current, align)),
+    () =>
+      canvasRef.current === null || boxRef.current === null
+        ? undefined
+        : play(canvasRef.current, boxRef.current, align),
     [align],
   );
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={boxRef}
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-0 size-full [image-rendering:pixelated]",
-        align === "right" ? "opacity-15 lg:opacity-40 xl:opacity-60" : "opacity-60",
+        "pointer-events-none absolute inset-0 overflow-hidden",
+        align === "right" ? "opacity-15 lg:opacity-70" : "opacity-70",
         className,
       )}
-    />
+    >
+      <canvas ref={canvasRef} className="max-w-none [image-rendering:pixelated]" />
+    </div>
   );
 };

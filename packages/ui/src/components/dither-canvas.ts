@@ -1,29 +1,16 @@
-const CELL_PX = 3;
+const DOT_PX = 1.5;
 
-/** Gives the canvas one pixel for each cell of the dither, at the size it is shown. */
-export const fitCells = (canvas: HTMLCanvasElement) => {
-  canvas.width = Math.ceil(canvas.clientWidth / CELL_PX);
-  canvas.height = Math.ceil(canvas.clientHeight / CELL_PX);
-};
+/**
+ * Gives the canvas one pixel for each dot of the dither. A dot is a whole number of the screen's
+ * own pixels, or the pattern would look uneven, so the canvas can stick out of its parent a bit.
+ */
+export const fitDots = (canvas: HTMLCanvasElement, { height, width }: DOMRectReadOnly) => {
+  const dot = Math.max(1, Math.round(DOT_PX * devicePixelRatio)) / devicePixelRatio;
 
-/** Draws the lit cells in the canvas's text color, and leaves the others clear. */
-export const paintCells = (canvas: HTMLCanvasElement, cells: Uint8Array) => {
-  const context = canvas.getContext("2d");
-  const { height, width } = canvas;
+  canvas.width = Math.ceil(width / dot);
+  canvas.height = Math.ceil(height / dot);
+  canvas.style.width = `${canvas.width * dot}px`;
+  canvas.style.height = `${canvas.height * dot}px`;
 
-  if (context === null || width === 0 || height === 0) {
-    return;
-  }
-
-  const image = context.createImageData(width, height);
-
-  for (const [cell, isLit] of cells.entries()) {
-    image.data[cell * 4 + 3] = isLit * 255;
-  }
-
-  context.putImageData(image, 0, 0);
-  context.globalCompositeOperation = "source-in";
-  context.fillStyle = getComputedStyle(canvas).color;
-  context.fillRect(0, 0, width, height);
-  context.globalCompositeOperation = "source-over";
+  return dot;
 };

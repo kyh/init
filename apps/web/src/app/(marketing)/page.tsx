@@ -45,7 +45,7 @@ const Page = () => (
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript }} />
     <section>
       <div className="border-border relative mx-auto max-w-7xl border-x border-b p-8 lg:py-32">
-        <div className="relative -mx-8 -mt-8 h-56 lg:hidden">
+        <div className="relative -mx-8 -mt-8 mb-6 h-56 lg:hidden">
           <Dither align="center" />
         </div>
         <div className="hidden lg:block">
