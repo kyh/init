@@ -1,10 +1,12 @@
 ---
 title: Introduction
-description: One command makes a TypeScript app that is yours, with only the features you pick
+description: One command makes an app your agents can ship, without you worrying about the code
 modified: 2027-01-02
 ---
 
 Init makes you a new app from one command. You say what it does and pick its features. You get a repository that runs, with sign-in, an API, a dashboard and a database already working, and your coding agent opens in it to do the rest.
+
+From then on you say what to build. Agents follow the patterns that are there, checks catch their mistakes, and you review the result.
 
 ```bash
 npx @kyh/init
@@ -26,15 +28,17 @@ Everything else is off until you ask for it: [organizations, billing, a marketin
 
 The project is yours. It has its own name, README and git history, and it never updates itself from Init. You can still [add a feature later](/docs/overview/features#add-one-later).
 
-## Built for coding agents
+## Ship at agent speed
 
-Most of the edits after the first commit will come from an agent, so Init is arranged for one:
+Agents write most of the code after the first commit, so Init is arranged for them:
 
-- **Tools agents know.** Next.js, Tailwind, shadcn/ui, Drizzle, Postgres and Stripe are close to what [Claude Code picks on its own](https://amplifying.ai/research/claude-code-picks).
-- **Each library used the way its docs say.** An agent extends patterns it has seen before.
+- **A stack they know.** Next.js, Tailwind, shadcn/ui, Drizzle, Postgres and Stripe are close to what [Claude Code picks on its own](https://amplifying.ai/research/claude-code-picks), and each is used the way its docs say.
 - **One instruction file.** `AGENTS.md` holds the commands, the layout and the rules, for every agent.
-- **Rules that run.** A mistake that keeps coming back becomes a lint rule, a type or a test, not another paragraph.
-- **Proof.** `pnpm e2e` drives the app in a real browser and keeps screenshots, so an agent can show that a change works.
+- **Guardrails that run.** A mistake that keeps coming back becomes a lint rule, a type or a test, not another paragraph.
+- **Proof.** `pnpm e2e` drives the app in a real browser and keeps screenshots, so you can review the result instead of every line.
+- **Parallel work.** Every branch gets its own database, on your machine or in a cloud session, so agents can work side by side.
+
+[Working with agents](/docs/overview/agent-driven-development) shows how to run them.
 
 ## Where to go next
 
