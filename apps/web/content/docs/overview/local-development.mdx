@@ -31,14 +31,7 @@ You have the commands for the features you picked.
 
 ## Sign in
 
-Sign-in is an emailed code. Locally no email is sent, so print the code instead:
-
-```bash
-pnpm sign-in-code                  # for the seeded user
-pnpm sign-in-code me@example.com   # for anyone
-```
-
-A new address signs up with the same form.
+Sign-in is an emailed code. Locally no email is sent: ask for a code on the sign-in page, and the terminal that runs `pnpm dev:web` prints it. Use the seeded user, `dev@my-app.local`, or any address you like. A new address signs up with the same form.
 
 ## The database
 
