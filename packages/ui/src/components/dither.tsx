@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { fitDots } from "./dither-canvas.ts";
 import { FRAGMENT_SHADER, RIPPLES, VERTEX_SHADER } from "./dither-shader.ts";
 
-type Align = "center" | "right";
+type Align = "corner" | "left" | "right";
 
 interface Ripple {
   readonly x: number;
@@ -17,6 +17,12 @@ interface Ripple {
 const FRAME_MS = 1000 / 15;
 
 const STILL_AT = 3;
+
+const SPOTS = {
+  corner: { down: 0.72, size: 0.33, tall: 0.6, x: 0.78 },
+  left: { down: 0.5, size: 0.28, tall: 0.4, x: 0.196 },
+  right: { down: 0.8, size: 0.19, tall: 0.6, x: 0.91 },
+} satisfies Record<Align, { down: number; size: number; tall: number; x: number }>;
 
 const shaderOf = (gl: WebGL2RenderingContext, type: GLenum, source: string) => {
   const shader = gl.createShader(type);
@@ -85,8 +91,7 @@ const painterFor = (canvas: HTMLCanvasElement, align: Align) => {
 
   return (seconds: number, ripples: readonly Ripple[]) => {
     const { height, width } = canvas;
-    const isRight = align === "right";
-    const room = width * (isRight ? 0.25 : 0.5);
+    const { down, size, tall, x } = SPOTS[align];
 
     const waves = Array.from({ length: RIPPLES }, (_, index) => {
       const ripple = ripples[index];
@@ -97,10 +102,10 @@ const painterFor = (canvas: HTMLCanvasElement, align: Align) => {
     gl.viewport(0, 0, width, height);
     gl.useProgram(program);
     gl.uniform2f(places.grid, width, height);
-    gl.uniform2f(places.center, width - room, height / 2);
-    gl.uniform1f(places.radius, Math.min(height * 0.37, room * (isRight ? 0.47 : 0.43)));
+    gl.uniform2f(places.center, width * x, height * (1 - down));
+    gl.uniform1f(places.radius, Math.min(height * tall, width * size));
     gl.uniform1f(places.seconds, seconds);
-    gl.uniform1f(places.textUntil, isRight ? 0.45 : 0);
+    gl.uniform1f(places.textUntil, align === "right" ? 0.45 : 0);
     gl.uniform3fv(places.color, colorOf(canvas));
     gl.uniform3fv(places.ripples, waves.flat());
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -181,10 +186,12 @@ const play = (canvas: HTMLCanvasElement, box: HTMLElement, align: Align) => {
 
 /**
  * A ringed planet that turns in a night sky, in 1-bit dither. A press sends a ripple through the
- * sky. It fills its positioned parent, in the color of its text. Aligned right, it is the background
- * of a section: the planet keeps to the right half, and on a narrow screen, where text runs all the
- * way across, it is faint. Centered, it fills a panel of its own. It rests out of view, and shows
- * one still frame to people who asked for less motion. Without WebGL it shows nothing.
+ * sky. It fills its positioned parent, in the color of its text. The edges crop the planet.
+ * Aligned right, it is the background of a section: the planet is at the bottom right, the sky keeps
+ * clear of the text on the left, and on a narrow screen, where text runs all the way across, it is
+ * faint. `corner` is the same crop for a band with no text in it, and `left` is for a panel. It
+ * rests out of view, and shows one still frame to people who asked for less motion. Without WebGL
+ * it shows nothing.
  */
 export const Dither = ({ align = "right", className }: { align?: Align; className?: string }) => {
   const boxRef = useRef<HTMLDivElement>(null);
