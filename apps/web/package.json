@@ -43,6 +43,7 @@
     "fumadocs-core": "^17.0.7",
     "fumadocs-mdx": "~16.1.7",
     "fumadocs-ui": "^17.0.7",
+    "geist": "^1.10.0",
     "lucide-react": "catalog:",
     "negotiator": "^1.1.0",
     "next": "catalog:",

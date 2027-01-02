@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { InstallCommand } from "#/app/(marketing)/_components/install-command.tsx";
 // else: import { WaitlistForm } from "#/app/(marketing)/_components/waitlist-form.tsx";
 // end: init
-import { Meteors } from "#/app/(marketing)/_components/meteor.tsx";
+import { Dither } from "@repo/ui/components/dither";
 import { buildHomeGraph, serializeJsonLd } from "#/lib/agent/structured-data.ts";
 import { pageMetadata } from "#/lib/page-metadata.ts";
 import { siteConfig } from "#/lib/site-config.ts";
@@ -23,10 +23,14 @@ const Page = () => (
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript }} />
     <section>
       <div className="border-border relative mx-auto max-w-7xl border-x border-b p-8 lg:py-32">
-        <div className="max-w-2xl">
-          <p className="text-muted-foreground font-light">For you and your coding agents</p>
-          <h1 className="text-secondary-foreground mt-6 text-2xl font-light text-pretty">
-            An AI native starter kit to build, launch, and scale your next project.
+        <Dither />
+        <div className="relative max-w-2xl">
+          <p className="text-muted-foreground text-sm">For you and your coding agents</p>
+          <h1 className="text-secondary-foreground mt-4 text-3xl font-medium md:text-4xl">
+            An AI native starter kit{" "}
+            <span className="text-muted-foreground">
+              to build, launch, and scale your next project.
+            </span>
           </h1>
           {
             // if: init
@@ -39,15 +43,14 @@ const Page = () => (
             // end: init
           }
         </div>
-        <Meteors />
       </div>
     </section>
     <section>
       <div className="border-border mx-auto max-w-7xl border-x border-b">
         <div className="text-secondary-foreground grid grid-cols-1 md:grid-cols-3 md:divide-x">
           <div className="flex h-full flex-col gap-6 p-8">
-            <h2>Build</h2>
-            <div className="text-muted-foreground space-y-3">
+            <h2 className="font-medium">Build</h2>
+            <div className="text-muted-foreground flex flex-1 flex-col justify-between gap-3">
               <p>
                 One TypeScript stack, typed end-to-end from database to UI, shipping to web, mobile,
                 extension, and desktop.
@@ -56,8 +59,8 @@ const Page = () => (
             </div>
           </div>
           <div className="flex h-full flex-col gap-6 p-8">
-            <h2>Launch</h2>
-            <div className="text-muted-foreground space-y-3">
+            <h2 className="font-medium">Launch</h2>
+            <div className="text-muted-foreground flex flex-1 flex-col justify-between gap-3">
               <p>Push to deploy: CI, transactional email, and a production checklist come wired.</p>
               <p className="text-sm italic">
                 The distance between working locally and live for users is a git push.
@@ -65,8 +68,8 @@ const Page = () => (
             </div>
           </div>
           <div className="flex h-full flex-col gap-6 p-8">
-            <h2>Scale</h2>
-            <div className="text-muted-foreground space-y-3">
+            <h2 className="font-medium">Scale</h2>
+            <div className="text-muted-foreground flex flex-1 flex-col justify-between gap-3">
               <p>
                 Multi-tenant from day one, typed end-to-end, documented by a self-updating agent
                 wiki.

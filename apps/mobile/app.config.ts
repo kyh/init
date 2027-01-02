@@ -10,7 +10,7 @@ const appConfig = ({ config }: ConfigContext) =>
       },
       package: "your.bundle.identifier",
     },
-    backgroundColor: "#09090B",
+    backgroundColor: "#101010",
     experiments: {
       reactCompiler: true,
       typedRoutes: true,
@@ -34,7 +34,7 @@ const appConfig = ({ config }: ConfigContext) =>
       [
         "expo-splash-screen",
         {
-          backgroundColor: "#09090B",
+          backgroundColor: "#101010",
           image: "./assets/icon-dark.png",
         },
       ],

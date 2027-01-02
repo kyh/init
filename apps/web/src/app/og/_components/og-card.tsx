@@ -3,9 +3,9 @@ import { Logo } from "@repo/ui/components/logo";
 
 import { siteConfig } from "#/lib/site-config.ts";
 
-const BACKGROUND = "#09090b";
+const BACKGROUND = "#101010";
 const FOREGROUND = "#fafafa";
-const MUTED = "#9f9fa9";
+const MUTED = "#a1a1a1";
 const BORDER = "rgba(255, 255, 255, 0.1)";
 
 interface OgCardProps {

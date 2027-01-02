@@ -33,10 +33,10 @@ export const InstallCommand = () => {
   };
 
   return (
-    <div className="border-border mt-10 flex h-11 max-w-sm items-center justify-between rounded-lg border pr-1.5 pl-4">
+    <div className="border-border bg-background mt-10 flex h-11 max-w-sm items-center justify-between rounded-lg border pr-1.5 pl-4">
       <code className="text-secondary-foreground font-mono text-sm">{COMMAND}</code>
       <Button
-        variant="ghost"
+        variant="secondary"
         size="sm"
         aria-live="polite"
         onClick={() => {
