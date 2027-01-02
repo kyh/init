@@ -16,7 +16,7 @@ const Layout = (props: LayoutProps<"/">) => (
     <div className="bg-muted relative hidden h-full flex-col px-8 py-4 text-white md:py-10 lg:flex dark:border-r">
       <div className="absolute inset-0 bg-neutral-900" />
       <div className="absolute inset-x-0 top-0 h-3/4">
-        <Dither />
+        <Dither align="center" />
       </div>
       <Link className="relative z-20 flex items-center" href="/">
         <Logo />

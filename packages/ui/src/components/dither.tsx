@@ -3,34 +3,13 @@
 import { useEffect, useRef } from "react";
 import { cn } from "cn";
 
+import { fitCells, paintCells } from "./dither-canvas.ts";
 import { ditherFrame } from "./dither-field.ts";
-
-const CELL_PX = 3;
+import type { SceneAlign } from "./space-scene.ts";
 
 const FRAME_MS = 1000 / 15;
 
-const draw = (canvas: HTMLCanvasElement, seconds: number) => {
-  const context = canvas.getContext("2d");
-  const { height, width } = canvas;
-
-  if (context === null || width === 0 || height === 0) {
-    return;
-  }
-
-  const image = context.createImageData(width, height);
-
-  for (const [cell, isLit] of ditherFrame({ height, seconds, width }).entries()) {
-    image.data[cell * 4 + 3] = isLit * 255;
-  }
-
-  context.putImageData(image, 0, 0);
-  context.globalCompositeOperation = "source-in";
-  context.fillStyle = getComputedStyle(canvas).color;
-  context.fillRect(0, 0, width, height);
-  context.globalCompositeOperation = "source-over";
-};
-
-const play = (canvas: HTMLCanvasElement) => {
+const play = (canvas: HTMLCanvasElement, align: SceneAlign) => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
   let request = 0;
@@ -40,7 +19,10 @@ const play = (canvas: HTMLCanvasElement) => {
   const tick = (now: number) => {
     if (now - drawnAt >= FRAME_MS) {
       drawnAt = now;
-      draw(canvas, now / 1000);
+      const { height, width } = canvas;
+      const seconds = still.matches ? 0 : now / 1000;
+
+      paintCells(canvas, ditherFrame({ align, height, seconds, width }));
     }
 
     request = isSeen && !still.matches ? requestAnimationFrame(tick) : 0;
@@ -53,8 +35,7 @@ const play = (canvas: HTMLCanvasElement) => {
   };
 
   const resized = new ResizeObserver(() => {
-    canvas.width = Math.ceil(canvas.clientWidth / CELL_PX);
-    canvas.height = Math.ceil(canvas.clientHeight / CELL_PX);
+    fitCells(canvas);
     restart();
   });
 
@@ -76,21 +57,33 @@ const play = (canvas: HTMLCanvasElement) => {
 };
 
 /**
- * A meteor shower in 1-bit dither, for the background of a section. It fills its positioned
- * parent, in the color of its text, and keeps the left dark for what is written there. On a narrow
- * screen, where text runs all the way across, it is faint. It rests out of view, and shows one still frame to people who asked for less motion.
+ * A scene in space in 1-bit dither: a ringed planet, two rockets in orbit and stars. It fills its
+ * positioned parent, in the color of its text. Aligned right, it is the background of a section: it
+ * keeps the left dark for what is written there, and is faint on a narrow screen, where text runs
+ * all the way across. Centered, it fills a panel of its own. It rests out of view, and shows one
+ * still frame to people who asked for less motion.
  */
-export const Dither = ({ className }: { className?: string }) => {
+export const Dither = ({
+  align = "right",
+  className,
+}: {
+  align?: SceneAlign;
+  className?: string;
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => (canvasRef.current === null ? undefined : play(canvasRef.current)), []);
+  useEffect(
+    () => (canvasRef.current === null ? undefined : play(canvasRef.current, align)),
+    [align],
+  );
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-0 size-full opacity-20 [image-rendering:pixelated] lg:opacity-40 xl:opacity-60",
+        "pointer-events-none absolute inset-0 size-full [image-rendering:pixelated]",
+        align === "right" ? "opacity-15 lg:opacity-40 xl:opacity-60" : "opacity-60",
         className,
       )}
     />
