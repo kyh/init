@@ -16,7 +16,7 @@ export const Header = () => (
           // if: docs
         }
         <Link
-          className="text-muted-foreground hover:text-secondary-foreground px-4 py-2 transition"
+          className="text-muted-foreground hover:text-secondary-foreground px-2 py-2 transition md:px-4"
           href="/docs"
         >
           Documentation
@@ -25,7 +25,7 @@ export const Header = () => (
           // end: docs
         }
         <Link
-          className="text-muted-foreground hover:text-secondary-foreground px-4 py-2 transition"
+          className="text-muted-foreground hover:text-secondary-foreground px-2 py-2 transition md:px-4"
           href="https://github.com/kyh/init"
           target="_blank"
         >
