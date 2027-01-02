@@ -1,4 +1,4 @@
 {
-  "title": "Overview",
-  "pages": ["introduction", "installation", "local-development", "agent-driven-development"]
+  "title": "Get started",
+  "pages": ["installation", "features", "cli", "local-development", "agent-driven-development"]
 }

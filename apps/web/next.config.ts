@@ -46,6 +46,16 @@ const config: NextConfig = {
   },
   pageExtensions: ["js", "jsx", "md", "mdx", "ts", "tsx"], // if: docs or legal or marketing
   partialPrefetching: true,
+  // if: init
+  redirects: () => [
+    { destination: "/docs", permanent: true, source: "/docs/overview/introduction" },
+    {
+      destination: "/docs/scale/user-growth",
+      permanent: true,
+      source: "/docs/scale/user-feedback",
+    },
+  ],
+  // end: init
   // if: marketing
   // else: redirects: () => [{ destination: "/dashboard", permanent: false, source: "/" }],
   // end: marketing

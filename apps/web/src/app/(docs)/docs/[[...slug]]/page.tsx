@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Dither } from "@repo/ui/components/dither";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 
@@ -31,12 +32,40 @@ const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
   );
 
   return (
-    <DocsPage toc={toc} full={page.data.full}>
+    <DocsPage
+      breadcrumb={{ className: "*:text-muted-foreground *:font-normal" }}
+      full={page.data.full}
+      tableOfContent={{ container: { className: "border-s ps-8" } }}
+      toc={toc}
+    >
       {/* oxlint-disable-next-line react/no-danger -- JSON-LD must be inline script text; serializeJsonLd escapes `<` */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript }} />
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
-      <DocsBody>
+      {page.slugs.length === 0 ? (
+        <header className="relative -mx-4 -mt-6 border-b px-4 pb-8 md:-mx-6 md:-mt-8 md:px-6 lg:py-20 xl:-mx-8 xl:-mt-14 xl:px-8 xl:py-24">
+          <div className="relative -mx-4 mb-8 h-48 border-b md:-mx-6 lg:hidden">
+            <Dither align="corner" />
+          </div>
+          <div className="hidden lg:block">
+            <Dither />
+          </div>
+          <div className="relative lg:max-w-72">
+            <DocsTitle className="text-secondary-foreground text-3xl font-medium">
+              {page.data.title}
+            </DocsTitle>
+            <DocsDescription className="mt-4 mb-0 text-base">
+              {page.data.description}
+            </DocsDescription>
+          </div>
+        </header>
+      ) : (
+        <>
+          <DocsTitle className="text-secondary-foreground text-2xl font-medium">
+            {page.data.title}
+          </DocsTitle>
+          <DocsDescription className="text-base">{page.data.description}</DocsDescription>
+        </>
+      )}
+      <DocsBody className="[--tw-prose-body:var(--muted-foreground)] prose-headings:font-medium prose-h2:text-xl prose-h3:text-lg [&_:not(pre)>code]:wrap-anywhere md:[&_:not(pre)>code]:text-nowrap [&_td_code]:text-nowrap">
         <MDXContent
           components={getMDXComponents({
             a: createRelativeLink(source, page),

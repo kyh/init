@@ -1,77 +1,41 @@
 ---
-title: "CRUD"
-description: "Add a complete feature, from database table to oRPC router to UI, following the todo reference implementation"
-modified: 2026-12-30
+title: "Build a feature"
+description: "Add a feature from the table to the page, by copying how the sample todos are built"
+modified: 2027-01-02
 ---
 
-Add a complete feature to Init: database table → API router → UI. The todo feature is the reference implementation, and the source of truth when this page and it disagree - this guide builds a `post` feature the same way. Copy the pattern, rename the nouns.
+Every feature is built the same way, and the sample todos show how. This page builds `post` by following them. If the two ever disagree, trust the code.
 
-The full path touches four packages:
+An agent can do all of this. Ask it to "add posts, built like todos", and use this page to check its work.
 
-```
-packages/db/src/drizzle-schema.ts             # 1. Table
-packages/contract/src/post/post-schema.ts     # 2. Zod inputs
-packages/contract/src/post/post-contract.ts   # 3. Procedure contract
-packages/contract/src/index.ts                #    Register
-packages/service/src/post/post-router.ts          # 4. Implementation
-packages/service/src/root-router.ts               #    Mount
-apps/web/src/app/.../posts/page.tsx           # 5. Server page
-apps/web/src/app/.../posts/_components/       # 6. Client UI
-```
+You will write:
 
-## 1. Define the Table
+1. A table
+2. A contract: what goes in, and what comes out
+3. A router: what it does
+4. A page
+5. Tests
 
-```typescript
-// packages/db/src/drizzle-schema.ts
-export const post = pgTable.withRLS(
-  "post",
-  (t) => ({
-    id: t.uuid().notNull().primaryKey().defaultRandom(),
-    ownerId: t
-      .text()
-      .notNull()
-      .references(() => owner.id, { onDelete: "cascade" }),
-    title: t.text().notNull(),
-    content: t.text(),
-    createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: t
-      .timestamp({ withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdate(() => new Date()),
-  }),
-  (table) => [index("post_owner_id_idx").on(table.ownerId)],
-);
+The example is for a project with organizations. Without them, drop `[slug]` from the paths and `slug` from the test.
 
-// packages/db/src/drizzle-relations.ts
-export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
-  // ...
-  post: {
-    owner: r.one.organization({ from: r.post.ownerId, to: r.organization.id }),
-  },
-}));
-```
+## 1. The table
 
-Every rule here matters: `ownerId` says whose row it is (`owner` is the organization table), the index makes the list query fast, `cascade` cleans up when the organization is deleted, `pgTable.withRLS` keeps PostgREST locked out. See [Data Modelling](/docs/build/database) for why.
-
-## 2. Push the Schema
+Add `post` to `packages/db/src/drizzle-schema.ts`, as in [Data modelling](/docs/build/database#a-table), and push it:
 
 ```bash
 pnpm db:push
 ```
 
-No migration files, no codegen. Types flow from the schema definition immediately.
+## 2. The contract
 
-## 3. Validate Inputs
+First the shapes. `postSchema` is what clients receive, one field for each column they should see:
 
-```typescript
-// packages/contract/src/post/post-schema.ts
+```typescript title="packages/contract/src/post/post-schema.ts"
 import { z } from "zod";
 
 import { scopeInput } from "../scope.ts";
 
 export const postSchema = z.object({
-  content: z.string().nullable(),
   createdAt: z.date(),
   id: z.uuid(),
   ownerId: z.string(),
@@ -81,7 +45,6 @@ export const postSchema = z.object({
 
 export const createPostInput = scopeInput.extend({
   title: z.string().trim().min(1, "Title is required").max(255),
-  content: z.string().optional(),
 });
 
 export const deletePostInput = scopeInput.extend({
@@ -89,14 +52,11 @@ export const deletePostInput = scopeInput.extend({
 });
 ```
 
-Schemas for owned rows extend `scopeInput`, so naming the organization, by `organizationId` or `slug`, is part of each procedure's declared contract - `requireScope` (step 5) reads it off the validated input. The pages here send the id, because [the cache is keyed by it](/docs/build/queries#organization-data-is-keyed-by-id). `postSchema` is the row as clients receive it: one field per column of the table in step 1, written by hand so the contract never imports `@repo/db`.
+`scopeInput` is how a request says whose rows it means. Every input about owned rows extends it.
 
-## 4. Declare the Contract
+Then the procedures:
 
-The contract is what clients type against: input, output, error codes, and OpenAPI metadata. No handlers, no server imports.
-
-```typescript
-// packages/contract/src/post/post-contract.ts
+```typescript title="packages/contract/src/post/post-contract.ts"
 import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 
@@ -104,39 +64,26 @@ import { scopedBase, scopeInput } from "../scope.ts";
 import { createPostInput, deletePostInput, postSchema } from "./post-schema.ts";
 
 export const postContract = {
-  list: scopedBase
-    .meta(openapi({ summary: "List posts", description: "...", tags: ["Post"] }))
-    .input(scopeInput)
-    .output(z.object({ posts: z.array(postSchema) })),
   create: scopedBase
-    .meta(openapi({ summary: "Create a post", description: "...", tags: ["Post"] }))
+    .meta(openapi({ description: "Creates a post.", summary: "Create a post", tags: ["Post"] }))
     .input(createPostInput)
     .output(z.object({ post: postSchema })),
   delete: scopedBase
-    .meta(openapi({ summary: "Delete a post", description: "...", tags: ["Post"] }))
+    .meta(openapi({ description: "Deletes a post.", summary: "Delete a post", tags: ["Post"] }))
     .input(deletePostInput)
     .output(z.object({ post: postSchema })),
+  list: scopedBase
+    .meta(openapi({ description: "Lists every post.", summary: "List posts", tags: ["Post"] }))
+    .input(scopeInput)
+    .output(z.object({ posts: z.array(postSchema) })),
 };
 ```
 
-Register it in `packages/contract/src/index.ts`:
+Add `post: postContract` to `packages/contract/src/index.ts`.
 
-```typescript
-export const contract = {
-  account: accountContract,
-  organization: organizationContract,
-  post: postContract, // Add here
-  todo: todoContract,
-  waitlist: waitlistContract,
-};
-```
+## 3. The router
 
-`scopedBase` declares `NOT_FOUND`, `FORBIDDEN` and `UNAUTHORIZED` and marks the operation as session-authenticated in `/openapi.json`. `list` needs nothing but the organization, so it takes `scopeInput` itself. If a client form needs the Zod schema at runtime, add `"./post/post-schema"` to `exports` in `packages/contract/package.json` (see `waitlist-schema`).
-
-## 5. Implement the Router
-
-```typescript
-// packages/service/src/post/post-router.ts
+```typescript title="packages/service/src/post/post-router.ts"
 import { post } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
@@ -147,68 +94,50 @@ import { requireScope } from "../scope.ts";
 const authed = os.post.use(requireSession);
 
 export const postRouter = {
-  list: authed.list.use(requireScope).handler(async ({ context }) => {
-    const posts = await context.db.query.post.findMany({
-      where: { ownerId: context.scope.id },
-      orderBy: { createdAt: "desc" },
-    });
-
-    return { posts };
-  }),
   create: authed.create.use(requireScope).handler(async ({ context, input }) => {
-    const [createdPost] = await context.db
+    const [created] = await context.db
       .insert(post)
-      .values({
-        ownerId: context.scope.id,
-        title: input.title,
-        content: input.content,
-      })
+      .values({ ownerId: context.scope.id, title: input.title })
       .returning();
 
-    if (!createdPost) {
+    if (!created) {
       throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "Post was not created" });
     }
 
-    return { post: createdPost };
+    return { post: created };
   }),
   delete: authed.delete.use(requireScope).handler(async ({ context, input }) => {
-    const [deletedPost] = await context.db
+    const [deleted] = await context.db
       .delete(post)
       .where(and(eq(post.id, input.id), eq(post.ownerId, context.scope.id)))
       .returning();
 
-    if (!deletedPost) {
+    if (!deleted) {
       throw new ORPCError("NOT_FOUND", { message: "Post not found" });
     }
 
-    return { post: deletedPost };
+    return { post: deleted };
+  }),
+  list: authed.list.use(requireScope).handler(async ({ context }) => {
+    const posts = await context.db.query.post.findMany({
+      orderBy: { createdAt: "desc" },
+      where: { ownerId: context.scope.id },
+    });
+
+    return { posts };
   }),
 };
 ```
 
-`requireSession` goes on the implementer, so it runs before input validation and anonymous callers get `UNAUTHORIZED`. `requireScope` (in `packages/service/src/scope.ts`) then resolves the organization the validated input names and proves membership before any handler runs - so handlers just read `context.scope.id`. The router is a plain object: `os.post.router({...})` would re-apply `requireSession`, running it twice. Every mutation still filters by `ownerId` in the `where` clause, so a valid member of org A can never touch org B's rows.
+Note `ownerId` in every `where`. Without it, anyone could delete a post by guessing its id.
 
-Mount it in the root router:
+Add `post: postRouter` to `packages/service/src/root-router.ts`. It doesn't compile until every procedure in the contract is there. From here on, `orpc.post` autocompletes in every app.
 
-```typescript
-// packages/service/src/root-router.ts
-export const appRouter = os.router({
-  account: accountRouter,
-  organization: organizationRouter,
-  post: postRouter, // Add here
-  todo: todoRouter,
-  waitlist: waitlistRouter,
-});
-```
+## 4. The page
 
-`os.router` fails to compile until every contract procedure is implemented with matching types. `orpc.post.*` now autocompletes in every app.
+The page is a server component. It starts the query and hands over to a client component:
 
-## 6. Build the Page
-
-Server component: `ScopePage` checks the session, turns the slug into the organization's id, runs your prefetch and hydrates. The session and `params` are request data, so they're read under `<Suspense>` (see [Rendering and Prefetching](/docs/build/queries#rendering-and-prefetching)).
-
-```tsx
-// apps/web/src/app/(dashboard)/dashboard/[slug]/posts/page.tsx
+```tsx title="apps/web/src/app/(dashboard)/dashboard/[slug]/posts/page.tsx"
 import { Suspense } from "react";
 
 import { PageHeader } from "#/components/header.tsx";
@@ -235,12 +164,12 @@ const Page = (props: PageProps<"/dashboard/[slug]/posts">) => (
 export default Page;
 ```
 
-## 7. Build the Client Component
+The client component reads the query, and refreshes it after a change:
 
-```tsx
-// apps/web/src/app/(dashboard)/dashboard/[slug]/posts/_components/post-list.tsx
+```tsx title="apps/web/src/app/(dashboard)/dashboard/[slug]/posts/_components/post-list.tsx"
 "use client";
 
+import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 
@@ -250,56 +179,51 @@ import { orpc } from "#/orpc/browser.ts";
 export const PostList = () => {
   const scope = useScope();
   const queryClient = useQueryClient();
-
-  // Resolves instantly from the server prefetch - no loading spinner
   const { data } = useSuspenseQuery(orpc.post.list.queryOptions({ input: scope }));
-
-  // Refetch this list after a write - each mutation invalidates only
-  // what it touched; there's no global invalidate-everything net behind it
-  const invalidatePosts = () =>
-    queryClient.invalidateQueries({ queryKey: orpc.post.list.key({ input: scope }) });
 
   const createPost = useMutation(
     orpc.post.create.mutationOptions({
       onError: (error) => toast.error(error.message),
-      onSuccess: invalidatePosts,
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({ queryKey: orpc.post.list.key({ input: scope }) });
+      },
     }),
   );
 
   return (
-    <ul>
-      {data.posts.map((post) => (
-        <li key={post.id}>{post.title}</li>
-      ))}
-    </ul>
+    <>
+      <Button
+        loading={createPost.isPending}
+        onClick={() => {
+          createPost.mutate({ ...scope, title: "New post" });
+        }}
+      >
+        Add a post
+      </Button>
+      <ul>
+        {data.posts.map((post) => (
+          <li key={post.id}>{post.title}</li>
+        ))}
+      </ul>
+    </>
   );
 };
 ```
 
-The full reference - inline editing, delete confirmation, per-row pending states - is `apps/web/src/app/(dashboard)/dashboard/[slug]/(home)/_components/todo-list.tsx`, with its data and writes in `use-todos.ts` beside it.
+Add a link to the sidebar, in `apps/web/src/app/(dashboard)/_components/sidebar.tsx`. For a form, editing in place and asking before a delete, see `todo-list.tsx` and `use-todos.ts`.
 
-## 8. Test It
+## 5. Tests
 
-Run the real router against the test database (`pnpm db:start` provides one; `pnpm db:push` gives it the new table):
+Test the router against a real database. Nothing is mocked:
 
-```typescript
-// packages/service/src/post/post-router.test.ts
+```typescript title="packages/service/src/post/post-router.test.ts"
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
-import { db } from "@repo/db/drizzle-client";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
 import { createScope } from "../test-support/scope.test-utils.ts";
 import { postRouter } from "./post-router.ts";
-
-describe("postRouter input", () => {
-  test("rejects unauthenticated callers", async () => {
-    const caller = createRouterClient(postRouter, { context: { db, session: null } });
-
-    await assert.rejects(caller.list({ slug: "acme" }), { code: "UNAUTHORIZED" });
-  });
-});
 
 describe("postRouter", { skip: dbSuiteSkip }, () => {
   resetDatabaseBeforeEach();
@@ -322,34 +246,20 @@ describe("postRouter", { skip: dbSuiteSkip }, () => {
 pnpm -F @repo/service test
 ```
 
-The first suite needs no database and runs everywhere. The second runs against the database `TEST_POSTGRES_URL` names, emptied before each test, and is reported skipped without one. `todo-router.test.ts` covers other owners' rows, updates and missing rows the same way; `auth/orpc-middleware.test.ts` covers missing organizations and non-members.
-
-## 9. Test It End to End
-
-Types and router tests don't show the page works. Add a flow beside `todos` in `scripts/e2e/flows.ts` (route, files, and the words on screen that show it), run it against `pnpm dev:web`, and cite `.evidence/<flow>/` in the PR:
+Then show that the page works. Add a flow beside `todos` in `scripts/e2e/flows.ts`, start `pnpm dev:web`, and run it:
 
 ```bash
 pnpm e2e posts
 ```
 
-## Ship It Everywhere
+## On the other surfaces
 
-Nothing else to do. The mobile app (`apps/mobile/src/utils/api.ts`) types its client with the same `ContractClient`, so `orpc.post.list` works there too. The extension and desktop shells open the web app itself, so they get the feature for free.
+- **REST** and the **CLI** have posts already: both are made from the contract.
+- **MCP** needs to know whether each procedure reads, adds or deletes. `pnpm typecheck` points you to the line.
+- **Mobile** needs a screen of its own. If it shouldn't have one, say why in its `surface-parity.test.ts`, or that test fails.
 
-## Checklist
+## Before you call it done
 
-- Table has `ownerId` + index + `pgTable.withRLS`
-- `pnpm db:push` ran
-- Zod schema extends `scopeInput` and validates the feature's own fields
-- Contract built on `scopedBase` with `.input()` and `.output()`, registered in `packages/contract/src/index.ts`
-- Router built from `os.post.use(requireSession)`; each procedure `.use(requireScope)` and filters mutations by `ownerId`
-- Router mounted in `root-router.ts`
-- Page prefetches; client uses `useSuspenseQuery`
-- Tests cover the unauthorized paths
-- A `pnpm e2e` flow drives the page, and the PR cites its evidence
-
-## Next Steps
-
-1. **Data fetching** - [Queries in depth](/docs/build/queries)
-2. **Data mutations** - [Mutations in depth](/docs/build/mutations)
-3. **API reference** - [oRPC architecture](/docs/architecture/api)
+- Every `where` has `ownerId`
+- `pnpm verify` passes
+- `pnpm e2e posts` passes, and its screenshots are in the pull request

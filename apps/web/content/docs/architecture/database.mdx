@@ -1,157 +1,69 @@
 ---
 title: "Database"
-description: "Postgres with Drizzle ORM: local Supabase in development, schema push, and authorization in oRPC"
-modified: 2026-12-30
+description: "Postgres with Drizzle: one connection, a schema you push instead of migrate, and a local database per branch"
+modified: 2027-01-02
 ---
 
-Init uses Postgres with Drizzle ORM for type-safe queries - local Supabase in development (Postgres as a native process), a Supabase project in production by default. This guide covers the setup, schema, and development workflow.
+The database is Postgres, and [Drizzle](https://orm.drizzle.team) is how the code talks to it. Locally it runs on your machine. In production it is a Supabase project by default, though any Postgres works: `POSTGRES_URL` is the only thing the app reads.
 
-## Overview
+## The files
 
-The stack:
+All of them are in `packages/db/src`:
 
-- **Postgres** - from the Supabase CLI locally (the major `packages/db/supabase/config.toml` names), a Supabase project (or any Postgres) in production
-- **Drizzle ORM** - Type-safe queries over postgres.js
-- **drizzle-kit push** - Schema sync, no migration files
-- **RLS deny-by-default** - Authorization lives in oRPC, not the database
+| File                     | What it holds                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| `drizzle-schema.ts`      | Your tables                                                                            |
+| `drizzle-schema-auth.ts` | better-auth's tables, [kept by hand](/docs/architecture/authentication#schema-changes) |
+| `drizzle-relations.ts`   | How tables relate, for queries that reach across them                                  |
+| `drizzle-client.ts`      | The one connection, shared by the API and sign-in                                      |
 
-## Architecture
+## The schema is pushed
 
-```mermaid
-graph TB
-    A[oRPC Procedures] --> B[Drizzle ORM]
-    B --> C[postgres.js]
-    C --> D[(Postgres)]
-
-    E[drizzle-schema.ts] --> F[drizzle-kit push]
-    F --> D
-```
-
-## Client
-
-One server-side client, shared by the API and better-auth: `packages/db/src/drizzle-client.ts`. It is postgres.js with `prepare: false`, because production's `POSTGRES_URL` is a transaction-mode pooler, and a small capped pool that a serverless instance releases when idle. Its comments say why each option is set; [postgres.js](https://github.com/porsager/postgres) documents them.
-
-`POSTGRES_URL` is the only connection env var the app reads; locally, `pnpm db:start` writes it into `.env.database`. `drizzle-kit` alone prefers `POSTGRES_URL_NON_POOLING` when set.
-
-## Schema
-
-Two schema files and one relation graph:
-
-- `packages/db/src/drizzle-relations.ts` - `defineRelations` over both schema files; it powers `db.query.*` and is how the better-auth adapter finds its tables
-- `packages/db/src/drizzle-schema.ts` - application tables (`waitlist`, `todo`)
-- `packages/db/src/drizzle-schema-auth.ts` - better-auth's tables, maintained by hand (the warning at its top says why)
-
-### Application Tables
-
-`waitlist` and `todo` in `packages/db/src/drizzle-schema.ts` are the two templates: [Data Modelling](/docs/build/database) walks through the choices each one makes. Unnamed columns take snake_case SQL names because the file's `pgTable` is Drizzle's `snakeCase.table`.
-
-### Row Level Security
-
-Every table is declared through `pgTable.withRLS` with no policies - deny by default. The app never hands Postgres to untrusted clients, so it's defense in depth rather than the primary control: it means a connection made with a non-owner role reads nothing by default. That includes Supabase's Data API, which serves the `public` schema to the `anon` and `authenticated` roles while it's on; the app doesn't use it, so turn it off ([Deployment](/docs/launch/deployment#database-supabase)). Authorization lives in oRPC. The server's Drizzle connection is unaffected: the table owner bypasses RLS.
-
-The auth tables follow the same rule; keep it when you edit them.
-
-### Auth Tables
-
-Hand-maintained: after changing better-auth plugins, compare `drizzle-schema-auth.ts` against [better-auth's schema for each plugin](https://www.better-auth.com/docs/concepts/database) and push.
-
-## Configuration
-
-`packages/db/drizzle.config.ts`: both schema files, the `public` schema only, and a direct connection (`POSTGRES_URL_NON_POOLING` when set) with a short `lock_timeout`, so a push that can't take its lock fails instead of queueing queries behind it.
-
-## Development Workflow
-
-Init uses `drizzle-kit push` - schema goes straight to the database, no migration files.
+There are no migration files. The TypeScript schema is the truth, and `drizzle-kit push` makes the database match it:
 
 ```bash
-pnpm db:start         # Start local Postgres (Supabase)
-pnpm db:stop          # Stop local Postgres
-pnpm db:push          # Push schema to the local dev and test databases
-pnpm db:push-remote   # Print the plan for production (.env.production.local), push once you type yes
-pnpm -F @repo/db push:check  # Fail unless a second push would change nothing
-pnpm db:reset         # Reset local database, push the schema, re-seed
+pnpm db:push           # your local databases, the test one included
+pnpm db:push-remote    # production: prints the plan, then waits for you to type yes
+pnpm db:reset          # empty the local ones, push, and add the sample data
 ```
 
-### Adding a Table
+Types follow from the schema, with nothing to generate.
 
-```typescript
-// 1. Define in packages/db/src/drizzle-schema.ts
-export const post = pgTable.withRLS("post", (t) => ({
-  id: t.uuid().notNull().primaryKey().defaultRandom(),
-  ownerId: t
-    .text()
-    .notNull()
-    .references(() => owner.id, { onDelete: "cascade" }),
-  title: t.text().notNull(),
-  createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-}));
+When a table or column goes and another comes, push has to ask whether you renamed it. It can't ask an agent, so it fails there. Run `pnpm db:reset`, which empties your local data.
 
-// 2. Wire it into the relation graph in packages/db/src/drizzle-relations.ts
-export const relations = defineRelations({ ...schemaAuth, ...schema }, (r) => ({
-  // ...
-  post: {
-    owner: r.one.organization({ from: r.post.ownerId, to: r.organization.id }),
-  },
-}));
-```
+Push can't be undone. Before a risky change in production, [make a backup](/docs/launch/deployment#rollback).
+
+## Permissions are in the API
+
+Every table is declared with `pgTable.withRLS` and no policies, so a connection that doesn't own the tables reads nothing. That is a safety net. Who may read or change a row is [decided in the API](/docs/architecture/api#who-may-call-it), whose connection owns the tables and isn't held back by the net.
+
+Supabase can also serve your tables over its own Data API. The app doesn't use that, so [turn it off](/docs/launch/deployment#database-supabase).
+
+## The local database
+
+The Supabase CLI runs Postgres as a plain process. It comes with `pnpm install`, and there is no Docker to set up. It starts Postgres alone, because the app uses none of Supabase's other services.
+
+- **Each checkout and git branch has its own**, on its own port. Don't set a port in `packages/db/supabase/config.toml`, or the second branch can't start.
+- **`pnpm db:start` writes `.env.database`**, which wins over `.env`. Delete that file to use a `POSTGRES_URL` of your own.
+- **Tests use a second database** and empty it before each test. Your own rows are safe.
+- **The first start downloads Postgres**, about 100 MB. Later ones take seconds.
+- **Keep its version the same as production's**: `major_version` in `config.toml`, and `SHOW server_version;` there.
+
+[Supabase's page](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) lists the systems this runs on: macOS 14 or later on Apple silicon, and recent Linux.
+
+### Running as root
+
+Postgres refuses to run as root, which is how most cloud sessions run. Add a user for it in the environment's setup script, and name it in a variable:
 
 ```bash
-# 3. Push it
-pnpm db:push
+useradd --system --user-group supabase-postgres
+export SUPABASE_NATIVE_POSTGRES_USER=supabase-postgres
 ```
 
-Types flow automatically - no codegen step.
+## Queries
 
-## Query Patterns
+`packages/service/src/todo/todo-router.ts` shows each kind: a list, an insert, an update and a delete. Drizzle's pages cover the rest, starting with [relational queries](https://orm.drizzle.team/docs/rqb-v2).
 
-`packages/service/src/todo/todo-router.ts` is the working reference: a relational `db.query.todo.findMany`, insert with `.returning()`, update and delete scoped by both `id` and `ownerId`. `waitlist-router.ts` shows `onConflictDoNothing`. Drizzle's own pages cover each call: [relational queries](https://orm.drizzle.team/docs/rqb-v2), [insert](https://orm.drizzle.team/docs/insert), [update](https://orm.drizzle.team/docs/update), [delete](https://orm.drizzle.team/docs/delete). Types come from the schema (`$inferSelect`, `$inferInsert`), never by hand.
+In production `POSTGRES_URL` is a pooled address. Poolers like Supabase's don't support prepared statements, so the client has `prepare: false`. Keep it.
 
-## Local Postgres
-
-Local Supabase, from the Supabase CLI that `pnpm install` brings in. `packages/db/supabase/config.toml` turns on its stack backend, whose native runtime runs Postgres as a plain process ([Docker and native runtimes](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) says which CLI and platforms support it). The config runs Postgres alone: the app uses none of Supabase's other services.
-
-```bash
-pnpm db:start      # Start this branch's database; write its URL, and the test database's, into .env.database
-pnpm db:stop       # Stop it, keep the data
-pnpm db:reset      # Wipe it, re-push the schema (and re-seed, from the root script)
-pnpm -F db status  # What the CLI is running for this checkout
-pnpm -F db studio  # Drizzle Studio, to browse data
-```
-
-The CLI keeps one database per checkout **and git branch**, each on its own port, so clones, worktrees and parallel agents never share data or fight over a port. That's why the config pins no port: a pinned one makes a second branch's database fail to bind. `pnpm db:start` is stock CLI calls (the `start` script in `packages/db/package.json`): start the native runtime, then write its URL, and the test database's, into `.env.database`, which the `with-env` scripts load before `.env`. A branch you haven't used before starts empty - `pnpm db:push && pnpm db:seed` there.
-
-- The first start downloads Postgres (about 100 MB, cached in `~/.supabase/cache`); later starts take seconds.
-- Postgres refuses to run as root. Cloud sessions run as root, so have the cloud environment's setup script add a system user (`useradd --system --user-group supabase-postgres`) and name it in the environment variable `SUPABASE_NATIVE_POSTGRES_USER`; the CLI's error says the same.
-- Platforms the native runtime doesn't support can't run the local database: see [Docker and native runtimes](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes), or point `POSTGRES_URL` at a hosted Postgres.
-- Keep `major_version` in `config.toml` the same as production's (`SHOW server_version;`).
-
-## Best Practices
-
-- **Scope by organization** - Multi-tenant tables reference `organization.id` and get an index on it
-- **Check membership in oRPC** - RLS won't save you; procedures must verify org access
-- **Use relational queries** - `db.query.x.findMany({ with })` beats N+1s
-- **Let the pooler pool** - Keep the client's pool small; production's pooler does the pooling
-
-## Troubleshooting
-
-**Connection errors**
-
-```bash
-pnpm db:start       # Start this branch's database and point .env.database at it
-pnpm -F db status   # What is running for this checkout?
-```
-
-**Schema drift**
-
-```bash
-pnpm db:reset   # Nuke local, re-push schema
-```
-
-**Prepared statement errors in production**
-
-`POSTGRES_URL` is the pooled URL, and transaction-mode poolers do not support server-side prepared statements - the client must keep `prepare: false`.
-
-## Next Steps
-
-1. **Authentication** - How [auth uses these tables](/docs/architecture/authentication)
-2. **API development** - Build [oRPC procedures](/docs/architecture/api) with Drizzle queries
+To design a table of your own, read [Data modelling](/docs/build/database).

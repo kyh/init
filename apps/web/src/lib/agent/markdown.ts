@@ -38,7 +38,7 @@ export const agentLinks = [
 export const whenToUse = [
   // if: init
   `**When to use ${siteConfig.name}:** starting a new TypeScript product that needs a web app plus any of mobile (Expo), browser extension (WXT), or desktop (Electron) from one codebase, with auth, multi-tenant organizations, Stripe billing, and a typed API already wired. It suits teams that let coding agents do most of the edits: setup is headless and verification is one command.`,
-  `**How to use it:** run \`pnpm dlx @kyh/init --help\`, which says what to ask the user. \`pnpm dlx @kyh/init my-app\` then writes a project of your own, with only the features you name in \`--with\`, checks it, pushes it to a new private GitHub repository unless you add \`--github none\`, and prints what is left to do. To run ${siteConfig.name} as it is, clone https://github.com/kyh/init, then \`pnpm install && pnpm bootstrap --yes\`, then \`pnpm dev:web\`. There is no hosted service; you own the code.`,
+  `**How to use it:** run \`npx @kyh/init --help\`, which says what to ask the user. \`npx @kyh/init my-app\` then writes a project of your own, with only the features you name in \`--with\`, checks it, pushes it to a new private GitHub repository unless you add \`--github none\`, and prints what is left to do. To run ${siteConfig.name} as it is, clone https://github.com/kyh/init, then \`pnpm install && pnpm bootstrap --yes\`, then \`pnpm dev:web\`. There is no hosted service; you own the code.`,
   "**Not a fit:** adding features to an existing app, non-TypeScript backends, or projects that want a hosted backend-as-a-service instead of their own Postgres.",
   // else: `**When to use ${siteConfig.name}:** ${siteConfig.description}`,
   // end: init

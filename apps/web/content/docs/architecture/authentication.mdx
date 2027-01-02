@@ -1,129 +1,85 @@
 ---
 title: "Authentication"
-description: "better-auth with the Drizzle adapter: email-code sign-in, sessions, and organizations with roles"
-modified: 2026-12-30
+description: "Sign-in by emailed code with better-auth: sessions, organizations, and sign-in for commands and AI apps"
+modified: 2027-01-02
 ---
 
-Init uses [better-auth](https://better-auth.com) with the Drizzle adapter. One config drives web, mobile and the command. This page says where each piece lives and why it is shaped that way; the code is the source for what it does, and better-auth's docs for how each plugin works.
+Sign-in is built on [better-auth](https://better-auth.com). One configuration, in `packages/service/src/auth/auth.ts`, serves the web app, the mobile app, the command and AI apps.
 
-## Overview
+People sign in with a code that arrives by email. There are no passwords. Signing in and registering are the same form under two headings: an address it hasn't seen gets a new account.
 
-- **Email code** sign-in ([`emailOTP`](https://www.better-auth.com/docs/plugins/email-otp)): one form signs in and signs up, no passwords
-- **Sign in with Claude**, once the app has a Claude client
-- **Sessions** in cookies on the web and SecureStore on mobile
-- **Organizations**: every user gets a personal one, with invitations and roles
-- **Device sign-in** for the command, and **admin** and **Stripe** plugins
+![The sign-in page, asking for an email address](/assets/docs/sign-in.png)
 
-```mermaid
-graph TD
-    A[User Login] --> B[better-auth handler]
-    B --> C[Session Cookie]
-    C --> D[oRPC Context]
-    D --> E[Protected Procedures]
-    E --> F[Database Queries]
-```
+## Sessions
 
-## Where it lives
+A session lasts seven days. On the web it is a cookie, and on mobile it is kept in the phone's secure storage.
 
-| Piece                     | File                                                | Read it for                                                                                    |
-| ------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| The instance              | `packages/service/src/auth/auth.ts`                 | the plugins it turns on, the database hooks, lifetimes it promises (code, session, invitation) |
-| Base URL                  | `packages/service/src/auth/app-url.ts`              | `BETTER_AUTH_URL`, else the deployment's URL, else localhost                                   |
-| Client IP for rate limits | `packages/service/src/auth/client-ip.ts`            | which header is trusted, and where                                                             |
-| Route handler             | `apps/web/src/app/api/auth/[...all]/route.ts`       | how `/api/auth/*` mounts                                                                       |
-| Server-side session       | `apps/web/src/lib/auth-server.ts`                   | the per-request cached helpers server components call                                          |
-| oRPC context and guards   | `packages/service/src/orpc.ts`, `scope.ts`          | `createORPCContext`, `requireSession`, `requireScope`                                          |
-| Web client                | `apps/web/src/lib/auth-client.ts`                   | client plugins, and why every call throws on failure                                           |
-| Mobile client             | `apps/mobile/src/utils/auth.ts`                     | the Expo plugin and SecureStore                                                                |
-| MCP sign-in               | `apps/web/src/app/mcp/route.ts`                     | who a tool call runs as, and when it is asked to sign in                                       |
-| Sign-in form              | `apps/web/src/app/(auth)/_components/auth-form.tsx` | the two-step code form login and register share                                                |
-| Env keys                  | `packages/service/src/env.ts`, `.env.example`       | which keys exist and what an unset one turns off                                               |
+On the server, read it with the helpers in `apps/web/src/lib/auth-server.ts`. `getSession()` reads the request, so call it under `<Suspense>` and the rest of the page is still prerendered. In the browser, use `authClient` from `apps/web/src/lib/auth-client.ts`.
 
-## Why it is shaped this way
+Every call on the auth client returns its data or throws. Read the server's own words from the error with `authFailureOf(error).message`. Lint rejects the other style, with callbacks per call.
 
-- **Built on first use.** `getAuth()` constructs the instance the first time it is called, so importing server code (a build, a prerender) constructs nothing. Never keep a module-level instance.
-- **Every session lands in an organization.** A `session.create.before` hook sets the active organization, and creates a personal one for a person who has none: on sign-up, or on the next sign-in when a sign-up died halfway.
-- **Preview deployments.** `oAuthProxy` routes OAuth callbacks through the production URL, so provider sign-in works on Vercel previews.
-- **Email off means codes off in production.** `sendVerificationOTP` sends only sign-in codes, and a production deployment without email refuses them rather than log them (`packages/service/src/email/send-email.ts`).
-- **One call style on the client.** The web client is created with `fetchOptions: { throw: true }`: every call returns data or throws, and `authFailureOf` reads the server's message. Lint rejects per-call `fetchOptions`.
-- **Session as request data.** Under Cache Components, read `getSession()` inside `<Suspense>` so the rest of the page prerenders ([Queries → Rendering](/docs/build/queries)).
-- **Guards run in order.** `requireSession` runs on the implementer, before input validation; `requireScope` runs after it, resolves the organization the input names and proves membership, so handlers get `context.scope` ([API](/docs/architecture/api)).
-- **Client IP.** On Vercel, rate limits key on `x-vercel-forwarded-for`; elsewhere better-auth's default applies, so pin `advanced.ipAddress` to what your proxy guarantees.
+## Who may do what
 
-## Command sign-in (device code)
+The dashboard sends signed-out visitors to sign-in, but that is a convenience. The real checks are in the API: `requireSession` asks who you are, and `requireScope` asks whether these rows are yours to touch. [API](/docs/architecture/api#who-may-call-it) explains both.
 
-The command (`apps/cli`) signs in with the device-authorization grant ([RFC 8628](https://www.rfc-editor.org/rfc/rfc8628)): it asks for a code, shows it, and polls `/api/auth/device/token` while the person allows or denies it at `/auth/device`. Each answer the site can give moves the command to one state:
+## Organizations
 
-```mermaid
-stateDiagram-v2
-    [*] --> Asking
-    Asking --> NoCode: no code offered
-    Asking --> Waiting: code shown
-    Waiting --> Waiting: authorization_pending
-    Waiting --> Waiting: server_error
-    Waiting --> Waiting: slow_down (interval + 5 s)
-    Waiting --> Waiting: HTTP 429 (interval + 5 s)
-    Waiting --> Waiting: no answer (interval + 5 s)
-    Waiting --> CheckSession: access_token granted
-    Waiting --> TurnedDown: access_denied
-    Waiting --> RanOut: expired_token
-    Waiting --> RanOut: next poll would land after expiry
-    Waiting --> Refused: any other error code
-    CheckSession --> SignedIn: session confirmed
-    CheckSession --> NothingKept: bearer not taken
-    NoCode --> [*]
-    SignedIn --> [*]
-    NothingKept --> [*]
-    TurnedDown --> [*]
-    RanOut --> [*]
-    Refused --> [*]
-```
-
-`apps/cli/src/device-sign-in.test.ts` checks the polling against a model of this chart over a thousand random runs of answers, and fails if a code the command handles is missing from it.
-
-## MCP clients (OAuth)
-
-An MCP client (Claude, ChatGPT, Cursor) connects to `/mcp` with no account and can read the docs. Its first call to a tool that acts for a person is answered `401`, naming where to sign in, and the client does the rest:
-
-1. It reads `/.well-known/oauth-protected-resource/mcp` and the authorization server's metadata, both served by better-auth through `apps/web/src/app/.well-known/[...path]/route.ts`.
-2. It says who it is: by the address of a metadata document it hosts ([`cimd`](https://www.better-auth.com/docs/plugins/mcp)), or by registering itself.
-3. It opens the login page. Signing in, by code or with Claude, goes on to `/auth/consent`, which names the app, the account and where the answer goes.
-4. It trades the code it gets for an access token bound to `/mcp`, and a refresh token.
-
-The app then acts as the person, in every organization they belong to. There are no narrower scopes: add them when a tool should need its own permission. The person sees what they allowed under Connected Apps on the account page (`connection.list`) and disconnects it there (`connection.revoke`). An access token would outlive that, so every call checks that the consent still stands (`packages/service/src/connection/app-session.ts`).
-
-`BETTER_AUTH_URL` must be `https`, except on localhost: OAuth refuses anything else.
+With the `organizations` feature, every session belongs to an organization. A person who has none gets a personal one the moment they sign in. Members are owners, admins or members, and `packages/permissions/src/permissions.ts` says what each role may do. Invitations are sent by email and last 48 hours.
 
 ## Sign in with Claude
 
-[Sign in with Claude](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude) lets a person sign up or sign in with their Claude account. Anthropic is the OpenID provider; the app receives the name and email address the person approves, never their Claude credentials. The login page shows Claude's own button only when both keys are set.
+[Sign in with Claude](https://platform.claude.com/docs/en/manage-claude/oauth-apps/sign-in-with-claude) lets people use their Claude account. The button appears once both keys are set:
 
-To turn it on:
+1. In the [Claude Console](https://platform.claude.com/customers/oauth-apps), create an OAuth app as a **confidential client** that does only **Sign in with Claude for individuals**. Its redirect address is `https://your-domain.com/api/auth/callback/claude`. Make a second app for `http://localhost:3000/api/auth/callback/claude`.
+2. Create a client secret, and set `CLAUDE_CLIENT_ID` and `CLAUDE_CLIENT_SECRET`.
+3. Add yourself as a test user and sign in once.
+4. Submit the app for review to open it to everyone. That asks you to prove that you own the domain.
 
-1. In the [Claude Console](https://platform.claude.com/customers/oauth-apps), create an OAuth app as a **confidential client** that does only **Sign in with Claude for individuals**. Its redirect URI is `https://your-domain.com/api/auth/callback/claude` (and `http://localhost:3000/api/auth/callback/claude` on a separate test app).
-2. Create a client secret on its **Client authentication** tab, and set `CLAUDE_CLIENT_ID` and `CLAUDE_CLIENT_SECRET`.
-3. Add your homepage and logo on its **Appearance** tab, add test users, and sign in as one.
-4. **Submit for review** to open it to every Claude user; that asks for a DNS TXT record proving your domain.
+Your app gets the name and email address the person approves, never their Claude login. A Claude sign-in joins an existing account only when Claude says it verified the address.
 
-`packages/service/src/auth/claude-sign-in.ts` registers Claude through better-auth's `genericOAuth` with Anthropic's discovery document, so the ID token is checked against Anthropic's keys and the sign-in's nonce. It refuses a callback without Claude's `iss`, and counts a Claude address as verified only when Claude says so: a sign-in links to an existing account by email only then, otherwise the person signs in another way first.
+## Add another provider
 
-## Customization
+Follow better-auth's page for [the provider](https://www.better-auth.com/docs/concepts/oauth). Add it to `auth.ts` and a button to the sign-in form, `apps/web/src/app/(auth)/_components/auth-form.tsx`. Its keys go in `packages/service/src/env.ts`, `turbo.json` and `.env.example`, all three.
 
-### Adding a sign-in provider
+Provider sign-in also works on Vercel preview deployments, because callbacks go through your production address.
 
-Follow better-auth's page for the provider ([social providers](https://www.better-auth.com/docs/concepts/oauth)) and add it to `auth.ts` and to the login form. Its keys go in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together: lint rejects `process.env` outside an `env.ts`, and `env.test.ts` fails if the three disagree.
+## Schema changes
 
-### Schema changes
+better-auth's tables are in `packages/db/src/drizzle-schema-auth.ts`, and are kept by hand. After you add a plugin, compare them with [what the plugin needs](https://www.better-auth.com/docs/concepts/database), keep every table on `pgTable.withRLS`, and run `pnpm db:push`.
 
-The auth tables in `packages/db/src/drizzle-schema-auth.ts` are maintained by hand; the warning at its top says what a CLI regeneration would drop. After changing plugins, compare the tables against [better-auth's schema for each plugin](https://www.better-auth.com/docs/concepts/database), keep every table on `pgTable.withRLS`, and run `pnpm db:push`.
+## Limits
 
-## Security notes
+Auth routes take ten requests a minute from one address. If your own scripts get a `429`, wait a minute. On Vercel the visitor's address comes from a header that Vercel sets. Behind another proxy, set `advanced.ipAddress` to a header you can trust, or people share one limit.
 
-- Validate all inputs with Zod at oRPC boundaries
-- Authorization lives in oRPC procedures, not the database: always check organization membership in routers
-- Never commit secrets; use separate OAuth apps for dev and prod
+## MCP clients (OAuth)
 
-## Next steps
+With the `mcp` feature, Claude, ChatGPT and other AI apps connect to `/mcp`. Anyone may read the docs there. The first call that acts for a person asks them to sign in:
 
-1. [Database architecture](/docs/architecture/database)
-2. [oRPC procedures](/docs/architecture/api)
+1. The app finds out where to sign in from `/.well-known/`, and says who it is.
+2. The person signs in as usual.
+3. A page names the app and the account, and asks whether to allow it.
+4. The app gets a token that works at `/mcp` and nowhere else.
+
+![The consent page, naming the app that wants access](/assets/docs/mcp-consent.png)
+
+From then on the app can do what the person can, in every organization they belong to. There are no narrower permissions yet. They see the app on their account page under Connected apps, and disconnecting it there stops it at once.
+
+In production this needs `https`.
+
+## Command sign-in
+
+With the `cli` feature, the command signs in the way a TV does ([RFC 8628](https://www.rfc-editor.org/rfc/rfc8628)). It shows a code, opens the browser, and waits while the person approves the code at `/auth/device`.
+
+While it waits it asks the server again and again. This is every answer it can get, and a test fails if one is missing:
+
+| Answer                  | What the command does                                 |
+| ----------------------- | ----------------------------------------------------- |
+| `authorization_pending` | Asks again                                            |
+| `server_error`          | Asks again                                            |
+| `slow_down`             | Waits five seconds longer from then on                |
+| HTTP 429                | Waits five seconds longer from then on                |
+| No answer               | Waits five seconds longer from then on                |
+| A token                 | Checks that the session works, and only then keeps it |
+| `access_denied`         | Stops: the person said no                             |
+| `expired_token`         | Stops: the code ran out                               |
+| Any other error         | Stops, and says what it was                           |

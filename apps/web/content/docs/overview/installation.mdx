@@ -1,154 +1,69 @@
 ---
-title: "Installation"
-description: "Prerequisites and the commands that take a fresh clone to a running local app"
-modified: 2026-12-30
+title: "Create a project"
+description: "Run one command, or ask your coding agent to, and get an app that runs on your machine"
+modified: 2027-01-02
 ---
 
-Get Init running locally in a few minutes.
+There is one way to start: `npx @kyh/init`. Run it yourself, or let your agent run it.
 
-{/* if: init */}
-**Starting a project of your own?** Tell Claude or Codex to use `https://github.com/kyh/init` as the boilerplate, or run `pnpm dlx @kyh/init`. It writes a new folder under your name, with none of the optional features but the ones you ask for, sets up the database and checks the result. It also creates a private GitHub repository, if `gh` is signed in: `--github none` keeps it all on your machine. Claude Code, or Codex if you don't have Claude Code, does the rest: the copy, and unless you say no, the cloud environment and the Claude project. The result keeps no tie to Init: no remote, no shared history, no bootstrap tooling. Need billing after all? `pnpm dlx @kyh/init add billing --project my-app` adds it to your code as one commit. The command tells the agent what to ask you first, and what is left to do after. The rest of this page runs Init as it is.
-{/* end: init */}
+## What you need
 
-## Prerequisites
+- **Node** 22 or later, **[pnpm](https://pnpm.io/installation)** 10.34.5 or later, and **git**
+- **macOS 14 or later on Apple silicon, or Linux.** The local database runs there as a plain process, so you don't need Docker. Windows and Intel Macs can't run it: [use a hosted Postgres](/docs/overview/local-development#use-a-hosted-database) there
+- **[gh](https://cli.github.com)**, signed in, if you want a GitHub repository made for you
+- **[Claude Code](https://code.claude.com/docs/en/setup)** or **[Codex](https://learn.chatgpt.com/docs/codex/cli)**, if you want an agent to finish the job
 
-- **pnpm** at the version `packageManager` in `package.json` names. pnpm installs and runs the Node that `devEngines.runtime` names, so your system Node only needs to run pnpm
-- **Git**
-- **A platform the Supabase CLI's native runtime supports** - local Postgres runs as a plain process through the Supabase CLI (installed by `pnpm install`); [Docker and native runtimes](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) lists the platforms. Elsewhere, point `POSTGRES_URL` at a hosted Postgres
+## From a terminal
 
-### Install pnpm
-
-Follow [pnpm's installation page](https://pnpm.io/installation), then check `pnpm --version` against `packageManager`.
-
-## Quick Start
-
-### 1. Clone the Repository
+Go to the folder that should hold the project, and run:
 
 ```bash
-git clone https://github.com/kyh/init.git
-cd init
+npx @kyh/init
 ```
 
-### 2. Install Dependencies
+It asks for a name, one sentence on what the app does, and which features to add. Move with the arrow keys, pick with the space bar, and press Enter.
+
+![Picking features in the terminal, with billing, marketing and organizations selected](/assets/docs/cli-features.png)
+
+It then asks whether you want a GitHub repository and a cloud environment, shows you the plan, and waits for a yes. Nothing is made before that.
+
+![The plan for a project called crumb: its folder, its features, and the steps that will run](/assets/docs/cli-plan.png)
+
+To skip the questions, [pass the answers as flags](/docs/overview/cli).
+
+## With Claude or Codex
+
+Tell your agent:
+
+> Use https://github.com/kyh/init as the boilerplate for a new project.
+
+It asks what you're building, suggests features, shows you a dry run and then runs the command for you.
+
+## What happens
+
+1. **It writes the files** to a new folder, under your name and with only your features, and makes the first commit.
+2. **It installs the packages** and sets up `.env`, a local database and a user to sign in as.
+3. **It runs every check**: types, lint, unused code and tests.
+4. **It creates a private GitHub repository** and pushes to it, unless you said no or `gh` isn't signed in.
+5. **It opens your coding agent** with what is left: replacing the sample copy and the logo, proving that the app runs, and setting up the cloud environment if you wanted one.
+
+The first run also downloads Postgres, about 100 MB. If a step fails, the command names it and lists what is left to run.
+
+## Run it
 
 ```bash
-pnpm install
+cd my-app
+pnpm dev:web
 ```
 
-`pnpm bootstrap --yes` does steps 3 and 4 for you, and seeds a dev user (`dev@init.local`, signed in with a code from `pnpm sign-in-code`). It asks nothing, so a coding agent can run it.
+Open [localhost:3000](http://localhost:3000). A user is there already, `dev@my-app.local`, and sign-in is an emailed code. On your machine no email is sent. Ask for a code on the sign-in page, and it shows up in the terminal that runs `pnpm dev:web`.
 
-### 3. Environment Setup
+![The dashboard of a new project, with its sample todos](/assets/docs/dashboard.png)
 
-One `.env` file at the repo root drives everything:
+The todos are a sample. They show how one feature runs through the whole stack, and you take them out once something of yours replaces them.
 
-```bash
-cp .env.example .env
-```
+## Next
 
-Fill in as needed:
-
-- `POSTGRES_URL` - leave it out for local dev: `pnpm db:start` writes it into `.env.database`, which wins over `.env`
-- `BETTER_AUTH_SECRET` - generate with `openssl rand -base64 32`
-- `BLOB_READ_WRITE_TOKEN` - only for avatar uploads (Vercel Blob). There's no local emulator, so leave it unset offline: the avatar route returns 501 with a pointer and the rest of the app is unaffected.
-
-### 4. Database Setup
-
-Start local Postgres and push the schema:
-
-```bash
-pnpm db:start   # local Supabase; writes this checkout's POSTGRES_URL into .env.database
-pnpm db:push    # drizzle-kit push
-```
-
-The first start downloads Postgres (about 100 MB, cached after that). Every git branch gets its own database on its own port, so a new branch starts empty: run `pnpm db:start && pnpm db:push` there.
-
-Using a hosted database instead? Create a [Supabase](https://supabase.com) project (or use any Postgres host), point `POSTGRES_URL` at it, and run `pnpm db:push`.
-
-### 5. Start Development
-
-```bash
-pnpm dev        # All apps
-pnpm dev:web    # Web only
-```
-
-- **Web app**: http://localhost:3000
-- **Drizzle Studio**: `pnpm -F db studio` - browse the database
-
-## Project Structure Overview
-
-```
-init/
-├── apps/
-│   ├── web/           # Next.js web app (these docs live here)
-│   ├── mobile/        # Expo mobile app
-│   ├── extension/     # Chrome extension (WXT)
-│   ├── desktop/       # Electron desktop app
-│   └── cli/           # The init-cli command
-├── packages/
-│   ├── permissions/   # Client-safe auth helpers: role permissions, slugify
-│   ├── contract/      # oRPC contract shared by server and clients
-│   ├── service/       # oRPC implementation + better-auth
-│   ├── db/            # Drizzle schema + local Supabase config
-│   └── ui/            # Shared UI components
-└── package.json       # Root workspace scripts
-```
-
-## Available Scripts
-
-### Development
-
-- `pnpm dev` - All apps
-- `pnpm dev:web` / `pnpm dev:mobile` / `pnpm dev:extension` - One app
-- `pnpm dev:desktop` - The desktop shell, with the web app it opens
-- `pnpm cli` - The command, against `pnpm dev:web`
-
-### Database
-
-- `pnpm db:start` / `pnpm db:stop` - Local Postgres (Supabase CLI)
-- `pnpm db:push` - Push schema to local database
-- `pnpm db:seed` - Seed a dev user + sample data
-- `pnpm db:push-remote` - Push schema to production
-- `pnpm db:reset` - Reset local database, re-push, and re-seed
-
-### Code Quality
-
-- `pnpm lint` / `pnpm lint:fix` - oxlint
-- `pnpm format` / `pnpm format:fix` - oxfmt
-- `pnpm typecheck` - TypeScript
-- `pnpm test` - node:test
-- `pnpm verify` - the static CI gate (its steps are the `verify` script)
-- `pnpm smoke` / `pnpm e2e <flow>` - the smoke and end-to-end tests ([Agent-Driven Development](/docs/overview/agent-driven-development))
-
-### Build
-
-- `pnpm build` - Build all packages (the desktop app's main and preload bundles and the mobile app's JavaScript included)
-- `pnpm -F @repo/desktop package` - Bundle the desktop app (`.app` and `.dmg` on macOS)
-
-## Troubleshooting
-
-**Port already in use** - Free port 3000. Postgres never clashes: the Supabase CLI gives each checkout and branch its own port and `pnpm db:start` writes it into `.env.database`.
-
-**pnpm install fails**
-
-```bash
-pnpm store prune
-pnpm install
-```
-
-**Database connection issues** - Start this branch's database, which also points `.env.database` at it:
-
-```bash
-pnpm db:start
-pnpm -F db status   # what the CLI is running for this checkout
-```
-
-**Type errors**
-
-```bash
-pnpm build
-```
-
-## Next Steps
-
-- [Agent-Driven Development](/docs/overview/agent-driven-development) - provision, seed, and verify with a coding agent
-- [Local Development](/docs/overview/local-development) - the day-to-day human workflow
+- [Local development](/docs/overview/local-development): the commands you'll use every day
+- [Build a feature](/docs/build/crud): from a table to a page
+- [Deployment](/docs/launch/deployment): putting it online

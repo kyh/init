@@ -30,7 +30,7 @@ It asks what you're building, runs the command below for you, and then does the 
 In the folder where the project should go:
 
 ```sh
-pnpm dlx @kyh/init
+npx @kyh/init
 ```
 
 It asks for a name, what the product does and which features to add. Then it makes the project, sets up the database, runs every check, and opens [Claude Code](https://code.claude.com/docs/en/setup), or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have it.
@@ -38,12 +38,12 @@ It asks for a name, what the product does and which features to add. Then it mak
 To skip the questions, give the answers as flags:
 
 ```sh
-pnpm dlx @kyh/init my-app --about "Tracks sourdough starters" --with billing,marketing
+npx @kyh/init my-app --about "Tracks sourdough starters" --with billing,marketing
 ```
 
 `--dry-run` shows what that would make, and makes nothing. `--help` lists every flag.
 
-**Coding agents:** run `pnpm dlx @kyh/init --help` first. It says what to ask the user, and the command prints what is left to do once the project is made.
+**Coding agents:** run `npx @kyh/init --help` first. It says what to ask the user, and the command prints what is left to do once the project is made.
 
 ### Then run it
 
@@ -91,11 +91,11 @@ Name them in `--with`, with commas between them: `--with billing,mcp`. `all` tak
 
 ### Add one later
 
-From the project's folder, with nothing uncommitted:
+Commit your work, then from the folder that holds the project:
 
 ```sh
-pnpm dlx @kyh/init add billing --project .
-pnpm db:push && pnpm verify
+npx @kyh/init add billing --project my-app
+cd my-app && pnpm db:push && pnpm verify
 ```
 
 It adds the feature to the code you have by then, as one commit.
