@@ -35,12 +35,14 @@ const TodoRow = ({ todo }: TodoRowProps) => {
     <li className="border-border bg-background rounded-lg border p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <Checkbox
-            checked={todo.completed}
-            onCheckedChange={toggle}
-            aria-label={todo.completed ? "Mark todo as incomplete" : "Mark todo as complete"}
-            disabled={pending !== null}
-          />
+          <span className={cn("flex items-center", draft === null ? "h-lh" : "h-9")}>
+            <Checkbox
+              checked={todo.completed}
+              onCheckedChange={toggle}
+              aria-label={todo.completed ? "Mark todo as incomplete" : "Mark todo as complete"}
+              disabled={pending !== null}
+            />
+          </span>
           {draft === null ? (
             <div className="flex flex-col gap-1">
               <span
@@ -180,7 +182,9 @@ export const TodoListSkeleton = () => (
         <li key={key} className="border-border rounded-lg border p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <Skeleton className="size-4 rounded" />
+              <span className="flex h-lh items-center">
+                <Skeleton className="size-4 rounded" />
+              </span>
               <div className="flex flex-col gap-1">
                 <Skeleton className="h-6 w-40" />
                 <Skeleton className="h-4 w-14" />

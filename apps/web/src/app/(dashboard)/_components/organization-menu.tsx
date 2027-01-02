@@ -87,7 +87,6 @@ export const OrganizationMenu = ({ onCreate }: { onCreate: () => void }) => {
             render={
               <Link
                 href={`/dashboard/${org.slug}`}
-                className="inline-flex w-full items-center font-normal"
                 onClick={() => {
                   setActiveOrganization.mutate(org.id);
                 }}
@@ -98,7 +97,7 @@ export const OrganizationMenu = ({ onCreate }: { onCreate: () => void }) => {
               <AvatarImage src={org.logo ?? undefined} />
               <AvatarFallback>{org.name.slice(0, 1)}</AvatarFallback>
             </Avatar>
-            <span className="ml-2">{org.name}</span>
+            <span>{org.name}</span>
             <CheckIcon
               className={cn("ml-auto size-4", slug === org.slug ? "opacity-100" : "opacity-0")}
             />

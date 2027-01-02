@@ -73,7 +73,7 @@ export const ConnectedApps = () => {
   } = throwPermanentError(useSuspenseQuery(orpc.connection.list.queryOptions()));
 
   if (connections.length === 0) {
-    return <p className="text-muted-foreground text-sm">No app is connected to your account.</p>;
+    return <p className="text-muted-foreground text-sm/6">No app is connected to your account.</p>;
   }
 
   return (

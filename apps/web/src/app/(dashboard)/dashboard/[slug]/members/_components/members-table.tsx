@@ -200,7 +200,7 @@ const createColumns = (organizationId: string, userId: string, canManageMembers:
           canManageMembers={canManageMembers}
         />
       ),
-      header: "",
+      header: () => <span className="sr-only">Actions</span>,
       id: "actions",
     },
   ];

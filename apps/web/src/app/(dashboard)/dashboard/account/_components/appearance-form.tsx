@@ -48,7 +48,7 @@ export const AppearanceForm = () => {
             height={140}
             className="w-30 border-input ring-offset-background peer-[:focus-visible]:ring-ring/70 peer-data-checked:border-ring peer-data-checked:bg-accent relative overflow-hidden rounded-lg border shadow-sm shadow-black/[.04] transition-colors peer-data-[disabled]:cursor-not-allowed peer-data-[disabled]:opacity-50 peer-[:focus-visible]:ring-2 peer-[:focus-visible]:ring-offset-2"
           />
-          <span className="peer-data-unchecked:text-muted-foreground/70 mt-2 flex items-center gap-1">
+          <span className="peer-data-unchecked:text-muted-foreground mt-2 flex items-center gap-1">
             {item.value === chosen ? (
               <Check size={16} strokeWidth={2} className="shrink-0" aria-hidden="true" />
             ) : (
