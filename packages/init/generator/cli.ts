@@ -15,6 +15,8 @@ import { FEATURE_NAMES, FEATURES, isFeature } from "./features.ts";
 import { interview, isSure } from "./interview.ts";
 import {
   create,
+  freeName,
+  impliedName,
   NO_GITHUB,
   originOf,
   planOf,
@@ -23,8 +25,9 @@ import {
   usualRepository,
 } from "./project.ts";
 import { ASK_FIRST, promptFor } from "./prompt.ts";
+import type { AgentCommand } from "./prompt.ts";
 import { render, writeProject } from "./render.ts";
-import { CLI, isWatched, output } from "./shell.ts";
+import { CLI, githubLogin, isWatched, output } from "./shell.ts";
 
 const isPerson = process.stdin.isTTY && isWatched;
 
@@ -68,12 +71,13 @@ const features = defineCommand({
 
 const PROJECT_FLAGS = {
   name: {
-    description: "What it's called, as in my-app. Needed",
+    description:
+      "What it's called, as in my-app. Otherwise the name of --folder or --github, or new-project",
     required: false,
     type: "positional",
   },
   about: {
-    description: "What it does, and for whom. Needed",
+    description: "What it does, and for whom. Optional",
     type: "string",
     valueHint: "sentence",
   },
@@ -121,16 +125,31 @@ const readAnswers = (given: Given, alsoWrong: readonly string[] = []) => {
   return answers;
 };
 
+const besideInit = () => {
+  const checkout = output("git", ["rev-parse", "--show-toplevel"], { cwd: FROM });
+
+  return checkout !== undefined && existsSync(path.join(checkout, CLI))
+    ? path.dirname(checkout)
+    : undefined;
+};
+
+const parentFolder = () => besideInit() ?? FROM;
+
 const NEEDS_REPOSITORY = ["cloud", "visibility"] as const;
 
-const readFlags = (args: Given, alsoWrong: readonly string[]) => {
-  const github = args.github ?? usualRepository(args.name ?? "");
+const readFlags = (args: Given & { folder?: string }, alsoWrong: readonly string[]) => {
+  const name =
+    args.name ??
+    impliedName(args) ??
+    freeName(parentFolder(), args.github === undefined ? githubLogin() : undefined);
+
+  const github = args.github ?? usualRepository(name);
 
   const stranded = NEEDS_REPOSITORY.filter(
     (flag) => (github ?? "none") === "none" && (args[flag] ?? "none") !== "none",
   );
 
-  const answers = readAnswers({ ...args, github }, [
+  const answers = readAnswers({ ...args, github, name }, [
     ...alsoWrong,
     ...stranded.map((flag) => `--${flag}: goes with a repository, and there is none`),
   ]);
@@ -142,16 +161,8 @@ const readFlags = (args: Given, alsoWrong: readonly string[]) => {
   return answers;
 };
 
-const besideInit = () => {
-  const checkout = output("git", ["rev-parse", "--show-toplevel"], { cwd: FROM });
-
-  return checkout !== undefined && existsSync(path.join(checkout, CLI))
-    ? path.dirname(checkout)
-    : undefined;
-};
-
 const folderFor = ({ name }: Answers, folder?: string) =>
-  folder === undefined ? path.resolve(besideInit() ?? FROM, name) : path.resolve(FROM, folder);
+  folder === undefined ? path.join(parentFolder(), name) : path.resolve(FROM, folder);
 
 const make = (answers: Answers, folder: string) => {
   const here = problemsHere(answers, folder);
@@ -161,6 +172,19 @@ const make = (answers: Answers, folder: string) => {
   }
 
   return create(answers, folder);
+};
+
+const makeAndHandOver = (answers: Answers, folder: string) => {
+  const left = make(answers, folder);
+  const promptOf = (agent?: AgentCommand) => promptFor({ ...answers, folder, left }, agent);
+  const ownStatus = left.length === 0 ? 0 : 1;
+
+  if (isPerson) {
+    process.exitCode = openAgent(folder, promptOf, ownStatus);
+  } else {
+    console.log(`\n${promptOf(callingAgent())}`);
+    process.exitCode = ownStatus;
+  }
 };
 
 const preview = (answers: Answers, folder: string, json: boolean) => {
@@ -178,7 +202,7 @@ const project = defineCommand({
   args: PROJECT_FLAGS,
   meta: {
     description:
-      "Make a project from init, with only the features you name: files, first commit, packages, database, checks. With no words at all, in a terminal, it asks, makes it, then opens your coding agent",
+      "Make a project from init, with only the features you name: files, first commit, packages, database, checks. In a terminal, it then opens your coding agent, and with no words at all it asks first",
     name: COMMAND,
   },
   run: async ({ args }) => {
@@ -195,10 +219,7 @@ const project = defineCommand({
       if (isDry) {
         preview(answers, folder, json);
       } else {
-        const left = make(answers, folder);
-
-        console.log(`\n${promptFor({ ...answers, folder, left }, callingAgent())}`);
-        process.exitCode = left.length === 0 ? 0 : 1;
+        makeAndHandOver(answers, folder);
       }
     });
   },
@@ -297,7 +318,7 @@ const showHelp = async () => {
 };
 
 const interviewAndCreate = async () => {
-  const answers = readAnswers(await interview());
+  const answers = readAnswers(await interview(parentFolder()));
   const folder = folderFor(answers);
 
   console.log(planText(planOf(answers, folder)));
@@ -308,9 +329,7 @@ const interviewAndCreate = async () => {
     return;
   }
 
-  const left = make(answers, folder);
-
-  process.exitCode = openAgent(folder, (agent) => promptFor({ ...answers, folder, left }, agent));
+  makeAndHandOver(answers, folder);
 };
 
 const stopAfterCleanup = () => {

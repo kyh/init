@@ -21,7 +21,7 @@ Go to the folder that should hold the project, and run:
 npx @kyh/init
 ```
 
-It asks for a name, one sentence on what the app does, and which features to add. Move with the arrow keys, pick with the space bar, and press Enter.
+It asks for a name, one sentence on what the app does, and which features to add. Move with the arrow keys, pick with the space bar, and press Enter. Enter alone skips a question: without a name, the project is called `new-project`.
 
 ![Picking features in the terminal, with billing, marketing and organizations selected](/assets/docs/cli-features.png)
 
@@ -29,7 +29,7 @@ It then asks whether you want a GitHub repository and a cloud environment, shows
 
 ![The plan for a project called crumb: its folder, its features, and the steps that will run](/assets/docs/cli-plan.png)
 
-To skip the questions, [pass the answers as flags](/docs/overview/cli).
+To skip the questions, run `npx @kyh/init my-app`. It makes the project with no optional features and sets everything up. [Flags](/docs/overview/cli) settle the rest.
 
 ## With Claude or Codex
 

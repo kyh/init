@@ -7,9 +7,21 @@ const APP_LINES: Partial<Record<FeatureName, string>> = {
   mobile: "- `apps/mobile`: an Expo app for iOS and Android (`pnpm dev:mobile`)",
 };
 
+const STAND_IN = "new-project";
+
+/** The name of a project that nobody named: the first that isn't taken. */
+export const standInFor = (isTaken: (name: string) => boolean, number = 1): string => {
+  const name = number === 1 ? STAND_IN : `${STAND_IN}-${number}`;
+
+  return isTaken(name) ? standInFor(isTaken, number + 1) : name;
+};
+
+/** What a project's text says it does, when nobody said. */
+export const NOT_DESCRIBED = "A new project, yet to be described.";
+
 /** What a project is called and made of, as far as its text says so. */
 export interface Identity {
-  readonly about: string;
+  readonly about?: string | undefined;
   readonly features: readonly FeatureName[];
   /** `owner/name`, or undefined when it has no repository. */
   readonly github: string | undefined;
@@ -29,7 +41,7 @@ const quoted = (text: string) => JSON.stringify(text);
 
 const STARTER = " is an agent-first, multi-platform TypeScript starter: one typed stack";
 
-const replacementsFor = ({ about, github, name }: Identity) => {
+const replacementsFor = ({ about = NOT_DESCRIBED, github, name }: Identity) => {
   const title = titleOf(name);
   const bundle = `com.${name.replaceAll("-", "")}`;
 
@@ -78,7 +90,7 @@ export const renamed = (text: string, identity: Identity) => {
 };
 
 /** The project's own README, in place of the one that sells init. */
-export const readmeOf = ({ about, features, name }: Identity) =>
+export const readmeOf = ({ about = NOT_DESCRIBED, features, name }: Identity) =>
   `# ${titleOf(name)}
 
 ${about}
@@ -108,7 +120,7 @@ ${features
 `;
 
 /** The docs home for a project that kept none of init's pages, whose links would be dead. */
-export const docsHomeOf = ({ about, name }: Identity, today: string) =>
+export const docsHomeOf = ({ about = NOT_DESCRIBED, name }: Identity, today: string) =>
   `---
 title: ${quoted(`${titleOf(name)} Docs`)}
 description: ${quoted(about)}

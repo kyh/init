@@ -4,7 +4,8 @@ import { z } from "zod";
 import { ANSWERS } from "./answers.ts";
 import type { Given } from "./answers.ts";
 import { FEATURE_NAMES, FEATURES } from "./features.ts";
-import { NO_GITHUB, usualRepository } from "./project.ts";
+import { freeName, NO_GITHUB, usualRepository } from "./project.ts";
+import { githubLogin } from "./shell.ts";
 
 const untilValid = async (
   question: keyof typeof ANSWERS,
@@ -95,10 +96,15 @@ const askRepository = async (name = "") => {
   return { cloud: isInCloud ? "yes" : "none", github, visibility };
 };
 
-/** Asks a person everything `create` needs. */
-export const interview = async () => {
-  const name = await askText("name", "Name, as in my-app:");
-  const about = await askText("about", "What does it do, and for whom?");
+/** Asks a person everything `create` needs, for a project in `parent`. */
+export const interview = async (parent: string) => {
+  const name = await askText(
+    "name",
+    "Name, as in my-app (Enter to skip):",
+    freeName(parent, githubLogin()),
+  );
+
+  const about = await askText("about", "What does it do, and for whom? (Enter to skip)", "");
   const features = await askFeatures();
   const repository = await askRepository(name);
 

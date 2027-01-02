@@ -4,6 +4,7 @@ Makes a project from [init](https://github.com/kyh/init), an AI-native TypeScrip
 
 ```sh
 pnpm dlx @kyh/init                  # asks, makes it, then opens your coding agent
+pnpm dlx @kyh/init my-app           # the same, and asks nothing
 pnpm dlx @kyh/init my-app --about "Tracks sourdough starters" --with billing,mcp
 pnpm dlx @kyh/init features --json  # what a project can have
 pnpm dlx @kyh/init add docs --project my-app
@@ -13,7 +14,7 @@ It also creates a private GitHub repository with the project's name, under the a
 
 It keeps a clone of init in `~/.cache/kyh-init`, brings it up to date, and passes your words to the script there. So init's features and flags change without a new release of this package. Release one only when `src` changes.
 
-When it's made, it opens Claude Code or Codex with what is left to do: the copy, the icons, and proving that the app runs. An agent that runs it gets the same text printed, and `next --project my-app` prints it again.
+When it's made, it opens Claude Code or Codex with what is left to do: the copy, the icons, and proving that the app runs. An agent or a script that runs it gets the same text printed, and `next --project my-app` prints it again.
 
 ## Releasing
 

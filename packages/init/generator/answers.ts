@@ -43,10 +43,11 @@ const featureList = z
 /** Each answer that makes a project, by its flag. `name` is a flag here and a word on the command line. */
 export const ANSWERS = {
   about: z
-    .string("Say what it does and for whom, in one sentence")
+    .string()
     .trim()
-    .min(1, "Say what it does")
-    .transform((about) => (/[.!?…]$/u.test(about) ? about : `${about}.`)),
+    .transform((about) => (about === "" || /[.!?…]$/u.test(about) ? about : `${about}.`))
+    .optional()
+    .transform((about) => (about === "" ? undefined : about)),
   cloud: z.enum(["yes", "none"], "Answer yes or none").default("yes"),
   github: z
     .string()
@@ -93,7 +94,7 @@ export const answersFrom = (given: Given) => {
 
 /** The answers as a project keeps them. The init it came from knows its features, so they are only words here. */
 export const recordedSchema = z.object({
-  about: z.string(),
+  about: z.string().optional(),
   cloud: z.enum(["yes", "none"]).optional(),
   features: z.array(z.string()),
   github: z.string().optional(),

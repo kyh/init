@@ -1,11 +1,12 @@
 import { isFeature } from "./features.ts";
 import type { FeatureName } from "./features.ts";
+import { NOT_DESCRIBED } from "./rename.ts";
 
 /** The coding agents this can open, by their command. */
 export type AgentCommand = "claude" | "codex";
 
 interface Made {
-  readonly about: string;
+  readonly about?: string | undefined;
   readonly cloud?: "none" | "yes" | undefined;
   readonly features: readonly FeatureName[];
   readonly folder: string;
@@ -118,7 +119,7 @@ const icons = (has: (feature: FeatureName) => boolean) =>
     has("desktop") && "`apps/desktop/resources`",
   ]);
 
-const theirsPart = ({ features, github, name }: Made) => {
+const theirsPart = ({ about, features, github, name }: Made) => {
   const has = (feature: FeatureName) => features.includes(feature);
   const linksToRepository = has("docs") || has("legal") || has("marketing");
 
@@ -133,7 +134,7 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
       "`apps/web/src/lib/site-config.ts` names init's owner as the author. Put in the user, by the name in `git config user.name`.",
       `\`${name}.example.com\` stands in for the production address, and \`hello@${name}.example.com\` for the contact address. Put in the real ones if they told you. Otherwise leave both, and list them at the end: don't make one up.`,
       has("marketing") &&
-        "The marketing pages sell init, and their footer links to its owner. Rewrite them for this product, and promise only what it does today. `site-pages.test.ts` pins some of the wording, so change it along with a page.",
+        `The marketing pages sell init, and their footer links to its owner. ${about === undefined ? "Cut them down to the name and a way to sign in, and promise nothing" : "Rewrite them for this product, and promise only what it does today"}. \`site-pages.test.ts\` pins some of the wording, so change it along with a page.`,
       has("legal") && legalText(has),
       has("billing") &&
         "No page says what the Pro plan costs or includes, and nothing in the app is kept for it. Settle both with the user before you add their Stripe keys.",
@@ -145,7 +146,7 @@ The name, repository, bundle IDs, seeded email address and README are in place. 
         "If the repository is private, links to it are dead for everyone else. Remove them, on the legal pages too, along with `repository` and what uses it in `apps/web/src/lib`. Change the tests that pin them.",
       `init's rocket is the logo. It is drawn in ${icons(has)}. ` +
         "If the user has a logo, use it in all of these. Otherwise draw a plain mark from the product's initial, and list it at the end as a stand-in.",
-      "The quote beside the sign-in form, in `apps/web/src/app/(auth)/layout.tsx`, is Lorem Ipsum. Write a line about the product, or remove the panel.",
+      `The quote beside the sign-in form, in \`apps/web/src/app/(auth)/layout.tsx\`, is Lorem Ipsum. ${about === undefined ? "Remove the panel" : "Write a line about the product, or remove the panel"}.`,
       "There is no `LICENSE`, and init's owner asks for none: the code is the user's. Add one only if they want to share it. `@kyh/tsconfig` is a published package, so it stays.",
     ),
 
@@ -190,7 +191,7 @@ export const promptFor = (made: Made, agent?: AgentCommand) => {
   const isInCloud = github !== undefined && cloud !== "none";
 
   return joined("\n\n", [
-    `init's script made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: ${about} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
+    `init's script made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. ${about === undefined ? `The user left out what it is for. Don't ask, and don't make it up. Until they say, "${NOT_DESCRIBED}" stays where it is.` : `What it is for: ${about}`} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
     left.length > 0 && failedPart(left),
     theirsPart(made),
     proof((feature) => features.includes(feature)),
@@ -198,7 +199,7 @@ export const promptFor = (made: Made, agent?: AgentCommand) => {
     isInCloud && cloudPart(github.split("/").at(-1) ?? name, agent),
     `## Finish
 
-Tell the user first that ${name} is still init's sample, a todo list, under its new name: nothing they asked for is built yet. Then ask what to build first, and suggest it from what the project is for. If they told you already, build that next. The todos show how a feature goes through the contract, the service, the database and the pages; take them out once something replaces them. After you replace a table, run \`pnpm db:reset\`: \`pnpm db:push\` stops to ask whether it was renamed.
+Tell the user first that ${name} is still init's sample, a todo list, under its new name: nothing they asked for is built yet. Then ask what to build first${about === undefined ? "" : ", and suggest it from what the project is for"}. If they told you already, build that next. The todos show how a feature goes through the contract, the service, the database and the pages; take them out once something replaces them. After you replace a table, run \`pnpm db:reset\`: \`pnpm db:push\` stops to ask whether it was renamed.
 
 Give the user one list, with links, of everything that now exists${github === undefined ? "" : `: the folder${isInCloud ? ", the repository and what you set up in the cloud" : " and the repository"}`}. Add, briefly: which features it has, what each gate showed, and what is still theirs to do, such as hosting, the production address, and the production keys in \`.env.example\`. \`pnpm dlx @kyh/init add <feature> --project .\` adds a feature later.`,
   ]);
@@ -210,7 +211,8 @@ FOR CODING AGENTS
 
 Ask the user once for all of this, and skip what they told you already:
 
-  - Its name, and one sentence on what it does and for whom.
+  - Its name, and one sentence on what it does and for whom. Both can wait: leave out what they
+    haven't decided. Without a name, it is called new-project.
   - Its features. "features" lists them. Say what each adds, and which you suggest for this
     product and why. Name one in --with only when they want it: "add" brings in the others later.
     Settle organizations now, because it decides who owns every row.

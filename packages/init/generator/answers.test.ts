@@ -54,12 +54,21 @@ describe(answersFrom.name, () => {
     }
   });
 
-  it("lists everything that is missing at once", () => {
-    const { problems } = answersFrom({});
+  it("makes do without a description, and ends one with a period", () => {
+    for (const about of [undefined, "", " "]) {
+      assert.deepEqual(problemsWith({ about }), []);
+      assert.equal(answersFrom({ ...GIVEN, about }).answers?.about, undefined);
+    }
+
+    assert.equal(answersFrom({ ...GIVEN, about: "Bakes bread" }).answers?.about, "Bakes bread.");
+  });
+
+  it("lists everything that is wrong at once", () => {
+    const { problems } = answersFrom({ github: "acme", name: "init" });
 
     assert.equal(problems.length, 2);
 
-    for (const flag of ["<name>", "--about"]) {
+    for (const flag of ["<name>", "--github"]) {
       assert.ok(
         problems.some((problem) => problem.startsWith(`${flag}: `)),
         flag,
@@ -81,6 +90,12 @@ describe(recordIn.name, () => {
     const message = `Start acme\n\n${recordLines(record)}\nCo-Authored-By: someone`;
 
     assert.deepEqual(recordIn(message), record);
+  });
+
+  it("reads back a project that nobody described", () => {
+    const record = { answers: { features: [], name: "acme" }, commit: "a".repeat(40) };
+
+    assert.deepEqual(recordIn(recordLines(record)), record);
   });
 
   it("keeps a no to the cloud, and says nothing about a yes", () => {

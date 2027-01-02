@@ -3,7 +3,7 @@
 `@kyh/init`, the command that makes projects from init. Root `AGENTS.md` holds everything shared; this file is what only matters here, and how to keep a feature of init optional.
 
 - `src/main.ts` is all that is published. It keeps a clone of init's `main` and runs `generator/cli.ts` there, so a change to anything else reaches people once it is on `main`.
-- `generator/` asks or reads the answers, writes the project, and hands it to a coding agent. `prompt.ts` has every word an agent gets: what to ask first, which `--help` prints, and what is left once the project is made. The CLI opens Claude Code or Codex with that, or prints it when it was run with words or by an agent. Keep it true for a project without each feature.
+- `generator/` asks or reads the answers, writes the project, and hands it to a coding agent. `prompt.ts` has every word an agent gets: what to ask first, which `--help` prints, and what is left once the project is made. The CLI opens Claude Code or Codex with that, or prints it when an agent or a script ran it. Keep it true for a project without each feature.
 - `without/` has the files that replace another when a feature is off.
 
 ## How a project is made
