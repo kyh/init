@@ -34,7 +34,6 @@ export default defineConfig({
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
   ignorePatterns: [
     ...core.ignorePatterns,
-    ".agents/skills/bootstrap", // if: init
     "packages/init/without", // if: init
     ".wxt", // if: extension
     ".source",

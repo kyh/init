@@ -193,7 +193,6 @@ export const FEATURE_NAMES = Object.keys(FEATURES).filter(isFeature);
 export const SHARED: readonly { readonly paths: readonly string[]; readonly when: string }[] = [
   {
     paths: [
-      ".agents/skills/bootstrap",
       ".github/ISSUE_TEMPLATE",
       ".github/workflows/claude.yml",
       ".github/workflows/publish.yml",

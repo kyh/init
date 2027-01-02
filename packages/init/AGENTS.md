@@ -56,4 +56,4 @@ const owner = organization;
 
 `@kyh/init` and `add` run `generator/cli.ts` by its path, so that can't move. `add` checks out the init that a project came from and runs `render` there, with the answers from the project's first commit. So the flags of `render`, the `Init-Commit:` and `Init-Answers:` lines, and the answers' shape have to keep working in every later version.
 
-It moved once: `.agents/skills/bootstrap/scripts/bootstrap.ts` passes `@kyh/init` 0.1.1 and older on to the new path. Delete it once nobody runs those, along with its entries in `features.ts`, `knip.json` and `oxlint.config.ts`.
+It moved once, in January 2027, from `.agents/skills/bootstrap/scripts/bootstrap.ts`. `add` still looks there, in the older inits that projects came from. `@kyh/init` 0.1.1 and older run that path in a clone of main, so they no longer work.
