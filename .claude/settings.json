@@ -9,7 +9,7 @@
       "Bash(pnpm verify *)",
       "Bash(pnpm smoke *)",
       "Bash(pnpm e2e *)",
-      "Bash(pnpm --silent -F @repo/service sign-in-code *)"
+      "Bash(pnpm exec dotenv -e .env.database -e .env -- node scripts/sign-in-code.ts *)"
     ],
     "deny": ["Bash(*push-remote*)", "Bash(*push:remote*)", "Read(.env.production*)"]
   },

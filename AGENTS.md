@@ -51,12 +51,12 @@ pnpm dev:web                          # http://localhost:3000 (/api/health answe
 
 ### Signing in
 
-The seeded user is `dev@init.local`, with three sample todos. Sign-in is an emailed code, never a password, and one form both signs in and signs up. Nothing needs an inbox: without `RESEND_API_KEY`, the dev server prints the code it would have emailed. `pnpm --silent -F @repo/service sign-in-code [email]` mints one without the server's output; a new code replaces the last. Without a browser, exchange one for a session cookie:
+The seeded user is `dev@init.local`, with three sample todos. Sign-in is an emailed code, never a password, and one form both signs in and signs up. Nothing needs an inbox: without `RESEND_API_KEY`, the dev server prints the code it would have emailed. `pnpm exec dotenv -e .env.database -e .env -- node scripts/sign-in-code.ts [email]` mints one without the server's output; a new code replaces the last. Without a browser, exchange one for a session cookie:
 
 ```sh
 curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
   -H 'content-type: application/json' \
-  -d "{\"email\":\"dev@init.local\",\"otp\":\"$(pnpm --silent -F @repo/service sign-in-code)\"}" | grep -i set-cookie
+  -d "{\"email\":\"dev@init.local\",\"otp\":\"$(pnpm exec dotenv -e .env.database -e .env -- node scripts/sign-in-code.ts)\"}" | grep -i set-cookie
 ```
 
 From your own Node `fetch`, send an `Origin` header matching the app: without one, better-auth answers 403 and logs nothing.
@@ -140,15 +140,16 @@ apps/
   desktop/     # Electron shell around the web app; own AGENTS.md <!-- if: desktop -->
 packages/
   contract/    # oRPC contract: zod inputs, outputs, errors, openapi meta
-  service/     # Implements the contract; better-auth (src/auth/auth.ts), env, seed
+  service/     # Implements the contract; better-auth (src/auth/auth.ts), env
   db/          # Drizzle schema (src/drizzle-schema.ts) and client, local Supabase config
   permissions/ # Client-safe auth helpers<!-- if: organizations -->: role permissions, slugify<!-- end: organizations -->
   ui/          # Shared React components (shadcn layout); own AGENTS.md
   init/        # `@kyh/init` on npm: makes new projects from init <!-- if: init -->
+scripts/       # What you run by hand: bootstrap, seed, sign-in code, smoke, e2e
 .agents/skills/ # practices-*: the upstream practice behind each convention
 ```
 
-- **The contract is the source of truth.** `@repo/contract` declares each procedure and `@repo/service` implements it. Clients import the contract, never the service; only the service imports `@repo/db`. Lint holds these walls. Adding a procedure: the `practices-orpc` skill.
+- **The contract is the source of truth.** `@repo/contract` declares each procedure and `@repo/service` implements it. Clients import the contract, never the service; only the service and the seed import `@repo/db`. Lint holds these walls. Adding a procedure: the `practices-orpc` skill.
 - **Mutations go through oRPC**, never Next Server Actions; signing in and out go through the better-auth client. Each one invalidates the queries it affects in its `onSuccess`; nothing else does.
 - **Request data is read under `<Suspense>`** (`getSession()`, `params`, `searchParams`), so the rest of the route prerenders. Never plain-`"use cache"` per-user data. Pages, prefetching and the proxy: the `practices-nextjs` skill.
 - **Machine-readable surfaces** (`/llms.txt`, `/.well-known/api-catalog`, `/openapi.json`, Markdown per page) are built in `apps/web/src/lib/agent`. <!-- if: docs or legal or marketing -->
@@ -161,6 +162,7 @@ packages/
 - **Env is read only in `env.ts` files**, one per runtime. A new server key goes in the schema in `packages/service/src/env.ts`, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A missing key turns its feature off and doesn't crash boot (avatar upload answers 501 without Vercel Blob). Without `RESEND_API_KEY`, mail is logged, sign-in codes included; a production deployment logs nothing and refuses sign-in by code.
 - **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth; there are no migration files. When a table or column goes and another comes, `pnpm db:push` has to ask whether it was renamed, and fails without a terminal: run `pnpm db:reset`, which empties the local databases. `pnpm db:push-remote` changes production and is the owner's to run: agents are denied it.
 - **Tests use real implementations**, database included: no mocks, no component tests. A test sits beside its subject as `*.test.ts`. The `practices-testing` skill has the helpers.
+- **Scripts live in the root `scripts/`.** One stays in its workspace only when it is a step of that workspace's own command, or runs on its code and packages.
 - **Node runs the TypeScript**: no tsx, loader or build step. Syntax must be erasable (no enums, no parameter properties), a test or script imports no JSX, and imports name the file (`.ts`/`.tsx`)<!-- if: mobile -->, except in `apps/mobile`, whose Metro platform suffixes need extensionless imports<!-- end: mobile -->.
 - **`#/` subpath imports, never tsconfig `paths`.** Code in another workspace goes through that package's `exports` (`@repo/ui/components/button`).
 - **knip is a gate.** An export meant for code yet to be written carries `@public` in its TSDoc.
