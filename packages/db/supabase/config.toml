@@ -21,7 +21,7 @@ major_version = 17
 enabled = false
 
 [db.seed]
-# The seed is `pnpm db:seed` (packages/service/src/seed.ts), not a seed.sql.
+# The seed is `pnpm db:seed` (scripts/seed.ts), not a seed.sql.
 enabled = false
 
 [realtime]

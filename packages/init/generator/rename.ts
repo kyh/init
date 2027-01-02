@@ -92,7 +92,7 @@ pnpm install && pnpm bootstrap --yes # writes .env, starts Postgres, pushes the 
 pnpm dev:web                         # http://localhost:3000
 \`\`\`
 
-Sign in as \`dev@${name}.local\` with the code that \`pnpm sign-in-code\` prints.
+Sign in as \`dev@${name}.local\` with the code that the dev server prints.
 
 ## What's inside
 

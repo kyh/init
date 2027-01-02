@@ -5,6 +5,9 @@
   "ignoreFiles": [".agents/skills/bootstrap/**", "packages/init/without/**"],
   "ignoreBinaries": ["ffmpeg"],
   "workspaces": {
+    ".": {
+      "entry": ["scripts/sign-in-code.ts"]
+    },
     "apps/extension": {
       "entry": ["src/entrypoints/*.ts", "src/entrypoints/*/main.tsx"],
       "ignoreDependencies": ["tailwindcss"],

@@ -1,7 +1,6 @@
 import { db } from "@repo/db/drizzle-client";
 import { todo } from "@repo/db/drizzle-schema";
-
-import { signInWithCode } from "./auth/sign-in-code.ts";
+import { signInWithCode } from "@repo/service/auth/sign-in-code";
 
 const DEV_EMAIL = "dev@init.local";
 const DEV_NAME = "Dev User";
@@ -22,7 +21,7 @@ const seed = async () => {
 
   if (existing === undefined) {
     await signInWithCode(DEV_EMAIL, DEV_NAME);
-    console.log(`  ✓ ${DEV_EMAIL} is ready (sign in with a code: pnpm sign-in-code)`);
+    console.log(`  ✓ ${DEV_EMAIL} is ready (the dev server prints its sign-in code)`);
   } else {
     console.log(`  ✓ user ${DEV_EMAIL} already exists`);
   }
