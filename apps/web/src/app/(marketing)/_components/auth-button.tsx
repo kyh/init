@@ -8,7 +8,7 @@ import { authClient } from "#/lib/auth-client.ts";
 
 const buttonClassName = cn(
   buttonVariants({ size: "sm", variant: "secondary" }),
-  "ml-2 w-24 rounded-full px-5 sm:ml-4",
+  "ml-2 w-24 sm:ml-4",
 );
 
 export const AuthButton = () => {

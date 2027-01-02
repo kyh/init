@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { GlobalAlertDialog } from "@repo/ui/components/alert-dialog";
 import { Toaster } from "@repo/ui/components/sonner";
 import { TooltipProvider } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
 
 import { DesktopMenuListener } from "#/components/desktop-menu-listener.tsx";
 import { DesktopUpdateBanner } from "#/components/desktop-update-banner.tsx";
@@ -70,7 +73,7 @@ export const viewport: Viewport = {
 };
 
 const RootLayout = (props: LayoutProps<"/">) => (
-  <html lang="en" suppressHydrationWarning>
+  <html lang="en" className={cn(GeistSans.variable, GeistMono.variable)} suppressHydrationWarning>
     <body className="bg-background text-foreground font-sans antialiased">
       <ThemeProvider>
         <TooltipProvider>
