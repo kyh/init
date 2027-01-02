@@ -12,7 +12,7 @@ const Layout = ({ children }: LayoutProps<"/docs">) => (
   <DocsLayout
     containerProps={{
       className:
-        "mx-auto w-full max-w-7xl border-x [--color-fd-border:var(--border)] dark:[--border:var(--secondary)] max-md:layout:[--fd-header-height:--spacing(14)]",
+        "mx-auto w-full max-w-7xl border-x [--color-fd-border:var(--border)] max-md:layout:[--fd-header-height:--spacing(14)]",
       style: { gridTemplate: GRID_TEMPLATE },
     }}
     sidebar={{ className: "border-border! bg-transparent!", collapsible: false }}

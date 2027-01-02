@@ -32,18 +32,18 @@ const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
 
   return (
     <DocsPage
-      breadcrumb={{ className: "font-light *:font-light *:text-muted-foreground" }}
+      breadcrumb={{ className: "*:text-muted-foreground *:font-normal" }}
       full={page.data.full}
       tableOfContent={{ container: { className: "border-s ps-8" } }}
       toc={toc}
     >
       {/* oxlint-disable-next-line react/no-danger -- JSON-LD must be inline script text; serializeJsonLd escapes `<` */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript }} />
-      <DocsTitle className="text-secondary-foreground text-2xl font-light">
+      <DocsTitle className="text-secondary-foreground text-2xl font-medium">
         {page.data.title}
       </DocsTitle>
-      <DocsDescription className="text-base font-light">{page.data.description}</DocsDescription>
-      <DocsBody className="[--tw-prose-body:var(--muted-foreground)] prose-headings:font-normal prose-h2:text-xl prose-h3:text-lg [&_:not(pre)>code]:wrap-anywhere md:[&_:not(pre)>code]:text-nowrap [&_td_code]:text-nowrap">
+      <DocsDescription className="text-base">{page.data.description}</DocsDescription>
+      <DocsBody className="[--tw-prose-body:var(--muted-foreground)] prose-headings:font-medium prose-h2:text-xl prose-h3:text-lg [&_:not(pre)>code]:wrap-anywhere md:[&_:not(pre)>code]:text-nowrap [&_td_code]:text-nowrap">
         <MDXContent
           components={getMDXComponents({
             a: createRelativeLink(source, page),
