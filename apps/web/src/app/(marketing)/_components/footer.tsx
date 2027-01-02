@@ -14,7 +14,7 @@ export const Footer = () => (
                 href="https://github.com/kyh/init"
                 target="_blank"
               >
-                Github
+                GitHub
               </Link>
             </li>
             <li>
