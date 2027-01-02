@@ -4,11 +4,10 @@ import path from "node:path";
 
 import { consola } from "consola";
 
-import { answersFrom, recordIn, recordLines } from "./answers.ts";
-import type { Given, ProjectRecord } from "./answers.ts";
-import { refusal } from "./command-line.ts";
+import { recordIn, recordLines } from "./answers.ts";
+import type { ProjectRecord } from "./answers.ts";
 import type { FeatureName } from "./features.ts";
-import { afterAdding, afterRenaming } from "./prompt.ts";
+import { afterAdding } from "./prompt.ts";
 import { ask, CLI, output, run } from "./shell.ts";
 
 const INIT_URL = "https://github.com/kyh/init";
@@ -61,20 +60,15 @@ const commitIn = (folder: string, project: string, message: string) => {
   ask("git", [...config, "commit", "--quiet", `--message=${message}`], { cwd: folder });
 };
 
-interface Change {
-  readonly after: string;
-  readonly answers: ProjectRecord["answers"];
-  readonly title: string;
-}
-
 const fetchChange = (
   project: string,
   { answers, commit }: ProjectRecord,
-  { answers: changed, title }: Change,
+  names: readonly string[],
 ) => {
   const temporary = mkdtempSync(path.join(tmpdir(), "init-add-"));
   const init = path.join(temporary, "init");
   const [before, after] = [path.join(temporary, "before"), path.join(temporary, "after")];
+  const added = { ...answers, features: [...answers.features, ...names] };
 
   const renderTo = (folder: string, request: ProjectRecord["answers"]) => {
     const flags = ["--answers", JSON.stringify(request), "--out", folder];
@@ -87,13 +81,15 @@ const fetchChange = (
   try {
     checkOut(commit, init);
     renderTo(before, answers);
-    renderTo(after, changed);
+    renderTo(after, added);
 
     ask("git", ["init", "--quiet"], { cwd: before });
     commitIn(before, project, "What init made");
     renameSync(path.join(before, ".git"), path.join(after, ".git"));
 
-    commitIn(after, project, `${title}\n\n${recordLines({ answers: changed, commit })}`);
+    const record = recordLines({ answers: added, commit });
+
+    commitIn(after, project, `Add ${names.join(", ")}\n\n${record}`);
     ask("git", ["fetch", "--quiet", "--no-tags", after, "HEAD"], { cwd: project });
   } finally {
     output("git", ["worktree", "remove", "--force", init]);
@@ -101,24 +97,34 @@ const fetchChange = (
   }
 };
 
-// WARNING: this calls `render` in the init the project came from, so its flags and the recorded answers can't change.
-const applyChange = (folder: string, record: ProjectRecord, change: Change) => {
-  const { after, title } = change;
+/**
+ * Adds `names` to the project in `folder` as one commit. Returns whether it applied cleanly.
+ * The init that the project came from renders it without them and with them, and the difference is
+ * merged: so nothing else that changed in init since comes along, and the project's own changes stay.
+ * This calls `render` in that older init: its flags and the recorded answers can't change.
+ */
+export const addFeatures = (folder: string, names: readonly FeatureName[]) => {
+  const record = recordOf(folder);
+  const added = names.filter((name) => !record.answers.features.includes(name));
+
+  if (added.length === 0) {
+    throw new Error(`${record.answers.name} has ${names.join(", ") || "all of that"} already`);
+  }
 
   if (output("git", ["status", "--porcelain"], { cwd: folder }) !== "") {
     throw new Error(`${folder} has changes. Commit or stash them first`);
   }
 
-  fetchChange(folder, record, change);
+  fetchChange(folder, record, added);
 
   if (output("git", ["cherry-pick", "FETCH_HEAD"], { cwd: folder }) === undefined) {
     consola.error(
       [
-        `${title}: your changes and this one meet in these files:\n`,
+        `Your changes and ${added.join(", ")} meet in these files:\n`,
         output("git", ["diff", "--name-only", "--diff-filter=U"], { cwd: folder }) ?? "",
         "\nSettle each one, keeping both sides' intent. Then, in that folder:",
         `  pnpm install --no-frozen-lockfile && git add --all && git cherry-pick --continue --no-edit`,
-        after,
+        afterAdding(added),
         "\nOr go back to how it was: git cherry-pick --abort",
       ].join("\n"),
     );
@@ -129,65 +135,9 @@ const applyChange = (folder: string, record: ProjectRecord, change: Change) => {
   run("pnpm", ["install", "--no-frozen-lockfile"], { cwd: folder });
   ask("git", ["add", LOCKFILE], { cwd: folder });
   ask("git", ["commit", "--quiet", "--amend", "--no-edit"], { cwd: folder });
-  consola.success(`${title}: done, as one commit. Next, in ${folder}:\n${after}`);
+  consola.success(
+    `Added ${added.join(", ")} as one commit. Next, in ${folder}:\n${afterAdding(added)}`,
+  );
 
   return true;
-};
-
-/**
- * Adds the features in `names` to the project in `folder`, as one commit. Returns whether it applied
- * cleanly. The init that the project came from renders it as it was and as it will be, and the
- * difference is merged: so nothing else that changed in init since comes along, and the project's
- * own changes stay.
- */
-export const addFeatures = (folder: string, names: readonly FeatureName[]) => {
-  const record = recordOf(folder);
-  const { answers } = record;
-  const added = names.filter((name) => !answers.features.includes(name));
-
-  if (added.length === 0) {
-    throw new Error(`${answers.name} has ${names.join(", ") || "all of that"} already`);
-  }
-
-  return applyChange(folder, record, {
-    after: afterAdding(added),
-    answers: { ...answers, features: [...answers.features, ...added] },
-    title: `Add ${added.join(", ")}`,
-  });
-};
-
-/**
- * Gives the project in `folder` another name, another description, or both, wherever init wrote the
- * old ones. It is merged the way `addFeatures` does it. Returns whether it applied cleanly.
- */
-export const renameProject = (folder: string, given: Pick<Given, "about" | "name">) => {
-  const record = recordOf(folder);
-  const old = record.answers;
-  const { about = old.about, name = old.name } = given;
-  const { answers, problems } = answersFrom({ about, name });
-
-  if (answers === undefined) {
-    throw refusal("Nothing was changed. Fix these:", problems);
-  }
-
-  if (answers.name === old.name && answers.about === old.about) {
-    throw new Error(`${old.name} is called and described like that already`);
-  }
-
-  const [owner, repository] = old.github?.split("/") ?? [];
-  const isRepositoryToo = repository === old.name && name !== old.name;
-
-  return applyChange(folder, record, {
-    after: afterRenaming({
-      isDescribedAnew: old.github !== undefined && answers.about !== old.about,
-      repository: isRepositoryToo ? name : undefined,
-    }),
-    answers: {
-      ...old,
-      about: answers.about,
-      github: isRepositoryToo ? `${owner}/${name}` : old.github,
-      name,
-    },
-    title: name === old.name ? `Describe ${name}` : `Rename ${old.name} to ${name}`,
-  });
 };

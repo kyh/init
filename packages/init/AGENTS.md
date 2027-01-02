@@ -54,6 +54,6 @@ const owner = organization;
 
 ## What stays the same
 
-`@kyh/init`, `add` and `rename` run `generator/cli.ts` by its path, so that can't move. `add` and `rename` check out the init that a project came from and run `render` there, with the answers that the project's history records. So the flags of `render`, the `Init-Commit:` and `Init-Answers:` lines, and the answers' shape have to keep working in every later version.
+`@kyh/init` and `add` run `generator/cli.ts` by its path, so that can't move. `add` checks out the init that a project came from and runs `render` there, with the answers from the project's first commit. So the flags of `render`, the `Init-Commit:` and `Init-Answers:` lines, and the answers' shape have to keep working in every later version.
 
 It moved once, in January 2027, from `.agents/skills/bootstrap/scripts/bootstrap.ts`. `add` still looks there, in the older inits that projects came from. `@kyh/init` 0.1.1 and older run that path in a clone of main, so they no longer work.

@@ -53,16 +53,12 @@ describe(promptFor.name, () => {
     assert.doesNotMatch(prompt, /cloud environment/u);
   });
 
-  it("asks for what the user skipped, and for nothing else", () => {
-    const made = { about: ABOUT, features: [], folder: "/tmp/loaf", name: "loaf" };
+  it("doesn't ask for a description that was left out, or lean on one", () => {
+    const made = { features: ["marketing"], folder: "/tmp/loaf", name: "loaf" } as const;
 
-    assert.doesNotMatch(promptFor(made), /## Ask first/u);
-    assert.match(promptFor({ ...made, name: "new-project" }), /rename <name> --project/u);
-    assert.match(
-      promptFor({ ...made, about: undefined }),
-      /rename --about "<sentence>" --project/u,
-    );
-    assert.doesNotMatch(promptFor({ ...made, about: undefined }), /undefined/u);
+    assert.match(promptFor(made), /left out what it is for\. Don't ask/u);
+    assert.doesNotMatch(promptFor(made), /undefined|about the product|for this product/u);
+    assert.doesNotMatch(promptFor({ ...made, about: ABOUT }), /left out what/u);
   });
 
   it("starts with the commands that are left when one failed", () => {

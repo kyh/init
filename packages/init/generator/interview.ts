@@ -100,11 +100,11 @@ const askRepository = async (name = "") => {
 export const interview = async (parent: string) => {
   const name = await askText(
     "name",
-    "Name, as in my-app (Enter to decide later):",
+    "Name, as in my-app (Enter to skip):",
     freeName(parent, githubLogin()),
   );
 
-  const about = await askText("about", "What does it do, and for whom? (Enter to say later)", "");
+  const about = await askText("about", "What does it do, and for whom? (Enter to skip)", "");
   const features = await askFeatures();
   const repository = await askRepository(name);
 

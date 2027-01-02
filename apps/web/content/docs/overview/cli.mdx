@@ -19,7 +19,7 @@ You don't install it. `npx` fetches it, and a new project always starts from the
 | Flag                    | What it sets                                                                            | Default                                                |
 | ----------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | `<name>`                | What the project is called, as in `my-app`: lowercase letters, digits and single dashes | The name of `--folder` or `--github`, or `new-project` |
-| `--about <sentence>`    | What it does, and for whom                                                              | Your agent asks you after                              |
+| `--about <sentence>`    | What it does, and for whom                                                              | None                                                   |
 | `--with <features>`     | Its [features](/docs/overview/features), with commas between them                       | None                                                   |
 | `--github <owner/name>` | The repository to create, or `none`                                                     | One with the project's name, under your `gh` account   |
 | `--visibility <who>`    | `private` or `public`                                                                   | `private`                                              |
@@ -28,7 +28,7 @@ You don't install it. `npx` fetches it, and a new project always starts from the
 | `--dry-run`             | Check the answers, say what would be made, and make nothing                             | It makes the project                                   |
 | `--json`                | With `--dry-run`, print JSON that lists every file                                      | It prints text                                         |
 
-Nothing is needed. In a terminal, the command makes the project, sets it up and opens your coding agent, which asks for a name and a description if you gave none, and puts them everywhere they belong.
+Every one is optional. In a terminal, the command makes the project, sets it up and opens your coding agent.
 
 `--with all` takes every feature, and `--with all,-mobile,-desktop` leaves some out.
 
@@ -90,15 +90,6 @@ npx @kyh/init add billing,mcp --project my-app
 ```
 
 Your project's first commit records which version of Init made it. `add` takes the feature from that same version, so nothing else changes. If your code and the feature meet in the same lines, it lists the files to settle and how to carry on or go back.
-
-### `rename`
-
-Changes a project's name, its description, or both, as one commit: in the code, the bundle IDs, the README and the metadata. Commit or stash your own changes first. It ends with what to run after, such as renaming the GitHub repository.
-
-```bash
-npx @kyh/init rename crumb --about "Tracks sourdough starters" \
-  --project new-project
-```
 
 ### `next`
 

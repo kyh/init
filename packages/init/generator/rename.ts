@@ -9,16 +9,14 @@ const APP_LINES: Partial<Record<FeatureName, string>> = {
 
 const STAND_IN = "new-project";
 
-/** The name of a project until somebody gives it one: the first that isn't taken. */
+/** The name of a project that nobody named: the first that isn't taken. */
 export const standInFor = (isTaken: (name: string) => boolean, number = 1): string => {
   const name = number === 1 ? STAND_IN : `${STAND_IN}-${number}`;
 
   return isTaken(name) ? standInFor(isTaken, number + 1) : name;
 };
 
-export const isStandIn = (name: string) => /^new-project(?:-\d+)?$/u.test(name);
-
-/** What a project's text says it does, until somebody says what that is. */
+/** What a project's text says it does, when nobody said. */
 export const NOT_DESCRIBED = "A new project, yet to be described.";
 
 /** What a project is called and made of, as far as its text says so. */

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { isStandIn, NOT_DESCRIBED, renamed, standInFor, titleOf } from "./rename.ts";
+import { NOT_DESCRIBED, renamed, standInFor, titleOf } from "./rename.ts";
 
 const IDENTITY = {
   about: `Bakers' "daily" log`,
@@ -68,16 +68,5 @@ describe(standInFor.name, () => {
       standInFor((name) => taken.has(name)),
       "new-project-3",
     );
-  });
-});
-
-describe(isStandIn.name, () => {
-  it("knows a stand-in, with or without its number, from a name", () => {
-    assert.deepEqual(["new-project", "new-project-12", "new-projects", "my-app"].map(isStandIn), [
-      true,
-      true,
-      false,
-      false,
-    ]);
   });
 });

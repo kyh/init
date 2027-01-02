@@ -5,9 +5,9 @@ import { defineCommand, runMain } from "citty";
 import type { ArgsDef } from "citty";
 import { consola } from "consola";
 
+import { addFeatures, recordOf } from "./add.ts";
 import { answersFrom, namesIn, recordedSchema } from "./answers.ts";
 import type { Answers, Given } from "./answers.ts";
-import { addFeatures, recordOf, renameProject } from "./change.ts";
 import { openAgent } from "./coding-agent.ts";
 import { attempt, refusal, showUsage, strays } from "./command-line.ts";
 import { calledFrom, callingAgent } from "./env.ts";
@@ -72,12 +72,12 @@ const features = defineCommand({
 const PROJECT_FLAGS = {
   name: {
     description:
-      "What it's called, as in my-app. Otherwise the name of --folder or --github, or new-project until you pick one",
+      "What it's called, as in my-app. Otherwise the name of --folder or --github, or new-project",
     required: false,
     type: "positional",
   },
   about: {
-    description: "What it does, and for whom. Otherwise your agent asks you later",
+    description: "What it does, and for whom. Optional",
     type: "string",
     valueHint: "sentence",
   },
@@ -256,34 +256,6 @@ const add = defineCommand({
   },
 });
 
-const RENAME_FLAGS = {
-  name: { ...PROJECT_FLAGS.name, description: "Its new name, as in my-app. The same otherwise" },
-  about: { ...PROJECT_FLAGS.about, description: "What it does, and for whom. The same otherwise" },
-  project: ADD_FLAGS.project,
-} satisfies ArgsDef;
-
-const rename = defineCommand({
-  args: RENAME_FLAGS,
-  meta: {
-    description:
-      "Change a project's name, its description, or both, everywhere: rename crumb --project my-app",
-    name: "rename",
-  },
-  run: async ({ args }) => {
-    await attempt(() => {
-      const problems = strays(args, RENAME_FLAGS);
-
-      if (problems.length > 0) {
-        throw refusal("Nothing was changed. Fix these:", problems);
-      }
-
-      if (!renameProject(path.resolve(FROM, args.project), args)) {
-        process.exitCode = 1;
-      }
-    });
-  },
-});
-
 const NEXT_FLAGS = { project: ADD_FLAGS.project } satisfies ArgsDef;
 
 const next = defineCommand({
@@ -336,7 +308,7 @@ const renderOnly = defineCommand({
   },
 });
 
-const subCommands = { add, features, next, rename, render: renderOnly };
+const subCommands = { add, features, next, render: renderOnly };
 
 const commands = defineCommand({ meta: { name: COMMAND }, subCommands });
 
