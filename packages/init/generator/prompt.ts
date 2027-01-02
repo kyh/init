@@ -1,11 +1,12 @@
 import { isFeature } from "./features.ts";
 import type { FeatureName } from "./features.ts";
+import { isStandIn } from "./rename.ts";
 
 /** The coding agents this can open, by their command. */
 export type AgentCommand = "claude" | "codex";
 
 interface Made {
-  readonly about: string;
+  readonly about?: string | undefined;
   readonly cloud?: "none" | "yes" | undefined;
   readonly features: readonly FeatureName[];
   readonly folder: string;
@@ -88,6 +89,29 @@ A step failed after the files were written. Run these in order, and fix and comm
 
 ${indented(left.join("\n"))}`;
 
+const skippedPart = ({ about, features, name }: Made) => {
+  const isUnnamed = isStandIn(name);
+
+  const wanted = joined(", and ", [
+    isUnnamed && `its name, because \`${name}\` is a stand-in`,
+    about === undefined && "what it does and for whom, in one sentence",
+  ]);
+
+  const given = joined(" ", [isUnnamed && "<name>", about === undefined && `--about "<sentence>"`]);
+
+  return (
+    wanted !== "" &&
+    joined("\n\n", [
+      "## Ask first",
+      `The user hasn't said everything yet. Before you change anything, ask for ${wanted}: the copy and the logo follow from it. Skip what they told you since. If they want to decide later, carry on, and list it at the end.`,
+      `\`pnpm dlx @kyh/init rename ${given} --project .\` puts their answers everywhere, as one commit, and prints what to run after it.${isUnnamed ? " The folder keeps its name, because you are working in it." : ""}`,
+      about === undefined &&
+        features.length === 0 &&
+        "Nobody picked features for it either. `pnpm dlx @kyh/init features` lists them: suggest the ones that fit what it does, if any, and bring in what the user wants with `pnpm dlx @kyh/init add <features> --project .`. Settle `organizations` now, because it decides who owns every row.",
+    ])
+  );
+};
+
 const LEGAL_TOPICS: Partial<Record<FeatureName, string>> = {
   billing: "subscriptions and Stripe",
   marketing: "the waitlist",
@@ -125,7 +149,7 @@ const theirsPart = ({ features, github, name }: Made) => {
   return joined("\n\n", [
     `## 1. Make it theirs
 
-The name, repository, bundle IDs, seeded email address and README are in place. What is left speaks for init's owner:
+init's name, repository, bundle IDs, seeded email address and README are replaced. What is left speaks for init's owner:
 
     git grep -niE "kyh|kaiyu|lorem|rocket|starter kit|discord|example\\.com|OWNER/" -- ':!pnpm-lock.yaml' ':!*.test.ts'`,
 
@@ -190,8 +214,9 @@ export const promptFor = (made: Made, agent?: AgentCommand) => {
   const isInCloud = github !== undefined && cloud !== "none";
 
   return joined("\n\n", [
-    `init's script made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. What it is for: ${about} The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
+    `init's script made ${name}, in ${folder}, with ${features.join(", ") || "no optional features"}. ${about === undefined ? "" : `What it is for: ${about} `}The script did what is the same every time. Now do what takes judgment, in that folder, each step before the next. Commands are in its \`package.json\` and \`AGENTS.md\`.`,
     left.length > 0 && failedPart(left),
+    skippedPart(made),
     theirsPart(made),
     proof((feature) => features.includes(feature)),
     github === undefined ? localPart(name) : PUSH,
@@ -210,7 +235,8 @@ FOR CODING AGENTS
 
 Ask the user once for all of this, and skip what they told you already:
 
-  - Its name, and one sentence on what it does and for whom.
+  - Its name, and one sentence on what it does and for whom. Both can wait: leave out what they
+    haven't decided, and the project gets a stand-in.
   - Its features. "features" lists them. Say what each adds, and which you suggest for this
     product and why. Name one in --with only when they want it: "add" brings in the others later.
     Settle organizations now, because it decides who owns every row.
@@ -234,4 +260,20 @@ export const afterAdding = (features: readonly FeatureName[]) =>
     "Then look at it with pnpm e2e, and tell the user which keys in .env.example it needs in production.",
     features.includes("organizations") &&
       "WARNING: organizations changes who owns every row. Data that is already there needs a plan first: an organization for each person, and each row's owner_id moved from the person to it. A schema push can't do that. Agree on it with the user before you touch a database with real rows.",
+  ]);
+
+interface Renamed {
+  /** The project has a repository, whose description is now out of date. */
+  readonly isDescribedAnew: boolean;
+  /** The new name of its repository, if that follows. */
+  readonly repository: string | undefined;
+}
+
+/** What is left once `rename` is done. */
+export const afterRenaming = ({ isDescribedAnew, repository }: Renamed) =>
+  joined("\n", [
+    repository !== undefined && `  gh repo rename ${repository} --yes`,
+    isDescribedAnew && `  gh repo edit --description "<the same sentence>"`,
+    "  pnpm bootstrap --yes && pnpm format:fix && pnpm verify",
+    "The seeded user's address has the name in it, so it is a new one. The folder keeps its name.",
   ]);

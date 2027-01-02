@@ -53,6 +53,18 @@ describe(promptFor.name, () => {
     assert.doesNotMatch(prompt, /cloud environment/u);
   });
 
+  it("asks for what the user skipped, and for nothing else", () => {
+    const made = { about: ABOUT, features: [], folder: "/tmp/loaf", name: "loaf" };
+
+    assert.doesNotMatch(promptFor(made), /## Ask first/u);
+    assert.match(promptFor({ ...made, name: "new-project" }), /rename <name> --project/u);
+    assert.match(
+      promptFor({ ...made, about: undefined }),
+      /rename --about "<sentence>" --project/u,
+    );
+    assert.doesNotMatch(promptFor({ ...made, about: undefined }), /undefined/u);
+  });
+
   it("starts with the commands that are left when one failed", () => {
     const made = { about: ABOUT, features: [], folder: "/tmp/loaf", name: "loaf" };
 

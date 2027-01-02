@@ -3,7 +3,7 @@
 `@kyh/init`, the command that makes projects from init. Root `AGENTS.md` holds everything shared; this file is what only matters here, and how to keep a feature of init optional.
 
 - `src/main.ts` is all that is published. It keeps a clone of init's `main` and runs `generator/cli.ts` there, so a change to anything else reaches people once it is on `main`.
-- `generator/` asks or reads the answers, writes the project, and hands it to a coding agent. `prompt.ts` has every word an agent gets: what to ask first, which `--help` prints, and what is left once the project is made. The CLI opens Claude Code or Codex with that, or prints it when it was run with words or by an agent. Keep it true for a project without each feature.
+- `generator/` asks or reads the answers, writes the project, and hands it to a coding agent. `prompt.ts` has every word an agent gets: what to ask first, which `--help` prints, and what is left once the project is made. The CLI opens Claude Code or Codex with that, or prints it when an agent or a script ran it. Keep it true for a project without each feature.
 - `without/` has the files that replace another when a feature is off.
 
 ## How a project is made
@@ -54,6 +54,6 @@ const owner = organization;
 
 ## What stays the same
 
-`@kyh/init` and `add` run `generator/cli.ts` by its path, so that can't move. `add` checks out the init that a project came from and runs `render` there, with the answers from the project's first commit. So the flags of `render`, the `Init-Commit:` and `Init-Answers:` lines, and the answers' shape have to keep working in every later version.
+`@kyh/init`, `add` and `rename` run `generator/cli.ts` by its path, so that can't move. `add` and `rename` check out the init that a project came from and run `render` there, with the answers that the project's history records. So the flags of `render`, the `Init-Commit:` and `Init-Answers:` lines, and the answers' shape have to keep working in every later version.
 
 It moved once, in January 2027, from `.agents/skills/bootstrap/scripts/bootstrap.ts`. `add` still looks there, in the older inits that projects came from. `@kyh/init` 0.1.1 and older run that path in a clone of main, so they no longer work.

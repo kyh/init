@@ -33,11 +33,12 @@ In the folder where the project should go:
 npx @kyh/init
 ```
 
-It asks for a name, what the product does and which features to add. Then it makes the project, sets up the database, runs every check, and opens [Claude Code](https://code.claude.com/docs/en/setup), or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have it.
+It asks for a name, what the product does and which features to add. Press Enter for what you haven't decided. Then it makes the project, installs its packages, sets up the database, runs every check, and opens [Claude Code](https://code.claude.com/docs/en/setup), or [Codex](https://learn.chatgpt.com/docs/codex/cli) if you don't have it, which asks you for the rest.
 
-To skip the questions, give the answers as flags:
+Name it, and it does all of that without a question. Flags settle more:
 
 ```sh
+npx @kyh/init my-app
 npx @kyh/init my-app --about "Tracks sourdough starters" --with billing,marketing
 ```
 

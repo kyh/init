@@ -4,9 +4,10 @@ import path from "node:path";
 import { consola } from "consola";
 
 import { pnpmProblem } from "../../../scripts/pnpm-problem.ts";
-import { recordLines } from "./answers.ts";
-import type { Answers } from "./answers.ts";
+import { ANSWERS, recordLines } from "./answers.ts";
+import type { Answers, Given } from "./answers.ts";
 import { FEATURE_NAMES } from "./features.ts";
+import { standInFor } from "./rename.ts";
 import { render, writeProject } from "./render.ts";
 import { ask, githubLogin, output, run } from "./shell.ts";
 
@@ -20,6 +21,20 @@ export const usualRepository = (name: string) => {
 
   return login === undefined ? undefined : `${login}/${name}`;
 };
+
+/** A name for a project in `parent` that nobody named: free there, and as a repository under `login`. */
+export const freeName = (parent: string, login: string | undefined) =>
+  standInFor(
+    (name) =>
+      existsSync(path.join(parent, name)) ||
+      (login !== undefined && output("gh", ["api", `repos/${login}/${name}`]) !== undefined),
+  );
+
+/** The name that the folder or the repository already gives a project, if it works as one. */
+export const impliedName = ({ folder, github }: Pick<Given, "github"> & { folder?: string }) =>
+  [folder === undefined ? undefined : path.basename(folder), github?.split("/")[1]].find(
+    (name) => name !== undefined && ANSWERS.name.safeParse(name).success,
+  );
 
 /** The GitHub repository that the project in `folder` pushes to, if any. */
 export const originOf = (folder: string) =>
@@ -81,7 +96,8 @@ const stepsFor = ({ about, github, visibility }: Answers) => {
     return LOCAL_STEPS;
   }
 
-  const target = ["repo", "create", github, `--${visibility}`, `--description=${about}`];
+  const description = about === undefined ? [] : [`--description=${about}`];
+  const target = ["repo", "create", github, `--${visibility}`, ...description];
 
   const publish: Step = {
     args: [...target, "--source=.", "--remote=origin", "--push"],
@@ -114,7 +130,7 @@ export const planOf = (answers: Answers, folder: string) => ({
 /** `planOf` for people. */
 export const planText = (plan: ReturnType<typeof planOf>) =>
   [
-    `\n${plan.name}: ${plan.about}\n`,
+    `\n${plan.name}: ${plan.about ?? "no description yet"}\n`,
     `  Folder    ${plan.folder}, ${plan.files.length} files`,
     `  With      ${plan.features.join(", ") || "nothing extra"}`,
     `  Without   ${plan.leftOut.join(", ") || "nothing left out"}`,

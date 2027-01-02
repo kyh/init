@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { renamed, titleOf } from "./rename.ts";
+import { isStandIn, NOT_DESCRIBED, renamed, standInFor, titleOf } from "./rename.ts";
 
 const IDENTITY = {
   about: `Bakers' "daily" log`,
@@ -43,9 +43,41 @@ describe(renamed.name, () => {
     assert.equal(renamed("https://init.kyh.io", identity), "https://init-e2e-test.example.com");
   });
 
+  it("says that a project nobody described has no description", () => {
+    const line = `"An AI native starter kit to build, launch, and scale your next project."`;
+
+    assert.equal(renamed(line, { ...IDENTITY, about: undefined }), JSON.stringify(NOT_DESCRIBED));
+  });
+
   it("leaves words that only look like the name", () => {
     const code = "fetch(input, init?: RequestInit); git init; initial";
 
     assert.equal(renamed(code, IDENTITY), code);
+  });
+});
+
+describe(standInFor.name, () => {
+  it("numbers the name until nothing has it", () => {
+    const taken = new Set(["new-project", "new-project-2"]);
+
+    assert.equal(
+      standInFor(() => false),
+      "new-project",
+    );
+    assert.equal(
+      standInFor((name) => taken.has(name)),
+      "new-project-3",
+    );
+  });
+});
+
+describe(isStandIn.name, () => {
+  it("knows a stand-in, with or without its number, from a name", () => {
+    assert.deepEqual(["new-project", "new-project-12", "new-projects", "my-app"].map(isStandIn), [
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });

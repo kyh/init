@@ -18,8 +18,15 @@ const AGENTS: readonly CodingAgent[] = [
 
 const isInstalled = ({ command }: CodingAgent) => output(command, ["--version"]) !== undefined;
 
-/** Opens the user's coding agent in `project` with the prompt written for it, until they leave it. */
-export const openAgent = (project: string, promptOf: (agent: AgentCommand) => string) => {
+/**
+ * Opens the user's coding agent in `project` with the prompt written for it, until they leave it.
+ * Returns the status it ended with, or `withoutOne` when there is none to open.
+ */
+export const openAgent = (
+  project: string,
+  promptOf: (agent: AgentCommand) => string,
+  withoutOne: number,
+) => {
   const agent = AGENTS.find(isInstalled);
 
   if (agent === undefined) {
@@ -33,7 +40,7 @@ export const openAgent = (project: string, promptOf: (agent: AgentCommand) => st
       ].join("\n"),
     );
 
-    return 1;
+    return withoutOne;
   }
 
   consola.start(`Opening ${agent.name}`);
