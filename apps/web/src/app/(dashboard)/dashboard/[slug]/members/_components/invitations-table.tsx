@@ -94,7 +94,7 @@ const createColumns = (organizationId: string, canManageInvitations: boolean) =>
           canManageInvitations={canManageInvitations}
         />
       ),
-      header: "",
+      header: () => <span className="sr-only">Actions</span>,
       id: "actions",
     },
   ];

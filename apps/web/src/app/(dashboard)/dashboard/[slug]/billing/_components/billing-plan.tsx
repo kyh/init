@@ -88,7 +88,7 @@ export const BillingPlan = () => {
   }
 
   if (isError && !data) {
-    return <p className="text-muted-foreground text-sm">Couldn&apos;t load the subscription.</p>;
+    return <p className="text-muted-foreground text-sm/6">Couldn&apos;t load the subscription.</p>;
   }
 
   const { subscription, takesPayments } = data;
@@ -141,7 +141,7 @@ export const BillingHistory = () => {
   // if: organizations
   if (!canManage) {
     return (
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-sm/6">
         Only organization owners and admins can see invoices.
       </p>
     );
@@ -149,7 +149,7 @@ export const BillingHistory = () => {
   // end: organizations
 
   if (data?.hasInvoices !== true) {
-    return <p className="text-muted-foreground text-sm">There are no invoices yet.</p>;
+    return <p className="text-muted-foreground text-sm/6">There are no invoices yet.</p>;
   }
 
   return (

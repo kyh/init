@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useRef } from "react";
 import Image from "next/image";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -45,8 +45,8 @@ const IMAGE_HINT = (
 
 export const ProfileFormSkeleton = () => (
   <div className="space-y-8">
-    <div className="flex items-center gap-x-8">
-      <Skeleton className="size-24 flex-none rounded-none" />
+    <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+      <Skeleton className="size-24 flex-none rounded-lg" />
       <div>
         <Skeleton className="h-9 w-40" />
         {IMAGE_HINT}
@@ -127,6 +127,7 @@ export const ProfileForm = () => {
   } = throwPermanentError(useAccount());
 
   const imageInputId = useId();
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const emailId = useId();
   const profileImage = useProfileImage();
   const imageAction = profileImage.isPending ? profileImage.variables : undefined;
@@ -160,10 +161,10 @@ export const ProfileForm = () => {
       }}
       className="space-y-8"
     >
-      <div className="col-span-full flex items-center gap-x-8">
+      <div className="col-span-full flex flex-wrap items-center gap-x-8 gap-y-4">
         <label
           htmlFor={imageInputId}
-          className="bg-secondary text-secondary-foreground hover:bg-secondary/80 relative cursor-pointer shadow-sm"
+          className="bg-secondary text-secondary-foreground hover:bg-secondary/80 relative cursor-pointer rounded-lg shadow-sm"
         >
           {hasImage ? (
             <Image
@@ -174,16 +175,17 @@ export const ProfileForm = () => {
               height={96}
             />
           ) : (
-            <div className="grid size-24 flex-none place-items-center rounded-lg">
+            <div className="grid size-24 flex-none place-items-center">
               <ImageIcon />
             </div>
           )}
         </label>
         <div>
           <input
+            ref={imageInputRef}
             id={imageInputId}
             aria-label={hasImage ? "Change profile image" : "Upload profile image"}
-            className="sr-only"
+            hidden
             type="file"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -200,9 +202,9 @@ export const ProfileForm = () => {
               variant="secondary"
               loading={imageAction instanceof File}
               disabled={profileImage.isPending}
-              nativeButton={false}
-              // oxlint-disable-next-line label-has-associated-control -- associated with the file input above via htmlFor
-              render={<label htmlFor={imageInputId} />}
+              onClick={() => {
+                imageInputRef.current?.click();
+              }}
             >
               {hasImage ? "Change Profile Image" : "Upload Profile Image"}
             </Button>
