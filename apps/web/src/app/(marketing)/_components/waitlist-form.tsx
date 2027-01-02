@@ -10,6 +10,10 @@ import { MailIcon } from "lucide-react";
 import { useAppForm } from "#/lib/form.ts";
 import { orpc } from "#/orpc/browser.ts";
 
+/**
+ * Collects emails before launch, on the home page of a project.
+ * @public
+ */
 export const WaitlistForm = () => {
   const joinWaitlist = useMutation(orpc.waitlist.join.mutationOptions());
 

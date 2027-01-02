@@ -198,6 +198,7 @@ export const SHARED: readonly { readonly paths: readonly string[]; readonly when
       ".github/workflows/claude.yml",
       ".github/workflows/publish.yml",
       "LICENSE",
+      "apps/web/src/app/(marketing)/_components/install-command.tsx",
       ...["overview", "architecture", "build", "launch", "scale"].map(
         (section) => `apps/web/content/docs/${section}`,
       ),
@@ -260,6 +261,7 @@ export const JSON_RULES: readonly JsonRule[] = [
     "knip.json",
     "init",
     ["workspaces", "packages/init"],
+    ["workspaces", "apps/web", "entry"],
     ["ignoreFiles"],
     ["ignoreBinaries"],
   ),

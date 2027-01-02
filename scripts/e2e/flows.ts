@@ -647,25 +647,41 @@ export const FLOWS = {
     summary: "Add a todo and see it in the list",
   },
   // if: marketing
-  "waitlist-join": {
-    files: ["apps/web/src/app/(marketing)/_components/waitlist-form.tsx"],
+  // if: init
+  "home-command": {
+    files: ["apps/web/src/app/(marketing)/_components/install-command.tsx"],
     route: "/",
-    run: async ({ baseUrl, page, stamp }) => {
+    run: async ({ baseUrl, page }) => {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await openHydrated(page, baseUrl);
-      const email = page.getByRole("textbox", { name: "Email" });
+      await page.getByRole("button", { name: "Copy" }).click();
+      const copied = await see(page, "Copied");
+      const command = await page.evaluate("navigator.clipboard.readText()");
 
-      await email.fill("nope");
-      await email.blur();
-      const refused = await see(page, "Invalid email address");
-      await email.fill(`waitlist-${stamp}@example.com`);
-      await email.press("Enter");
-
-      return [refused, await see(page, "Waitlist joined!")];
+      return [copied, await see(page, z.string().min(1).parse(command))];
     },
     signsInItself: true,
     surface: "web",
-    summary: "Join the waitlist from the home page with Enter, after correcting a bad address",
+    summary: "Copy the command that starts a project from the home page",
   },
+  // else: "waitlist-join": {
+  // else:   files: ["apps/web/src/app/(marketing)/_components/waitlist-form.tsx"],
+  // else:   route: "/",
+  // else:   run: async ({ baseUrl, page, stamp }) => {
+  // else:     await openHydrated(page, baseUrl);
+  // else:     const email = page.getByRole("textbox", { name: "Email" });
+  // else:     await email.fill("nope");
+  // else:     await email.blur();
+  // else:     const refused = await see(page, "Invalid email address");
+  // else:     await email.fill(`waitlist-${stamp}@example.com`);
+  // else:     await email.press("Enter");
+  // else:     return [refused, await see(page, "Waitlist joined!")];
+  // else:   },
+  // else:   signsInItself: true,
+  // else:   surface: "web",
+  // else:   summary: "Join the waitlist from the home page with Enter, after correcting a bad address",
+  // else: },
+  // end: init
   // end: marketing
 } satisfies Record<string, Flow>;
 
