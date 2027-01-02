@@ -1,21 +1,24 @@
-import { Logo } from "@repo/ui/components/logo";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 
-import { siteConfig } from "#/lib/site-config.ts";
 import { source } from "#/lib/source.ts";
+import { DocsHeader, NoTitle } from "./_components/docs-header.tsx";
+
+const GRID_TEMPLATE = `"header header header"
+"sidebar toc-popover toc"
+"sidebar tabs toc"
+"sidebar main toc" 1fr / var(--fd-sidebar-col) minmax(0, 1fr) var(--fd-toc-width)`;
 
 const Layout = ({ children }: LayoutProps<"/docs">) => (
   <DocsLayout
-    tree={source.pageTree}
-    githubUrl="https://github.com/kyh/init"
-    nav={{
-      title: (
-        <>
-          <Logo />
-          <span className="sr-only">{siteConfig.name}</span>
-        </>
-      ),
+    containerProps={{
+      className:
+        "mx-auto w-full max-w-7xl border-x [--color-fd-border:var(--border)] max-md:layout:[--fd-header-height:--spacing(14)]",
+      style: { gridTemplate: GRID_TEMPLATE },
     }}
+    sidebar={{ className: "border-border! bg-transparent!", collapsible: false }}
+    slots={{ header: DocsHeader, navTitle: NoTitle }}
+    themeSwitch={{ enabled: false }}
+    tree={source.pageTree}
   >
     {children}
   </DocsLayout>

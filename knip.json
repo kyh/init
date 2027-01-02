@@ -17,6 +17,7 @@
       "includeEntryExports": false
     },
     "apps/web": {
+      "entry": ["src/app/(marketing)/_components/waitlist-form.tsx"],
       "ignoreDependencies": ["tailwindcss"]
     },
     "packages/init": {

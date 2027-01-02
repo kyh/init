@@ -218,18 +218,17 @@ describe("awaitBearer, over any sequence of the site's answers", () => {
 });
 
 // if: init
-describe("the sign-in statechart in the docs", () => {
-  it("names every answer the command handles", async () => {
-    const chart = await readFile(
+describe("the sign-in answers in the docs", () => {
+  it("lists every answer the command handles", async () => {
+    const page = await readFile(
       new URL("../../web/content/docs/architecture/authentication.mdx", import.meta.url),
       "utf-8",
     );
 
-    for (const code of [...Object.keys(BY_CODE), "HTTP 429", "no answer", "access_token granted"]) {
-      assert.ok(
-        chart.includes(`Waiting --> `) && chart.includes(`: ${code}`),
-        `${code} is not on the chart`,
-      );
+    const codes = Object.keys(BY_CODE).map((code) => `\`${code}\``);
+
+    for (const answer of [...codes, "HTTP 429", "No answer", "A token"]) {
+      assert.ok(page.includes(`| ${answer} `), `${answer} is not in the table`);
     }
   });
 });

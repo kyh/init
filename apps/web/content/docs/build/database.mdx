@@ -1,100 +1,83 @@
 ---
-title: "Data Modelling"
-description: "Schema decisions for every new feature: where tables live, house rules, and multi-tenant ownership"
-modified: 2026-12-30
+title: "Data modelling"
+description: "How to add a table: the columns every table has, who owns a row, and changing a table that has data"
+modified: 2027-01-02
 ---
 
-How to design tables that fit Init's architecture. The plumbing - client, config, push workflow - is covered in [Database](/docs/architecture/database); this page is about the schema decisions you'll make for every new feature.
+This page is about the choices you make for each new table. [Database](/docs/architecture/database) covers how the database itself is set up.
 
-## Where Schema Lives
+Tables go in `packages/db/src/drizzle-schema.ts`. `todo` is the one to copy.
 
-One file for your tables, one for better-auth's:
+## A table
 
-- `packages/db/src/drizzle-schema.ts` - application tables. Edit freely.
-- `packages/db/src/drizzle-schema-auth.ts` - better-auth's tables, maintained by hand to match its plugins ([Authentication → Schema changes](/docs/architecture/authentication#schema-changes)).
-
-## House Rules
-
-Every table in this codebase follows the same conventions:
-
-```typescript
-export const example = pgTable.withRLS("example", (t) => ({
-  // withRLS, always
-  id: t.uuid().notNull().primaryKey().defaultRandom(), // UUID pk, db-generated
-  createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updatedAt: t
-    .timestamp({ withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-}));
+```typescript title="packages/db/src/drizzle-schema.ts"
+export const post = pgTable.withRLS(
+  "post",
+  (t) => ({
+    id: t.uuid().notNull().primaryKey().defaultRandom(),
+    ownerId: t
+      .text()
+      .notNull()
+      .references(() => owner.id, { onDelete: "cascade" }),
+    title: t.text().notNull(),
+    createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: t
+      .timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  }),
+  (table) => [index("post_owner_id_idx").on(table.ownerId)],
+);
 ```
 
-- **UUID primary keys** - `defaultRandom()`, generated in Postgres
-- **Timestamps with timezone** - `defaultNow()`; `$onUpdate` moves `updatedAt` on every Drizzle update, so routers don't set it
-- **snake_case is automatic** - `pgTable` in `drizzle-schema.ts` is Drizzle's `snakeCase.table`, so write `ownerId` and get `owner_id`
-- **`pgTable.withRLS` for every table** - no policies, deny by default. Authorization lives in the oRPC procedures; the server connection bypasses RLS as table owner. It's the backstop: if anything ever reaches the database on a lower-privileged role or through a data API, an RLS-less table is world-readable.
-- **Every `jsonb` column has a type and a check** - one Zod schema gives it both. No table has one yet; read [the JSONB guide](https://github.com/kyh/init/blob/main/.agents/skills/practices-drizzle/references/jsonb.md) before adding the first
+- **`withRLS`, always.** It [keeps the table closed](/docs/architecture/database#permissions-are-in-the-api) to anything but the API. Lint checks it.
+- **A UUID for an id**, made by Postgres.
+- **Times with a time zone.** `updatedAt` moves by itself on every update.
+- **Names in camelCase.** Drizzle turns `ownerId` into `owner_id`.
 
-## Pattern: Organization-Scoped Data
+Then push it:
 
-Most product data belongs to an organization, not a user - Init is multi-tenant by default. `todo` in `packages/db/src/drizzle-schema.ts` is the template.
+```bash
+pnpm db:push
+```
 
-Three deliberate choices:
+## Who owns a row
 
-1. **`ownerId` points at the organization, not the person** - users move between orgs; data stays with the workspace
-2. **`onDelete: "cascade"`** - deleting an org deletes its data, no orphans
-3. **Index on `ownerId`** - every query filters by it, so every query hits the index
+`ownerId` says whose row it is. `owner` is the organization table if your project has organizations, and the user table if not. Your code is the same either way.
 
-Note the foreign key is `text`, not `uuid` - better-auth generates text ids for its tables.
+- **The index** is there because every query filters by owner.
+- **`cascade`** deletes the rows along with their owner. Nothing is left behind.
 
-## Pattern: User-Linked Data
+With organizations, a row belongs to the organization, not to the person who made it. People come and go, and the data stays. Add a `userId` if you also want to know who made it.
 
-Data that survives account deletion references the user loosely. `waitlist` in the same file is the template.
-
-`set null` instead of `cascade`: the signup record outlives the account. The `unique` constraint on `email` lets the router treat repeat signups as a no-op (`onConflictDoNothing`).
+Some rows should outlive the person, such as a signup or a piece of feedback. Point those at the user with `onDelete: "set null"`.
 
 ## Relations
 
-Declare relations in `packages/db/src/drizzle-relations.ts`, one [`defineRelations`](https://orm.drizzle.team/docs/relations-v2) graph over both schema files, so `db.query.*.findMany({ with })` works; `todo`'s entry there is the pattern to copy.
+To fetch a post with its owner in one query, add it to `packages/db/src/drizzle-relations.ts` beside the entry for `todo`. This is for Drizzle alone. The foreign key comes from `.references()`.
 
-Relations are a Drizzle query-layer concept - they don't create constraints. The `.references()` in the column definition is what creates the foreign key.
+## JSON columns
 
-## Evolving the Schema
+Give a `jsonb` column its type and its check from one Zod schema. Read [the JSONB guide](https://github.com/kyh/init/blob/main/.agents/skills/practices-drizzle/references/jsonb.md) before you add your first. Your project has it too, in `.agents/skills/practices-drizzle`.
 
-```bash
-pnpm db:push    # Diff schema against local db, apply
-pnpm db:reset   # Nuke local db, re-push, re-seed (fastest fix for drift)
-```
+## Types
 
-`drizzle-kit push` diffs and applies. Locally `pnpm db:push` passes `--force`, so it applies data-loss changes without asking; `pnpm db:push-remote` prints the plan and waits for a typed `yes`. Renames often read as drop-plus-create, so against production data, prefer add-new-column → backfill → drop-old over in-place renames. And back up first: there are no down migrations.
-
-## Deriving Types
-
-Never hand-write a type the schema already knows:
+Never write a type that the schema already knows:
 
 ```typescript
-import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
 import { todo } from "@repo/db/drizzle-schema";
 
-type Todo = InferSelectModel<typeof todo>;
-type NewTodo = InferInsertModel<typeof todo>;
-
-// Or inline:
-const updateData: Partial<typeof todo.$inferInsert> = { completed: true };
+type Todo = typeof todo.$inferSelect;
+type NewTodo = typeof todo.$inferInsert;
 ```
 
-On the client, prefer `RouterOutputs` from `@repo/contract` - it reflects what the API actually returns, not the raw row.
+On the client, [take types from the contract](/docs/architecture/api#calling-it). They say what the API really returns.
 
-## Checklist for a New Table
+## Changing a table that has data
 
-- UUID pk, `createdAt`/`updatedAt` with timezone
-- `pgTable.withRLS`
-- Scoped: `ownerId` + cascade + index (or `userId` + `set null` if it must survive deletion)
-- Relations declared in `drizzle-relations.ts`
-- `pnpm db:push` run
+Locally, push applies anything without asking, and `pnpm db:reset` starts over when it gets stuck.
 
-## Next Steps
+Production is different, because a renamed column can look like one dropped and one added. Do it in steps: add the new column, copy the data, then drop the old one. Back up first.
 
-1. **Use the table** - [Build a CRUD feature](/docs/build/crud) on top of it
-2. **Database internals** - [Client, config, and workflow](/docs/architecture/database)
+Next, [build a feature](/docs/build/crud) on the table.

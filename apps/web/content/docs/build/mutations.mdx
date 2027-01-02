@@ -1,185 +1,59 @@
 ---
-title: "Data Mutations"
-description: "Write through oRPC procedures with Zod validation, organization checks and targeted TanStack Query invalidation"
-modified: 2026-12-30
+title: "Data mutations"
+description: "Save a change, refresh what it touched, and show that it's happening"
+modified: 2027-01-02
 ---
 
-Writes go through oRPC procedures: Zod validates, `requireScope` proves membership, TanStack Query refreshes the cache. The todo list and waitlist form are the two reference implementations.
+A change goes through an oRPC procedure, called with TanStack Query's `useMutation`. Next's Server Actions aren't used: lint rejects them, so that every client can make the same change. The exceptions are signing in and out, which go through the auth client.
 
-## Server Side
-
-Every mutation is a contract with a Zod input (`packages/contract/src/todo/todo-contract.ts`), implemented with an ownership check. Read `create`, `update` and `delete` in `packages/service/src/todo/todo-router.ts` beside the rules below.
-
-Rules the todo router demonstrates:
-
-- **Validate at the boundary** - inputs are parsed by Zod before your code runs; invalid input never reaches the database
-- **Membership before the handler** - `requireScope` (`packages/service/src/scope.ts`) resolves the organization the validated input names, by `organizationId` or `slug`, and proves the caller is a member; the handler just reads `context.scope.id`
-- **Scope every write** - updates and deletes filter by `ownerId`, not just row id, so members of one organization can't touch another's rows
-- **`.returning()` + explicit NOT_FOUND** - if the scoped write matched nothing, throw instead of silently succeeding
-
-## Client Side: Two Styles
-
-### `mutationOptions` (the default)
-
-The options proxy builds a typed `useMutation` config. Bare, like the waitlist form:
+## Save and refresh
 
 ```tsx
-// apps/web/src/app/(marketing)/_components/waitlist-form.tsx
-const joinWaitlist = useMutation(orpc.waitlist.join.mutationOptions());
+const createTodo = useMutation(
+  orpc.todo.create.mutationOptions({
+    onError: (error) => toast.error(error.message),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: orpc.todo.list.key({ input: scope }) });
+    },
+  }),
+);
 
-joinWaitlist.mutateAsync({ email });
+createTodo.mutate({ ...scope, title });
 ```
 
-Or with `onError`/`onSuccess` per call site - the todo list passes both:
+Each mutation refreshes the queries it changed, in its own `onSuccess`. Nothing does it for you, so if the page doesn't show a change, this line is missing.
+
+- `orpc.todo.list.key({ input: scope })` matches one query.
+- `orpc.todo.key()` matches every todo query.
+
+When several mutations change the same query, put the refresh in one helper. `invalidateOrganization` is an example.
+
+## Keep it in a hook
+
+Put a feature's queries and mutations in a hook, and give the component only what it needs. `use-todos.ts` returns `{ todos, create, creating }`, and the list never sees a mutation.
+
+Give each row of a list its own mutation, as `useTodoWrites(todo)` does. One that the whole list shares remembers only the latest click, so the other rows unlock while they are still saving.
+
+## Pending states
+
+The mutation already knows whether it's running. Read that, and don't copy it into `useState`:
 
 ```tsx
-// _components/use-todos.ts
-const onError = (error: { message: string }) => {
-  toast.error(error.message);
-};
-
-const onSuccess = useRefreshTodos(); // below: Cache Invalidation
-
-const createTodo = useMutation(orpc.todo.create.mutationOptions({ onError, onSuccess }));
-
-await createTodo.mutateAsync({ ...scope, title: trimmed });
-```
-
-### The raw client (manual control)
-
-`.call` invokes the procedure directly - for calling it outside React Query, or wiring a custom `mutationFn` yourself. The reference components don't need it; reach for it only when `mutationOptions` can't express what you want:
-
-```tsx
-await orpc.todo.create.call({ ...scope, title });
-```
-
-Input types come from the contract, not hand-written:
-
-```typescript
-import type { RouterInputs } from "@repo/contract";
-
-type CreateTodoInput = RouterInputs["todo"]["create"];
-```
-
-## Better Auth Mutations
-
-Signing in and out, and choosing the organization the dashboard opens on, are calls to the better-auth client. Everything else, organizations and members included, is an oRPC procedure, so that the command and MCP clients have it too.
-
-The better-auth client is created with `fetchOptions: { throw: true }` (`apps/web/src/lib/auth-client.ts`, `apps/mobile/src/utils/auth.ts`), so every call returns its data or throws. TanStack Query then sees every failure, and a failed call can never reach `onSuccess`. A thrown error's own `message` is only the status code (`UNAUTHORIZED`), so read the server's words with `authFailureOf`:
-
-```tsx
-import { authClient, authFailureOf } from "#/lib/auth-client.ts";
-
-const signOut = useMutation({
-  mutationFn: async () => await authClient.signOut(),
-  networkMode: "always",
-  onSuccess: () => {
-    queryClient.clear();
-  },
-  onError: (error) => toast.error(authFailureOf(error).message),
-});
-```
-
-Lint enforces the one style: `repo/no-auth-fetch-options` rejects `fetchOptions` on an `authClient` call, so neither per-call `throw` nor `onSuccess`/`onError` callbacks come back.
-
-Use `mutate` for event handlers. Use `mutateAsync` only when a caller awaits completion and handles rejection. The shared confirmation dialog awaits actions, keeps failures open for retry, and leaves error reporting to each mutation.
-
-## Cache Invalidation
-
-Each mutation invalidates the queries it changed, in its own `onSuccess`. The todo list refetches itself after every write:
-
-```tsx
-// _components/use-todos.ts
-const useRefreshTodos = () => {
-  const scope = useScope();
-  const queryClient = useQueryClient();
-
-  return async () => {
-    await queryClient.invalidateQueries({
-      queryKey: orpc.todo.list.key({ input: scope }),
-    });
-  };
-};
-```
-
-`useTodos()` passes it to `create`, and `useTodoWrites(todo)`, called by each row, to `update` and `delete`.
-
-`.key()` builds a **partial-matching** key at any depth, which is what invalidation wants:
-
-- **`orpc.todo.list.key({ input: scope })`** - one query, scoped to its input; drop the input to match every `todo.list`
-- **`orpc.todo.key()`** - every query under the `todo` router, for writes that touch several lists
-
-(`.queryKey()` is the full-matching counterpart - use it for `getQueryData` / `setQueryData`, not invalidation.)
-
-A query with more than one writer exports its own helpers next to the hook, so the key shape has one owner. Inline `.key()` is for a query with a single consumer, like the todo list above. `organization.get` is written by the members table, the invite form, the invitations table, and the settings form, so they all go through its helpers:
-
-```tsx
-import {
-  invalidateOrganization,
-  renameOrganization,
-} from "#/app/(dashboard)/dashboard/[slug]/_components/use-organization.ts";
-
-onSuccess: () => invalidateOrganization(queryClient, organizationId),
-```
-
-When the write changes the name or slug, call `renameOrganization` first: it updates the cached organization and the list, and the open page moves to the new URL by itself ([why](/docs/build/queries#organization-data-is-keyed-by-id)). When the user deletes or leaves an organization, `retireOrganization` marks its data stale without refetching it, because the page still on screen would refetch into its error page. A write that adds, removes or renames an organization also calls `invalidateOrganizations` (`apps/web/src/app/(dashboard)/_components/use-account.ts`), which refreshes the sidebar and what each slug names. Creating one awaits that before it navigates.
-
-If the UI doesn't reflect a write, the mutation is missing an invalidation - add one to its `onSuccess`.
-
-## Offline
-
-TanStack Query holds a mutation while the browser is offline and sends it on reconnect. That suits saving a todo, not an action on an account, an organization or its members: a sign-out or a removal could happen after the person has moved on. So those mutations, through `authClient` or oRPC, set `networkMode: "always"`, which fails at once and reaches `onError`.
-
-## Pending States
-
-TanStack Query tracks in-flight state; the UI just reads it:
-
-```tsx
-// Disable the form while creating
-<Button type="submit" loading={createTodo.isPending}>
+<Button loading={createTodo.isPending} type="submit">
   Add
-</Button>;
-
-// In a list, each row is a component that calls its own hook (use-todos.ts → useTodoWrites)
-const { pending, toggle } = useTodoWrites(todo);
-
-<Checkbox disabled={pending !== null} onCheckedChange={toggle} />;
+</Button>
 ```
 
-Give each row of a list its own `useMutation`. One instance shared by the list follows only its latest call: start a write on a second row and `isPending` and `variables` forget the first, whose controls unlock while it is still saving.
+Two cases need a little more:
 
-A feature hook owns its mutations and hands the component a small interface instead of the mutation objects: `useTodos()` returns `{ todos, create, creating }`, `useTodoWrites(todo)` returns `{ pending, rename, toggle, remove }`, and each action validates, toasts and invalidates inside. The component keeps only its drafts.
+- **Two buttons, one answer.** Accept and decline are one mutation that takes the choice. Both lock while it runs, and `variables` says which one spins.
+- **A change that leaves the page**, such as going to Stripe. Keep the button busy until the page is gone: `isPending || isSuccess`.
 
-Don't mirror a request in `useState` flags: the mutation's `status` (`idle` → `pending` → `success` | `error`) already is that state machine, and it resets itself on failure. Two rules cover the rest:
+State with several steps or timers that isn't a request goes in a reducer. `otp-input-machine.ts` is an example.
 
-- **Mutually exclusive actions share one mutation.** Accept and decline on an invitation are one `useMutation` whose variable is the choice; `variables` says which button spins, and `isPending` locks both.
-- **A mutation that leaves the page stays busy through `success`.** Stripe checkout, the billing portal and Claude sign-in redirect after resolving, so their buttons read `isPending || isSuccess`; otherwise the button flickers back to life before the browser navigates.
-
-```tsx
-// invitation-actions.tsx: one useMutation((choice: "accept" | "decline") => …) behind the hook
-const { respond, pending } = useRespondToInvitation(props);
-// inside the hook: pending = mutation.isPending || mutation.isSuccess ? mutation.variables : undefined
-
-<Button loading={pending === "accept"} disabled={pending !== undefined}>
-  Accept
-</Button>;
-```
-
-Client-only state with several moving parts - steps, phases, timers - is the other kind of machine: a pure reducer, covered in the UI practices (`otp-input-machine.ts`, `alert-dialog-machine.ts`).
-
-## Feedback and Confirmation
-
-Patterns from the reference components:
+## Ask before deleting
 
 ```tsx
-// Toast on lifecycle (waitlist-form.tsx)
-toast.promise(joinWaitlist.mutateAsync({ email }), {
-  loading: "Submitting…",
-  success: "Waitlist joined!",
-  error: "Failed to join waitlist",
-});
-
-// Confirm destructive actions (use-todos.ts)
 alertDialog.confirm({
   title: `Delete "${todo.title}"?`,
   description: "This action cannot be undone.",
@@ -190,30 +64,29 @@ alertDialog.confirm({
 });
 ```
 
-`toast` and `alertDialog` come from `@repo/ui/components/sonner` and `@repo/ui/components/alert-dialog`. For error toasts, prefer the mutation's `onError` (shown above) so every call site gets it.
+The dialog stays open while it works, and if it fails, so the person can try again. `alertDialog` and `toast` come from `@repo/ui/components`.
 
-## Form Validation
+## Forms
 
-Reuse the contract's Zod schema on the client - one source of truth, errors before the round-trip:
+Start from `useAppForm` in `apps/web/src/lib/form.ts`, and check the input with the schema the API uses:
 
 ```tsx
-// waitlist-form.tsx
 import { joinWaitlistInput } from "@repo/contract/waitlist/waitlist-schema";
 
 const form = useAppForm({
+  defaultValues: { email: "" },
   validators: { onSubmit: joinWaitlistInput },
-  // ...
 });
 ```
 
-The server still validates - client-side is UX, server-side is the guarantee.
+People see mistakes at once, and the server checks again. To import a schema like this, list it under `exports` in `packages/contract/package.json`.
 
-## Idempotent Writes
+## Offline
 
-For writes that may repeat (signups, upserts), absorb the conflict instead of erroring: `join` in `packages/service/src/waitlist/waitlist-router.ts` inserts with Drizzle's [`onConflictDoNothing`](https://orm.drizzle.team/docs/insert#on-conflict-do-nothing) on the unique `email`.
+TanStack Query holds a change while the browser is offline and sends it later. That's fine for a todo. It isn't for signing out or removing a member, when the person may have moved on, so those set `networkMode: "always"` and fail at once.
 
-## Next Steps
+## On the server
 
-1. **Fetching** - [Queries and caching](/docs/build/queries)
-2. **Full walkthrough** - [Build a CRUD feature](/docs/build/crud)
-3. **Error handling** - [oRPC error codes](/docs/architecture/api)
+- **Filter by owner.** Every update and delete has `ownerId` in its `where`.
+- **Say so when nothing matched.** Use `.returning()`, and throw `NOT_FOUND` if it is empty.
+- **Let people repeat themselves.** When a write may come twice, such as a signup, use [`onConflictDoNothing`](https://orm.drizzle.team/docs/insert#on-conflict-do-nothing) rather than fail.

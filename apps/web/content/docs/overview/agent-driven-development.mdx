@@ -1,86 +1,56 @@
 ---
-title: "Agent-Driven Development"
-description: "How a coding agent provisions, drives and verifies Init end to end, from a cold clone to a proven change"
-modified: 2026-12-30
+title: "Working with agents"
+description: "How a coding agent sets up your project, signs in, and proves that a change works"
+modified: 2027-01-02
 ---
 
-Init is built to be driven end-to-end by a coding agent — from a cold clone to a verified, running feature — without a human babysitting each step. This page is that workflow; [`AGENTS.md`](https://github.com/kyh/init/blob/main/AGENTS.md) at the repo root is the same guide your agent reads in-context.
+A project from Init can be run end to end by a coding agent, with nobody stepping in to click something. Open Claude Code, Codex or another agent in the folder and ask for a feature. This page says what it has to work with.
 
-## One-command provisioning
+## What it reads
 
-```bash
-pnpm install
-pnpm bootstrap --yes
-```
+`AGENTS.md`, at the root, is the one instruction file. It has the commands, the layout and the rules, and every agent reads the same one. The `practices-*` skills in `.agents/skills` say how each library is used here, with a link to the upstream page behind each choice.
 
-This writes `.env`, starts local Postgres, pushes the schema, and seeds a dev user, with no questions. It's idempotent: re-run it, or `pnpm db:reset`, any time.
+Keep `AGENTS.md` short. If an agent keeps making the same mistake, add a lint rule in `scripts/lint/repo-plugin.ts` or a test. Those can't be skipped.
 
-{/* if: init */}
-`pnpm dlx @kyh/init my-app` writes [a project of your own](/docs/overview/installation) instead. It has no optional feature until `--with` names one. An agent reads the choices with `pnpm dlx @kyh/init features --json`, passes its answers as flags, and checks them first with `--dry-run`. Nothing is asked, and everything wrong is listed at once. A person at a terminal runs `pnpm dlx @kyh/init` alone and gets the same choices as questions.
-{/* end: init */}
-
-The Supabase CLI runs local Postgres as a native process, so cloud sandboxes run the whole stack. Postgres refuses root, so where sessions run as root, as Claude Code's cloud ones do, have the environment's setup script add a system user (`useradd --system --user-group supabase-postgres`) and name it in the environment variable `SUPABASE_NATIVE_POSTGRES_USER`. Every checkout and git branch gets its own database on its own port, so parallel agents and worktrees never share data — and a new branch starts empty, which one more `pnpm bootstrap --yes` fixes.
-
-## A seeded login
-
-Every provision leaves a known account, so an agent can verify authenticated flows with no signup step:
-
-```
-dev@init.local
-```
-
-Sign-in is an emailed code, so `pnpm sign-in-code` mints one straight into the database (better-auth's server-only `createVerificationOTP`): no inbox needed. It comes with a personal organization and a few sample todos (see `packages/service/src/seed.ts`). The seed signs in with a code through better-auth's own API, so it exercises the same organization-provisioning path a real user hits.
-
-## Verifying a change
-
-**Static gate** — mirrors CI, run before every push:
+## How it sets itself up
 
 ```bash
-pnpm verify   # the steps are the `verify` script in package.json
+pnpm install && pnpm bootstrap --yes
 ```
 
-**Smoke gate** — passing types isn't proof the app boots, that auth works, or that a write reached the database. `pnpm smoke` drives a _running_ server over HTTP, no browser, and fails naming the step that broke. What it checks is `scripts/smoke.test.ts`:
+That writes `.env`, starts a database, creates the tables and adds a user. It asks nothing. Each branch and worktree gets its own database, so agents can work side by side.
 
-```bash
-pnpm dev:web &
-pnpm smoke
-```
+Cloud sessions usually run as root, and Postgres refuses to. When `@kyh/init` makes the project, it gives your agent a setup script for the cloud environment that takes care of this. `AGENTS.md` says what the environment needs.
 
-It calls oRPC through the same `RPCLink` the apps use, typed against the shared contract, so a changed procedure shape breaks it at typecheck. CI runs it on every pull request against a real Postgres; `SMOKE_URL=https://my-app-git-branch.vercel.app pnpm smoke` points it at a preview deployment instead.
+## How it signs in
 
-**End-to-end tests** — the part most templates skip. Passing types isn't proof the feature works. `pnpm e2e` drives a feature as the seeded user and keeps what it saw:
+The seeded user is `dev@my-app.local`, with a few todos. The dev server prints its sign-in code, so no inbox is needed. For an agent that can't see that output, `AGENTS.md` has a command that makes a code.
 
-```bash
-pnpm e2e --list        # each flow, its route and the files behind it
-pnpm e2e members-invite
-```
+## How it proves a change
 
-Each run writes what it saw to `.evidence/<flow>/` (`pnpm e2e --help` lists the files), so a PR can cite what the change did on screen. These run locally, not in CI. A browser agent of your own is for exploring; what you checked by hand becomes a flow in `scripts/e2e/flows.ts`. The same command drives the desktop shell, through Playwright's Electron driver, the extension, unpacked in Chromium, and the Android release app, over adb; `--list` names each flow's surface. `pnpm e2e:android` boots an emulator for the mobile flows. iOS needs a Mac and has no flows.
+| Command           | What it shows                                                    | When                          |
+| ----------------- | ---------------------------------------------------------------- | ----------------------------- |
+| `pnpm verify`     | Types, lint, format, unused code and tests pass                  | Before every push, and in CI  |
+| `pnpm smoke`      | The running app boots, signs a user in, and saves and reads data | In CI                         |
+| `pnpm e2e <flow>` | A feature works on screen, with screenshots to show for it       | After a change people can see |
 
-## Working offline
+`pnpm e2e` is the one most starters lack. It signs in, drives one feature, and saves what it saw to `.evidence/<flow>/`: screenshots from before and after, the text on the page, and the result. The agent cites them in the pull request.
 
-Sign-in needs nothing external: without `RESEND_API_KEY` the codes land in the server log.
+Flows live in `scripts/e2e/flows.ts`. When no flow covers a change, the agent adds one. The same command drives each app you have:
 
-One gap: avatar uploads go to Vercel Blob, which has no local emulator. Without `BLOB_READ_WRITE_TOKEN` that one route returns 501 with a pointer message — every other flow works offline.
+| App       | Driven by                                                         |
+| --------- | ----------------------------------------------------------------- |
+| Web       | Chromium                                                          |
+| Desktop   | The Electron app itself                                           |
+| Extension | Chromium, with the extension loaded                               |
+| Mobile    | An Android device, or the emulator that `pnpm e2e:android` starts |
 
-## What an agent can verify
+There are no flows for iOS: check it by hand, on a Mac.
 
-| Platform           | Dev command          | Runtime-verifiable by an agent        |
-| ------------------ | -------------------- | ------------------------------------- |
-| Web (Next.js)      | `pnpm dev:web`       | **Yes** — `pnpm e2e`, `pnpm smoke`    |
-| Command (CLI)      | `pnpm cli`           | **Yes** — against `pnpm dev:web`      |
-| Desktop (Electron) | `pnpm dev:desktop`   | **Yes** — `pnpm e2e desktop-shell`    |
-| Extension (WXT)    | `pnpm dev:extension` | **Yes** — `pnpm e2e extension-popup`  |
-| Mobile (Expo)      | `pnpm dev:mobile`    | **Android** — `pnpm e2e mobile-todos` |
+## What other agents can read
 
-## The rest of the surface
+Your app also answers to agents that aren't working on its code:
 
-Setup and verification are the runnable half of Init's agent story. The rest is context an agent loads on its own:
-
-- **`AGENTS.md`** — conventions and this workflow, read automatically
-- **`llms.txt`** and **markdown negotiation** — the docs as machine-readable text
-- **`/.well-known/api-catalog`** — endpoint discovery, including the `/api/health` probe
-- **`/openapi.json`** — the API as an OpenAPI document, callable over REST at `/api/v1`
-- **`/mcp`** — an MCP server whose tools read the docs and run the app's own procedures ([Markdown for Agents](/docs/build/markdown#markdown-for-agents))
-
-See [Local Development](/docs/overview/local-development) for the human day-to-day workflow.
+- **`/openapi.json`** describes the API, which is served at `/api/v1`. `/.well-known/api-catalog` points to it.
+- **`/llms.txt`** lists your pages, and each page is also [served as Markdown](/docs/build/markdown#markdown-for-agents). These come with the docs, marketing and legal features.
+- **`/mcp`** lets an AI app act for a person who signs in. It comes with the [MCP feature](/docs/overview/features#mcp).

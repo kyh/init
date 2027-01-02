@@ -1,0 +1,102 @@
+---
+title: "Features"
+description: "The ten optional features: what each adds to a project, and when to take it"
+modified: 2027-01-02
+---
+
+Every project has sign-in, an API, a dashboard and a database. The ten features below are off until you name them, in the questions or with `--with`:
+
+```bash
+npx @kyh/init my-app --about "Tracks sourdough starters" \
+  --with billing,mcp
+```
+
+| Feature                           | Take it                                      |
+| --------------------------------- | -------------------------------------------- |
+| [`organizations`](#organizations) | If teams share data. Decide before you start |
+| [`billing`](#billing)             | If you charge at launch                      |
+| [`marketing`](#marketing)         | If strangers should find it                  |
+| [`legal`](#legal)                 | If anyone outside your team will sign up     |
+| [`docs`](#docs)                   | If people will read docs                     |
+| [`mcp`](#mcp)                     | If people would use it from an AI app        |
+| [`mobile`](#mobile)               | If you need an app for iOS and Android       |
+| [`desktop`](#desktop)             | If you need an app for macOS and Windows     |
+| [`extension`](#extension)         | If you need a Chrome extension               |
+| [`cli`](#cli)                     | If developers or scripts will use it         |
+
+Start with few. All but organizations are easy to [add later](#add-one-later).
+
+## Organizations
+
+People work in organizations, with roles and invitations, and the data belongs to the organization. Everyone gets a personal one when they sign up. Without this feature, each person has their own data.
+
+![The members page, with a list of members and a form to invite more](/assets/docs/members.png)
+
+Decide on this one first. It settles who owns every row, so adding it to an app with real data means moving each row to a new owner.
+
+## Billing
+
+Stripe subscriptions: a plan page in the dashboard, one Pro plan, checkout, the billing portal and the webhook that keeps your database in step. With organizations, the organization pays. Without, each person does.
+
+![The billing page, showing the current plan](/assets/docs/billing.png)
+
+The page says that paid plans aren't available until you [add your Stripe keys](/docs/launch/production#billing).
+
+## Marketing
+
+A home page with a waitlist, and about and contact pages. Without it, `/` opens the dashboard.
+
+The copy is a placeholder, so rewrite it for your product. Signups land in the `waitlist` table.
+
+## Legal
+
+Terms and a privacy policy, linked from sign-in. They are a starting point: rewrite both, and have a lawyer read them, before anyone signs up.
+
+## Docs
+
+A docs site at `/docs`, like this one, with search. It starts from one empty page, and [each MDX file you add becomes another](/docs/build/markdown).
+
+## MCP
+
+An MCP server at `/mcp`. Claude, ChatGPT and other AI apps connect to it, sign the person in, and then act for them through the same API your pages use.
+
+![The page where a person lets an AI app act for them](/assets/docs/mcp-consent.png)
+
+People see the apps they connected on their account page, and can disconnect them there. [How sign-in works for an AI app](/docs/architecture/authentication#mcp-clients-oauth) has the details.
+
+## Mobile
+
+An Expo app for iOS and Android, with sign-in and todos built on the same API. Start it with `pnpm dev:mobile`.
+
+## Desktop
+
+An Electron app for macOS and Windows. It is a window around the web app, so every change to the web app reaches it with no extra work. Start it with `pnpm dev:desktop`.
+
+## Extension
+
+A Chrome extension, built with WXT. Its popup opens the web app, at the address you set. Start it with `pnpm dev:extension`.
+
+## CLI
+
+A command for the shell. It signs in through the browser, and then calls every procedure of your API:
+
+```bash
+pnpm cli --help
+```
+
+This is your product's own command, for your users. `npx @kyh/init` is a different one: it makes projects.
+
+![The page where a person approves the command's sign-in](/assets/docs/device.png)
+
+## Add one later
+
+Commit your work, then from the folder that holds the project:
+
+```bash
+npx @kyh/init add billing --project my-app
+cd my-app && pnpm db:push && pnpm verify
+```
+
+It adds the feature to the code you have by then, as one commit. Where your own changes touch the same lines, it stops and lists the files to settle.
+
+There is no command that removes a feature.
