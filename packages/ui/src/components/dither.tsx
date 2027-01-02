@@ -211,7 +211,7 @@ export const Dither = ({ align = "right", className }: { align?: Align; classNam
       aria-hidden
       className={cn(
         "pointer-events-none absolute inset-0 overflow-hidden",
-        align === "right" ? "opacity-15 lg:opacity-70" : "opacity-70",
+        align === "right" ? "opacity-10 lg:opacity-25" : "opacity-25",
         className,
       )}
     >

@@ -31,7 +31,7 @@ out vec4 shown;
 const vec3 SUN = normalize(vec3(-0.58, 0.42, 0.7));
 const vec3 POLE = normalize(vec3(0.33, 0.87, 0.34));
 const float LIT = 2.0;
-const float SKY_INK = 0.55;
+const float SKY_INK = 0.7;
 
 float bayer2(vec2 cell) {
   vec2 corner = mod(floor(cell), 2.0);
